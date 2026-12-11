@@ -5,7 +5,10 @@ import OrbitCore
 /// `-seed` works on a scratch copy of the bundled cards, so edits never write into the app bundle.
 @MainActor
 enum SeedFolder {
-    static let copy = URL(filePath: "/private/tmp/claude-501/orbit-seed")
+    static let scratchRoot = "/private/tmp/claude-501/"
+    static let copy = URL(filePath: scratchRoot + "orbit-seed")
+    /// Seed cards point their `repo:` here, so actions and repo reads never reach a real project.
+    static let repos = URL(filePath: scratchRoot + "orbit-seed-repos")
     static let defaultsSuite = "app.orbit.mac.seed"
 
     /// The folder and defaults for a seed run. A fresh copy also resets the defaults,
@@ -16,7 +19,8 @@ enum SeedFolder {
             return nil
         }
         if let given = options.seedFolder {
-            return (URL(filePath: given), defaults, false)
+            if let folder = scratchFolder(given) { return (folder, defaults, false) }
+            print("Seed: ignoring -seedFolder \(given): not under \(scratchRoot)")
         }
         guard let bundled = Bundle.main.url(forResource: "SeedCards", withExtension: nil) else {
             print("Seed: no SeedCards in the bundle")
@@ -29,6 +33,7 @@ enum SeedFolder {
             for id in options.seedSkip {
                 try? files.removeItem(at: copy.appending(path: id + ".md"))
             }
+            try makeRepoFolders(for: copy)
         } catch {
             print("Seed: could not copy the seed cards: \(error.localizedDescription)")
             return nil
@@ -37,8 +42,55 @@ enum SeedFolder {
         return (copy, defaults, true)
     }
 
+    /// The given folder when it lies inside the scratch root, else nil.
+    static func scratchFolder(_ path: String) -> URL? {
+        let root = URL(filePath: scratchRoot).standardizedFileURL.resolvingSymlinksInPath().path(percentEncoded: false)
+        let folder = URL(filePath: path).standardizedFileURL.resolvingSymlinksInPath()
+        let resolved = folder.path(percentEncoded: false)
+        let prefix = root.hasSuffix("/") ? root : root + "/"
+        return resolved.hasPrefix(prefix) && resolved.count > prefix.count ? folder : nil
+    }
+
+    /// As in the approved screens: these apps' repos have a commit newer than their card, so they read as outdated.
+    static let outdated: Set<String> = ["attiko", "invoice-tracker"]
+    static let outdatedCommitDate = "2026-12-11T12:00:00Z"
+
+    /// A git repo with one empty commit for each seed card whose `repo:` is `repos/<id>`, so an action has
+    /// a folder to run in and the "outdated" marks show. Other paths (Odd's `not-a-repo`) stay missing.
+    private static func makeRepoFolders(for folder: URL) throws {
+        try? FileManager.default.removeItem(at: repos)
+        for url in RoundTrip.markdownFiles(in: folder) {
+            let id = url.deletingPathExtension().lastPathComponent
+            let repo = repos.appending(path: id)
+            let card = CardParser.parse(RoundTrip.read(url), id: id)
+            guard card.repo == repo.path(percentEncoded: false) else { continue }
+            try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
+            let sameDay = card.updated.map { $0.formatted(.iso8601) } ?? outdatedCommitDate
+            commit(in: repo, date: outdated.contains(id) ? outdatedCommitDate : sameDay)
+        }
+    }
+
+    private static func commit(in repo: URL, date: String) {
+        var environment = ProcessInfo.processInfo.environment
+        environment["GIT_AUTHOR_DATE"] = date
+        environment["GIT_COMMITTER_DATE"] = date
+        let git = URL(filePath: "/usr/bin/git")
+        let path = repo.path(percentEncoded: false)
+        let settings = ["-c", "user.name=Seed", "-c", "user.email=seed@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        _ = RepoInfo.output(of: git, arguments: ["-C", path, "init", "-q"], environment: environment, timeout: 5)
+        _ = RepoInfo.output(
+            of: git, arguments: ["-C", path] + settings + ["commit", "-q", "--allow-empty", "-m", "Seed"],
+            environment: environment, timeout: 5
+        )
+        // A quiet command prints nothing, so check for the commit itself.
+        if RepoInfo.output(of: git, arguments: ["-C", path, "rev-parse", "HEAD"], timeout: 5) == nil {
+            print("Seed: no commit in \(path)")
+        }
+    }
+
     /// As in the approved screens: Vivi and Postboard changed since the last look, the rest didn't.
-    static func stage(_ store: CardStore) {
+    static func stage(_ store: CardStore) async {
+        if !store.isLoaded { await store.load() }
         for card in store.cards where !["vivi", "postboard"].contains(card.id) {
             store.markOpened(card.id)
         }

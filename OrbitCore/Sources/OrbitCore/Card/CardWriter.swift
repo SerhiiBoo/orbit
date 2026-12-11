@@ -16,6 +16,8 @@ public enum CardWriter {
         case .addStep(let title, let owner): addStep(title, owner: owner, in: &lines)
         case .dropStep(let title):
             if let block = stepBlock(title, in: lines) { lines.remove(block.range) }
+        case .replaceStep(let drop, let add, let owner): replaceStep(drop: drop, add: add, owner: owner, in: &lines)
+        case .reopenStep(let drop, let reopen): reopenStep(drop: drop, reopen: reopen, in: &lines)
         case .mergeStep(let newTitle, let into): mergeStep(newTitle, into: into, in: &lines)
         case .moveStep(let title, let index): moveStep(title, toOpenIndex: index, in: &lines)
         case .setStepOwner(let title, let owner):
@@ -115,6 +117,33 @@ public enum CardWriter {
         lines.insert([head.line], at: target)
     }
 
+    private static func replaceStep(drop: String, add: String, owner: Owner, in lines: inout TextLines) {
+        guard let block = openStepBlock(drop, in: lines) else { return }
+        var edited = lines
+        edited.remove(block.range)
+        let before = edited.text
+        addStep(add, owner: owner, in: &edited)
+        if edited.text != before { lines = edited }
+    }
+
+    private static func reopenStep(drop: String, reopen: String, in lines: inout TextLines) {
+        guard let block = openStepBlock(drop, in: lines),
+              stepBlocks(in: lines).contains(where: { $0.head.done && $0.head.title == reopen }),
+              !hasOpenStep(reopen, in: lines) || reopen == drop else { return }
+        var edited = lines
+        edited.remove(block.range)
+        guard let done = stepBlocks(in: edited).first(where: { $0.head.done && $0.head.title == reopen }) else { return }
+        var texts = done.range.map { edited[$0] }
+        texts[0] = "- [ ] " + texts[0].dropFirst(done.head.prefix.count)
+        edited.remove(done.range)
+        edited.insert(texts, at: endOfOpenSteps(in: &edited))
+        lines = edited
+    }
+
+    private static func openStepBlock(_ title: String, in lines: TextLines) -> StepBlock? {
+        stepBlocks(in: lines).first { !$0.head.done && $0.head.title == title }
+    }
+
     private static func mergeStep(_ newTitle: String, into title: String, in lines: inout TextLines) {
         let newTitle = CardSyntax.oneLine(newTitle)
         guard !newTitle.isEmpty, !hasOpenStep(newTitle, in: lines), let block = stepBlock(title, in: lines) else { return }
@@ -188,30 +217,76 @@ public enum CardWriter {
         }
     }
 
-    /// Replaces the top-level `- ` bullets in order and adds or removes bullets at the end of
-    /// the run. Sub-bullets, paragraphs, sub-headings and blank lines stay where they are.
+    /// Matches the old top-level `- ` bullets to the new notes by text. Between two matches, old and
+    /// new notes pair up in order (an edited note keeps its indented lines); a leftover old bullet goes
+    /// with its indented lines, a leftover new one goes after the bullet before it. Paragraphs,
+    /// sub-headings and blank lines stay where they are.
     private static func setNotes(_ notes: [String], in lines: inout TextLines) {
         let notes = notes.map(CardSyntax.oneLine).filter { !$0.isEmpty }
         guard lines.section("Notes") != nil || !notes.isEmpty else { return }
         let section = ensureSection("Notes", in: &lines)
-        let bullets = section.body.filter { lines[$0].hasPrefix("- ") }
-        for (index, note) in zip(bullets, notes)
-        where lines[index].dropFirst(2).trimmingCharacters(in: .whitespaces) != note {
-            lines[index] = "- " + note
+        let blocks = noteBlocks(section.body, in: lines)
+        let old = blocks.map { lines[$0.lowerBound].dropFirst(2).trimmingCharacters(in: .whitespaces) }
+        var changes: [(at: Int, apply: (inout TextLines) -> Void)] = []
+        var oldStart = 0, newStart = 0
+        for (oldMatch, newMatch) in matches(old, notes) + [(blocks.count, notes.count)] {
+            let paired = min(oldMatch - oldStart, newMatch - newStart)
+            for offset in 0..<paired where old[oldStart + offset] != notes[newStart + offset] {
+                let index = blocks[oldStart + offset].lowerBound
+                let text = "- " + notes[newStart + offset]
+                changes.append((index, { $0[index] = text }))
+            }
+            for block in blocks[(oldStart + paired)..<oldMatch] {
+                changes.append((block.lowerBound, { $0.remove(block) }))
+            }
+            let added = notes[(newStart + paired)..<newMatch].map { "- " + $0 }
+            if !added.isEmpty {
+                let previous = oldStart + paired - 1
+                let at = previous >= 0 ? blocks[previous].upperBound
+                    : oldMatch < blocks.count ? blocks[oldMatch].lowerBound
+                    : lines.appendIndex(in: section.body, heading: section.heading)
+                changes.append((at, { $0.insert(added, at: at) }))
+            }
+            oldStart = oldMatch + 1
+            newStart = newMatch + 1
         }
-        if notes.count > bullets.count {
-            lines.insert(notes[bullets.count...].map { "- " + $0 }, at: endOfBulletRun(bullets, section: section, in: lines))
-        } else {
-            for index in bullets[notes.count...].reversed() { lines.remove(index..<(index + 1)) }
-        }
+        // Bottom up, so earlier line numbers stay right.
+        for change in changes.sorted(by: { $0.at > $1.at }) { change.apply(&lines) }
     }
 
-    /// After the last bullet and its indented lines, else after the section's last non-blank line.
-    private static func endOfBulletRun(_ bullets: [Int], section: (heading: Int, body: Range<Int>), in lines: TextLines) -> Int {
-        guard let last = bullets.last else { return lines.appendIndex(in: section.body, heading: section.heading) }
-        var end = last + 1
-        while end < section.body.upperBound, CardSyntax.isIndented(lines[end]) { end += 1 }
-        return end
+    /// Each top-level bullet with the indented lines under it.
+    private static func noteBlocks(_ body: Range<Int>, in lines: TextLines) -> [Range<Int>] {
+        var blocks: [Range<Int>] = []
+        for index in body where lines[index].hasPrefix("- ") {
+            var end = index + 1
+            while end < body.upperBound, CardSyntax.isIndented(lines[end]) { end += 1 }
+            blocks.append(index..<end)
+        }
+        return blocks
+    }
+
+    /// Index pairs of a longest common subsequence of `a` and `b`, in order.
+    private static func matches(_ a: [String], _ b: [String]) -> [(Int, Int)] {
+        var common = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
+        for i in stride(from: a.count - 1, through: 0, by: -1) {
+            for j in stride(from: b.count - 1, through: 0, by: -1) {
+                common[i][j] = a[i] == b[j] ? common[i + 1][j + 1] + 1 : max(common[i + 1][j], common[i][j + 1])
+            }
+        }
+        var result: [(Int, Int)] = []
+        var i = 0, j = 0
+        while i < a.count, j < b.count {
+            if a[i] == b[j] {
+                result.append((i, j))
+                i += 1
+                j += 1
+            } else if common[i + 1][j] >= common[i][j + 1] {
+                i += 1
+            } else {
+                j += 1
+            }
+        }
+        return result
     }
 
     // MARK: Sections

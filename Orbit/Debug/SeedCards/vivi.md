@@ -2,7 +2,7 @@
 name: Vivi
 status: active
 accent: "#FF7A59"
-repo: ~/code/Workspace/AI-projects/Vivi
+repo: /private/tmp/claude-501/orbit-seed-repos/vivi
 note: projects/vivi.md
 updated: 2026-12-11
 state: 1.0 waits on App Store business setup and the Plus products.
@@ -10,10 +10,10 @@ shared: [apple-developer, cloudflare]
 actions:
   - id: testflight
     title: Send to TestFlight
-    run: pets testflight
+    run: echo "would run: pets testflight"
   - id: phones
     title: Debug to phones
-    run: pets deploy
+    run: echo "would run: pets deploy"
 devices: [iPhone Air, iPhone Max, TestFlight]
 ---
 

@@ -20,19 +20,20 @@ enum EditRun {
 
         // 9th open step while Vivi has 8: the cap sheet opens, then Merge into.
         let open = model.card(id)?.openSteps.count ?? 0
-        model.addStep(id, title: "Ask Apple about DSA trader status", owner: .you)
-        check(open == 8 && model.panel == .cap("Ask Apple about DSA trader status"), "9th step opens the cap sheet (\(open) open)")
-        model.resolveCap(id, newTitle: "Ask Apple about DSA trader status", choice: .merge(into: "Fill the App Review contact"))
-
-        model.edit(id, .toggleStep(title: "Personal-data reductions (server migration + app build)"))
-
-        let losing = model.card(id).flatMap(model.pinLosing)
-        print("   7th pin replaces: \(losing?.title ?? "none")")
-        if let guidelines = URL(string: "https://developer.apple.com/app-store/review/guidelines/") {
-            model.addLink(id, CardLink(title: "App Review Guidelines", url: guidelines, pinned: true))
+        let capOpened = EditRunFlag()
+        Snapshot.pump(timeout: 10) {
+            await model.addStep(id, title: "Ask Apple about DSA trader status", owner: .you)
+            capOpened.value = model.panel == .cap("Ask Apple about DSA trader status")
+            await model.resolveCap(id, newTitle: "Ask Apple about DSA trader status", choice: .merge(into: "Fill the App Review contact"))
+            await model.toggleStep(id, title: "Personal-data reductions (server migration + app build)")
+            let losing = model.card(id).flatMap(model.pinLosing)
+            print("   7th pin replaces: \(losing?.title ?? "none")")
+            if let guidelines = URL(string: "https://developer.apple.com/app-store/review/guidelines/") {
+                await model.addLink(id, CardLink(title: "App Review Guidelines", url: guidelines, pinned: true))
+            }
+            await model.edit(id, .setPrice(service: "Supabase", .monthly(25)))
         }
-
-        model.edit(id, .setPrice(service: "Supabase", .monthly(25)))
+        check(open == 8 && capOpened.value, "9th step opens the cap sheet (\(open) open)")
 
         let after = RoundTrip.read(file)
         let card = CardParser.parse(after, id: id)
@@ -47,5 +48,10 @@ enum EditRun {
         print(ok ? "EDIT RUN PASSED" : "EDIT RUN FAILED")
         exit(ok ? 0 : 1)
     }
+}
+
+@MainActor
+private final class EditRunFlag {
+    var value = false
 }
 #endif

@@ -100,7 +100,7 @@ struct TickTap: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contentShape(Circle())
-            .onTapGesture { model.edit(card.id, .toggleStep(title: title)) }
+            .onTapGesture { Task { await model.toggleStep(card.id, title: title) } }
             .help(title)
     }
 }

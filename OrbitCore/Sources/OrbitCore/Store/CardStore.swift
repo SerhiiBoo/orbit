@@ -11,6 +11,10 @@ public final class CardStore {
     public private(set) var loading: Set<String> = []
     /// False until the first read of the folder has finished.
     public private(set) var isLoaded = false
+    /// The newest install per device for each card, read from `installs/` with the cards.
+    public private(set) var installs: [String: [String: DeviceInstall]] = [:]
+    /// Called on the main actor after each read of the folder is published.
+    @ObservationIgnored public var onLoad: (@MainActor () -> Void)?
 
     public let folder: URL
     private let state: ViewState
@@ -54,8 +58,10 @@ public final class CardStore {
         shared = snapshot.shared
         hashes = snapshot.hashes
         loading = snapshot.waiting
+        installs = snapshot.installs
         isLoaded = true
         scheduleDownloadCheck()
+        onLoad?()
     }
 
     /// The folder watcher may not see a download finish, so look again while files are missing.
@@ -74,6 +80,7 @@ public final class CardStore {
         var shared: Card?
         var hashes: [String: String] = [:]
         var waiting: Set<String> = []
+        var installs: [String: [String: DeviceInstall]] = [:]
     }
 
     @concurrent
@@ -102,6 +109,9 @@ public final class CardStore {
             }
         }
         snapshot.cards = loaded.sorted(by: order)
+        for card in loaded where !card.devices.isEmpty {
+            snapshot.installs[card.id] = InstallLog.latest(folder: folder, cardID: card.id, devices: card.devices)
+        }
         return snapshot
     }
 
@@ -162,11 +172,22 @@ public final class CardStore {
     }
 
     private static func refusal(_ edit: CardEdit, in text: String) -> CardStoreError {
+        let card = CardParser.parse(text, id: "")
+        let open = card.openSteps.map(\.title)
         switch edit {
-        case .addStep(title: let title, owner: _), .mergeStep(newTitle: let title, into: _):
-            let open = CardParser.parse(text, id: "").openSteps.map(\.title)
+        case .addStep(title: let title, owner: _), .mergeStep(newTitle: let title, into: _),
+             .replaceStep(drop: _, add: let title, owner: _), .reopenStep(drop: _, reopen: let title):
             return open.contains(CardSyntax.oneLine(title)) ? .duplicateTitle : .notFound
-        default:
+        case .toggleStep(title: let title), .moveStep(title: let title, toOpenIndex: _),
+             .setStepOwner(title: let title, _), .setStepNote(title: let title, _), .setStepLink(title: let title, _):
+            return card.steps.contains { $0.title == title } ? .unchanged : .notFound
+        case .setPinned(url: let url, _):
+            return card.links.contains { $0.url == url } ? .unchanged : .notFound
+        case .setPrice(service: let name, _):
+            return card.services.contains { $0.name == name } ? .unchanged : .notFound
+        case .setNotes:
+            return .unchanged
+        case .dropStep, .addLink, .addService:
             return .notFound
         }
     }

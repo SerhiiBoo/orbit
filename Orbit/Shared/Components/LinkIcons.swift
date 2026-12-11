@@ -1,4 +1,3 @@
-import AppKit
 import OrbitCore
 import SwiftUI
 
@@ -9,10 +8,8 @@ struct LinkIcons: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            ForEach(links, id: \.url) { link in
-                Button {
-                    NSWorkspace.shared.open(link.url)
-                } label: {
+            ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+                SafeLinkButton(url: link.url) {
                     Monogram(name: Monogram.key(link), size: size)
                 }
                 .buttonStyle(.plain)

@@ -2,7 +2,7 @@
 name: Mandry
 status: resting
 accent: "#4CA8FF"
-repo: ~/code/Workspace/AI-projects/mandry
+repo: /private/tmp/claude-501/orbit-seed-repos/mandry
 note: projects/mandry.md
 updated: 2026-12-09
 state: Resting since October. A store build needs the chat proxy first.

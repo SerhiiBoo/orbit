@@ -11,7 +11,7 @@ struct ApprovalSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Run “\(action.title)”?").font(Theme.plain(15, .semibold))
-            Text("Orbit asks before the first run of a command and again whenever it changes.")
+            Text("Orbit asks before the first run of a command and again whenever it or its folder changes.")
                 .font(Theme.plain(12))
                 .foregroundStyle(Theme.sub)
                 .fixedSize(horizontal: false, vertical: true)
@@ -34,7 +34,7 @@ struct ApprovalSheet: View {
     }
 
     private var folder: String {
-        card.repo.map { ($0 as NSString).expandingTildeInPath } ?? "–"
+        card.repo.map(ActionApproval.folder) ?? "–"
     }
 
     private func field(_ label: String, _ value: String) -> some View {

@@ -1,4 +1,3 @@
-import AppKit
 import OrbitCore
 import SwiftUI
 
@@ -30,7 +29,7 @@ struct NowCard: View {
                 OwnerGlyph(owner: step.owner, size: 12)
                 if step.pinned { PinMark(size: 9) }
                 Spacer()
-                TickCircle(color: Theme.ink.opacity(0.8)) { model.edit(card.id, .toggleStep(title: step.title)) }
+                TickCircle(color: Theme.ink.opacity(0.8)) { Task { await model.toggleStep(card.id, title: step.title) } }
             }
             Text(step.title).font(Theme.rounded(22, .semibold)).lineLimit(3)
             if let note = step.note {
@@ -58,9 +57,7 @@ struct StepLinkButton: View {
 
     var body: some View {
         let name = StepLinkButton.name(for: url, in: card)
-        Button {
-            NSWorkspace.shared.open(url)
-        } label: {
+        SafeLinkButton(url: url) {
             HStack(spacing: 8) {
                 Monogram(name: name + " " + (url.host() ?? ""), size: 22)
                 Text("Open \(name)").font(Theme.plain(13, .semibold)).lineLimit(1)

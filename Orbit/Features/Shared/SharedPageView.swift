@@ -71,7 +71,7 @@ struct SharedPageView: View {
         if editing == service.name {
             PriceField(price: service.price) { price in
                 editing = nil
-                if price != service.price { model.edit(OrbitFiles.sharedID, .setPrice(service: service.name, price)) }
+                if price != service.price { Task { await model.edit(OrbitFiles.sharedID, .setPrice(service: service.name, price)) } }
             } onCancel: {
                 editing = nil
             }
@@ -94,10 +94,8 @@ struct SharedPageView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(title: "Links")
             HStack(spacing: 10) {
-                ForEach(shared.links, id: \.url) { link in
-                    Button {
-                        NSWorkspace.shared.open(link.url)
-                    } label: {
+                ForEach(Array(shared.links.enumerated()), id: \.offset) { _, link in
+                    SafeLinkButton(url: link.url) {
                         VStack(spacing: 5) {
                             Monogram(name: Monogram.key(link), size: 34)
                             Text(shortTitle(link.title).components(separatedBy: " ").first ?? "")

@@ -2,7 +2,7 @@
 name: Wimmo
 status: resting
 accent: "#3DDC97"
-repo: ~/code/Workspace/AI-projects/wimmo
+repo: /private/tmp/claude-501/orbit-seed-repos/wimmo
 note: projects/wimmo.md
 updated: 2026-11-27
 state: Resting. The native rebuild has never run on a real iPhone.

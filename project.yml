@@ -49,6 +49,9 @@ targets:
         # Own bundle id, so Debug runs never share defaults with or shadow the installed app.
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: app.orbit.mac.debug
+        # Sample cards are for Debug runs only.
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: SeedCards
 schemes:
   Orbit:
     build:

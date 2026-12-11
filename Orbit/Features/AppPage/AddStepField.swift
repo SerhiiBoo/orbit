@@ -40,7 +40,7 @@ struct AddStepField: View {
                 .textFieldStyle(.plain)
                 .font(Theme.plain(14))
                 .focused($focused)
-                .onSubmit { model.addStep(card.id, title: model.draft, owner: owner) }
+                .onSubmit { Task { await model.addStep(card.id, title: model.draft, owner: owner) } }
                 .onExitCommand { model.panel = nil }
             HStack(spacing: 6) {
                 OwnerSwitch(owner: $owner)

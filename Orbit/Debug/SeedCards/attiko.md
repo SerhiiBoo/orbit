@@ -2,7 +2,7 @@
 name: Attiko
 status: active
 accent: "#2EC4B6"
-repo: ~/code/Workspace/AI-projects/attiko
+repo: /private/tmp/claude-501/orbit-seed-repos/attiko
 note: projects/soroka.md
 updated: 2026-09-30
 state: In daily use. 1.0 needs signing and a notarized download.

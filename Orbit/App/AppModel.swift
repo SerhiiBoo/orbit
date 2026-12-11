@@ -14,10 +14,14 @@ final class AppModel {
     var draft = ""
     /// Owner picked for a step that waits on the cap sheet.
     var pendingOwner: Owner = .you
+    /// The cap sheet is open for a done step being reopened, not for a new step.
+    var capReopens = false
     var editError: String?
     /// The ⌘K palette, drawn over whatever page is open.
     var paletteShown = false
     private(set) var repos: [String: RepoInfo] = [:]
+    /// The `repo:` path each entry in `repos` was read from.
+    @ObservationIgnored private var repoPaths: [String: String] = [:]
     /// Snapshot runs draw popovers inline and never mark a card opened.
     let isSnapshot: Bool
     /// Orbit's own settings: action approvals. Seed runs use their own suite.
@@ -25,30 +29,41 @@ final class AppModel {
     /// One runner per card, kept here so a run goes on while another page is open.
     private var runners: [String: CommandRunner] = [:]
 
+    static let notesChanged = "Notes changed in another app — reopen to edit"
+
     init(store: CardStore, defaults: UserDefaults, route: Route = .overview, isSnapshot: Bool = false) {
         self.store = store
         self.defaults = defaults
         self.route = route
         self.isSnapshot = isSnapshot
+        store.onLoad = { [weak self] in
+            Task { await self?.loadRepos() }
+        }
     }
 
     var cards: [Card] { store.cards }
 
     func card(_ id: String) -> Card? { store.card(id) }
 
-    /// The store may read the folder in the background; wait up to 3 s for the first cards.
+    /// Waits for the store's first read of the folder.
     func waitForCards() async {
-        for _ in 0..<60 where store.cards.isEmpty {
-            try? await Task.sleep(for: .milliseconds(50))
-        }
+        if !store.isLoaded { await store.load() }
     }
 
     // MARK: Repo figures
 
+    /// Reads the repos of new cards and of cards whose `repo:` changed; drops removed cards.
     func loadRepos() async {
-        for card in store.cards {
-            guard let repo = card.repo else { continue }
-            repos[card.id] = await RepoInfo.read(repo: repo)
+        let wanted = Dictionary(store.cards.compactMap { card in card.repo.map { (card.id, $0) } }, uniquingKeysWith: { first, _ in first })
+        for id in repos.keys where wanted[id] == nil {
+            repos[id] = nil
+            repoPaths[id] = nil
+        }
+        for (id, repo) in wanted where repoPaths[id] != repo {
+            repoPaths[id] = repo
+            let info = await RepoInfo.read(repo: repo)
+            // A newer read may have changed the path while this one ran.
+            if repoPaths[id] == repo { repos[id] = info }
         }
     }
 
@@ -59,7 +74,7 @@ final class AppModel {
     }
 
     func installs(_ card: Card) -> [String: DeviceInstall] {
-        InstallLog.latest(folder: store.folder, cardID: card.id, devices: card.devices)
+        store.installs[card.id] ?? [:]
     }
 
     func cost(_ card: Card) -> AppCost {
@@ -72,11 +87,14 @@ final class AppModel {
 
     // MARK: Edits
 
+    /// Writes one edit off the main actor. An edit that finds the value already there is a quiet no-op.
     @discardableResult
-    func edit(_ cardID: String, _ edit: CardEdit) -> Bool {
+    func edit(_ cardID: String, _ edit: CardEdit) async -> Bool {
         do {
-            try store.edit(cardID, edit)
+            try await store.write(cardID, edit)
             return true
+        } catch CardStoreError.unchanged {
+            return false
         } catch CardStoreError.duplicateTitle {
             editError = "There is already an open step with that name."
         } catch CardStoreError.notFound {
@@ -89,21 +107,34 @@ final class AppModel {
     }
 
     /// Adds a step, or opens the cap sheet when the card already has 8 open steps.
-    func addStep(_ cardID: String, title: String, owner: Owner) {
+    func addStep(_ cardID: String, title: String, owner: Owner) async {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let card = card(cardID) else { return }
-        // Checked before the cap sheet: its Drop would delete a step and then fail to add this one.
+        // Checked before the cap sheet, so it never offers a drop for a step that can't be added.
         if card.openSteps.contains(where: { $0.title == trimmed }) {
             editError = "There is already an open step with that name."
             return
         }
         if card.openSteps.count >= Card.maxOpenSteps {
             pendingOwner = owner
+            capReopens = false
             panel = .cap(trimmed)
             return
         }
-        guard edit(cardID, .addStep(title: trimmed, owner: owner)) else { return }
+        guard await edit(cardID, .addStep(title: trimmed, owner: owner)) else { return }
         draft = ""
+    }
+
+    /// Ticks an open step, or reopens a done one; a reopen past 8 open steps opens the cap sheet.
+    func toggleStep(_ cardID: String, title: String) async {
+        guard let card = card(cardID) else { return }
+        let isOpen = card.openSteps.contains { $0.title == title }
+        if !isOpen, card.doneSteps.contains(where: { $0.title == title }), card.openSteps.count >= Card.maxOpenSteps {
+            capReopens = true
+            panel = .cap(title)
+            return
+        }
+        await edit(cardID, .toggleStep(title: title))
     }
 
     enum CapChoice {
@@ -111,17 +142,24 @@ final class AppModel {
         case merge(into: String)
     }
 
-    /// Drop deletes the chosen step and adds the new one; merge only adds the new title as a note
-    /// line under the chosen step, so the open count stays at the cap.
-    func resolveCap(_ cardID: String, newTitle: String, choice: CapChoice) {
-        let saved = switch choice {
-        case .drop(let title):
-            edit(cardID, .dropStep(title: title)) && edit(cardID, .addStep(title: newTitle, owner: pendingOwner))
-        case .merge(let into):
-            edit(cardID, .mergeStep(newTitle: newTitle, into: into))
+    /// Drop deletes the chosen step and adds (or reopens) the other in one write; merge only adds the
+    /// new title as a note line under the chosen step, so the open count stays at the cap.
+    func resolveCap(_ cardID: String, newTitle: String, choice: CapChoice) async {
+        let reopening = capReopens
+        let change: CardEdit = switch choice {
+        case .drop(let title) where reopening: .reopenStep(drop: title, reopen: newTitle)
+        case .drop(let title): .replaceStep(drop: title, add: newTitle, owner: pendingOwner)
+        case .merge(let into): .mergeStep(newTitle: newTitle, into: into)
         }
-        if saved { draft = "" }
         panel = nil
+        capReopens = false
+        if await edit(cardID, change), !reopening { draft = "" }
+    }
+
+    /// Where the cap sheet goes back to when it closes without a choice.
+    func closeCap() {
+        panel = capReopens ? nil : .addStep
+        capReopens = false
     }
 
     /// The pinned link that loses its pin when one more is pinned: the last of the six shown.
@@ -129,14 +167,24 @@ final class AppModel {
         card.links.filter(\.pinned).count >= Card.maxPinnedLinks ? card.pinnedLinks.last : nil
     }
 
-    func addLink(_ cardID: String, _ link: CardLink) {
+    func addLink(_ cardID: String, _ link: CardLink) async {
         guard let card = card(cardID) else { return }
         if link.pinned, let losing = pinLosing(card) {
-            guard edit(cardID, .setPinned(url: losing.url, false)) else { return }
+            guard await edit(cardID, .setPinned(url: losing.url, false)) else { return }
         }
-        guard edit(cardID, .addLink(link)) else { return }
+        guard await edit(cardID, .addLink(link)) else { return }
         draft = ""
         panel = nil
+    }
+
+    /// Saves the notes editor, unless the notes changed in another app while it was open.
+    func saveNotes(_ cardID: String, opened: [String], lines: [String]) async {
+        guard let current = card(cardID)?.notes, lines != current else { return }
+        guard current == opened else {
+            editError = Self.notesChanged
+            return
+        }
+        await edit(cardID, .setNotes(lines))
     }
 
     // MARK: Actions
@@ -148,21 +196,26 @@ final class AppModel {
         return runner
     }
 
-    /// Runs an approved action at once; anything else opens the approval sheet first.
+    /// Runs an action approved with this command text in this folder at once; anything else
+    /// opens the approval sheet first.
     func requestRun(_ cardID: String, _ action: CardAction) {
         guard let card = card(cardID), !runner(cardID).isRunning else { return }
-        if ActionApproval.isApproved(cardID: cardID, action: action, defaults: defaults) {
+        if ActionApproval.isApproved(cardID: cardID, action: action, repo: card.repo, defaults: defaults) {
             start(card, action)
         } else {
             panel = .approve(action.id)
         }
     }
 
-    /// The OK in the approval sheet: remembers this exact command text, then runs it.
+    /// The OK in the approval sheet: remembers this exact command text and folder, then runs it.
     func approveAndRun(_ cardID: String, _ action: CardAction) {
         panel = nil
         guard let card = card(cardID) else { return }
-        ActionApproval.approve(cardID: cardID, action: action, defaults: defaults)
+        guard let repo = card.repo else {
+            editError = "This app has no repo folder, so its actions can't run."
+            return
+        }
+        ActionApproval.approve(cardID: cardID, action: action, repo: repo, defaults: defaults)
         start(card, action)
     }
 
@@ -171,14 +224,14 @@ final class AppModel {
             editError = "This app has no repo folder, so its actions can't run."
             return
         }
-        runner(card.id).run(action, repo: repo)
+        runner(card.id).run(action, repo: ActionApproval.folder(repo))
     }
 
-    func setPinned(_ cardID: String, url: URL, _ pinned: Bool) {
+    func setPinned(_ cardID: String, url: URL, _ pinned: Bool) async {
         guard let card = card(cardID), card.links.first(where: { $0.url == url })?.pinned != pinned else { return }
         if pinned, let losing = pinLosing(card) {
-            guard edit(cardID, .setPinned(url: losing.url, false)) else { return }
+            guard await edit(cardID, .setPinned(url: losing.url, false)) else { return }
         }
-        edit(cardID, .setPinned(url: url, pinned))
+        await edit(cardID, .setPinned(url: url, pinned))
     }
 }

@@ -2,7 +2,7 @@
 name: Invoice Tracker
 status: active
 accent: "#E9B949"
-repo: ~/code/Workspace/AI-projects/invoice-tracker-desktop
+repo: /private/tmp/claude-501/orbit-seed-repos/invoice-tracker
 note: projects/invoice-tracker.md
 updated: 2026-09-14
 state: In daily use. The new glass build waits for an install check.

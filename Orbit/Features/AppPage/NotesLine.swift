@@ -1,4 +1,3 @@
-import AppKit
 import OrbitCore
 import SwiftUI
 
@@ -35,7 +34,7 @@ struct NotesLine: View {
 
     private var obsidianButton: some View {
         Button {
-            if let url = NotesLine.obsidianURL(model.store.fileURL(card.id)) { NSWorkspace.shared.open(url) }
+            if let url = NotesLine.obsidianURL(model.store.fileURL(card.id)) { SafeLink.open(url) }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "doc.text")

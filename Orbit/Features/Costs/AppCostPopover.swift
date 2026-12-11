@@ -66,7 +66,7 @@ struct AppCostPopover: View {
             PriceField(price: service.price, draft: model.draft.isEmpty ? nil : model.draft) { price in
                 editing = nil
                 model.draft = ""
-                if price != service.price { model.edit(card.id, .setPrice(service: service.name, price)) }
+                if price != service.price { Task { await model.edit(card.id, .setPrice(service: service.name, price)) } }
             } onCancel: {
                 editing = nil
             }
@@ -92,7 +92,8 @@ struct AppCostPopover: View {
         let name = newName.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return }
         let purpose = newPurpose.trimmingCharacters(in: .whitespaces)
-        if model.edit(card.id, .addService(ServiceLine(name: name, purpose: purpose, price: .unknown))) {
+        Task {
+            guard await model.edit(card.id, .addService(ServiceLine(name: name, purpose: purpose, price: .unknown))) else { return }
             newName = ""
             newPurpose = ""
             adding = false

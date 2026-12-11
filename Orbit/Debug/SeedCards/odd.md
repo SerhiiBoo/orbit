@@ -1,7 +1,7 @@
 ---
 name: Odd 🛸
 status: active
-repo: ~/code/Workspace/AI-projects/not-a-repo
+repo: /private/tmp/claude-501/orbit-seed-repos/not-a-repo
 updated: 2026-12-03
 state: CRLF lines, no trailing newline, an unknown section and emoji 🐾.
 shared: []

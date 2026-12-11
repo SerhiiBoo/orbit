@@ -122,7 +122,7 @@ struct AppPageView: View {
                 return true
             },
             set: { shown in
-                if !shown, case .cap = model.panel { model.panel = .addStep }
+                if !shown, case .cap = model.panel { model.closeCap() }
             }
         )
     }

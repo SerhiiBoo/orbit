@@ -6,10 +6,13 @@ struct NotesEditor: View {
     @Environment(AppModel.self) private var model
     let card: Card
     @State private var text: String
+    /// The notes as the editor opened; a save over notes changed elsewhere since is refused.
+    @State private var opened: [String]
 
     init(card: Card) {
         self.card = card
         _text = State(initialValue: card.notes.joined(separator: "\n"))
+        _opened = State(initialValue: card.notes)
     }
 
     var body: some View {
@@ -38,7 +41,7 @@ struct NotesEditor: View {
         let lines = text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        guard lines != model.card(card.id)?.notes else { return }
-        model.edit(card.id, .setNotes(lines))
+        let opened = opened
+        Task { await model.saveNotes(card.id, opened: opened, lines: lines) }
     }
 }

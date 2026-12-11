@@ -10,7 +10,9 @@ struct CapSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("8 open steps is the limit").font(Theme.plain(17, .semibold))
-            Text("“\(newTitle)” goes in once one step is dropped, or merge it into a step as a note.")
+            Text(model.capReopens
+                 ? "“\(newTitle)” reopens once one step is dropped."
+                 : "“\(newTitle)” goes in once one step is dropped, or merge it into a step as a note.")
                 .font(Theme.plain(12))
                 .foregroundStyle(Theme.sub)
                 .fixedSize(horizontal: false, vertical: true)
@@ -22,7 +24,7 @@ struct CapSheet: View {
             HStack {
                 Spacer()
                 Button {
-                    model.panel = .addStep
+                    model.closeCap()
                 } label: {
                     Pill(title: "Cancel")
                 }
@@ -41,14 +43,16 @@ struct CapSheet: View {
             Text(step.title).font(Theme.plain(13)).lineLimit(1)
             if step.pinned { PinMark() }
             Spacer(minLength: 8)
-            Button("Drop") { model.resolveCap(card.id, newTitle: newTitle, choice: .drop(step.title)) }
+            Button("Drop") { Task { await model.resolveCap(card.id, newTitle: newTitle, choice: .drop(step.title)) } }
                 .buttonStyle(.plain)
                 .font(Theme.plain(12, .semibold))
                 .foregroundStyle(Theme.sub)
-            Button("Merge into") { model.resolveCap(card.id, newTitle: newTitle, choice: .merge(into: step.title)) }
-                .buttonStyle(.plain)
-                .font(Theme.plain(12, .semibold))
-                .foregroundStyle(Theme.sub)
+            if !model.capReopens {
+                Button("Merge into") { Task { await model.resolveCap(card.id, newTitle: newTitle, choice: .merge(into: step.title)) } }
+                    .buttonStyle(.plain)
+                    .font(Theme.plain(12, .semibold))
+                    .foregroundStyle(Theme.sub)
+            }
         }
         .padding(.vertical, 8)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hair).frame(height: 1) }

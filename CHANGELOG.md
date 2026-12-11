@@ -14,3 +14,6 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 - Actions: a card's commands run from Devices (`/bin/zsh -ic`, repo folder, stdin closed) with the latest output line, Stop, and the full output in a sheet; the first run and any changed command ask for an OK first. `make actioncheck` checks the runner on the seed copy.
 - ⌘K palette over any page: apps, links, services and open steps; ↩ opens the link or the app, ⌘↩ the app page, ⌘C copies the link.
 - Glass action buttons in Devices (the first one in the app's accent); "‹ Projects" in the toolbar while the sidebar is hidden.
+
+### Fixed
+- Review fixes before 0.1.0: an action approval also holds the repo folder; links open only with http, https or obsidian; seed cards point at scratch folders with echo-only actions and ship in Debug only; `-seedFolder` must sit in the scratch folder; reopening a done step past 8 open asks which step to drop; a cap drop and its add (or reopen) are one write; edits save off the main thread and install lines load with the cards; the notes editor refuses notes changed in another app and deleting a note takes its indented lines with it; repo figures reload with the cards; a same-value edit no longer shows an error; `make release-check` builds Release from the working tree.

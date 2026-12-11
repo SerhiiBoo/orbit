@@ -5,6 +5,10 @@ public enum CardEdit: Sendable, Equatable {
     case toggleStep(title: String)
     case addStep(title: String, owner: Owner)
     case dropStep(title: String)
+    /// Drops the open step `drop` and adds `add`, or changes nothing when the add would be refused.
+    case replaceStep(drop: String, add: String, owner: Owner)
+    /// Drops the open step `drop` and reopens the done step `reopen`, or changes nothing.
+    case reopenStep(drop: String, reopen: String)
     /// Adds `newTitle` as a note line under the step `into`.
     case mergeStep(newTitle: String, into: String)
     case moveStep(title: String, toOpenIndex: Int)

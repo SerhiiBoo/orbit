@@ -38,7 +38,7 @@ enum AppSetup {
         #if DEBUG
         if stageSeed {
             stageSeed = false
-            SeedFolder.stage(model.store)
+            await SeedFolder.stage(model.store)
         }
         let options = LaunchOptions.current
         if let launch = options.route {

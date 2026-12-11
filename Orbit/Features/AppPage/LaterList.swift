@@ -28,7 +28,7 @@ struct LaterList: View {
     private func row(_ step: Step) -> some View {
         HStack(spacing: 10) {
             TickCircle(size: 13, lineWidth: 1.5, color: Theme.ink.opacity(0.25)) {
-                model.edit(card.id, .toggleStep(title: step.title))
+                Task { await model.toggleStep(card.id, title: step.title) }
             }
             Text(step.title).font(Theme.plain(13)).foregroundStyle(Theme.sub).lineLimit(1)
             if step.pinned { PinMark() }

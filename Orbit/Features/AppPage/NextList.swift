@@ -18,7 +18,7 @@ struct NextList: View {
 
     private func row(_ step: Step) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            TickCircle(size: 18) { model.edit(card.id, .toggleStep(title: step.title)) }
+            TickCircle(size: 18) { Task { await model.toggleStep(card.id, title: step.title) } }
             VStack(alignment: .leading, spacing: 3) {
                 Text(step.title).font(Theme.plain(14, .medium)).lineLimit(1)
                 HStack(spacing: 6) {

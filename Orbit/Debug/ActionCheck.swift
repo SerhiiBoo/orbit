@@ -4,7 +4,7 @@ import OrbitCore
 
 /// `-seed -actionCheck`: drives the approval gate and the command runner through the model,
 /// on the scratch seed copy, with only the `hang` action and a `sleep` action added to that copy.
-/// Never runs any other card action.
+/// Never runs any other card action. Then checks the model's cap and notes guards on the same copy.
 @MainActor
 enum ActionCheck {
     static let cardID = "overfull"
@@ -26,19 +26,23 @@ enum ActionCheck {
             exit(1)
         }
         let runner = model.runner(cardID)
-        let key = ActionApproval.key(cardID: cardID, actionID: "hang")
+        func approved() -> ActionApproval.Approved? {
+            ActionApproval.approved(cardID: cardID, actionID: "hang", defaults: model.defaults)
+        }
 
         // 1. First run asks.
-        check(model.defaults.string(forKey: key) == nil, "no approval stored before the first run")
+        check(approved() == nil, "no approval stored before the first run")
         model.requestRun(cardID, hang)
         check(model.panel == .approve("hang") && !runner.isRunning, "first run opens the approval sheet, nothing runs")
 
         // 2. OK on a card whose folder is missing: fails at once, no process.
         model.approveAndRun(cardID, hang)
-        check(model.defaults.string(forKey: key) == "read x", "OK stores the exact command text in the seed defaults")
+        check(approved() == .init(run: "read x", folder: "/nonexistent/overfull"),
+              "OK stores the exact command text and folder in the seed defaults: \(String(describing: approved()))")
         check(runner.state == .finished(ok: false, tail: ["Folder not found: /nonexistent/overfull"]), "missing folder ends as failed: \(runner.state)")
-        let real = UserDefaults.standard.persistentDomain(forName: "app.orbit.mac") ?? [:]
-        check(!real.keys.contains { $0.hasPrefix("orbit.approved.") }, "no approval written to app.orbit.mac")
+        let domain = Bundle.main.bundleIdentifier ?? ""
+        let own = UserDefaults.standard.persistentDomain(forName: domain) ?? [:]
+        check(!domain.isEmpty && !own.keys.contains { $0.hasPrefix("orbit.approved.") }, "no approval written to \(domain)")
 
         // 3. Point the card copy at a scratch folder and add the sleep action, as an outside edit would.
         guard prepareCopy(model) else {
@@ -47,16 +51,20 @@ enum ActionCheck {
         }
         check(wait(timeout) { model.card(cardID)?.repo == workFolder.path() }, "card reloaded with the scratch folder")
 
-        // 4. Approved text runs at once; `read x` reads end of file and fails without hanging.
+        // 4. Same text in another folder asks again; once approved, `read x` reads end of file and fails without hanging.
         model.panel = nil
-        let started = Date()
         model.requestRun(cardID, hang)
-        check(model.panel == nil, "approved command runs without asking")
+        check(model.panel == .approve("hang") && !runner.isRunning, "same command in a changed folder asks again")
+        let started = Date()
+        model.approveAndRun(cardID, hang)
         let ended = wait(timeout) { !runner.isRunning }
         let seconds = Date().timeIntervalSince(started)
         check(ended && runner.state.isFailed, String(format: "hang finished in %.2f s as failed", seconds))
         print("   hang output tail: \(runner.state.tail)")
         if !ended { runner.stop() }
+        model.requestRun(cardID, hang)
+        check(model.panel == nil, "approved command in its approved folder runs without asking")
+        if !wait(timeout, { !runner.isRunning }) { runner.stop() }
 
         // 5. A new action asks first; Stop ends it.
         guard let sleep = model.card(cardID)?.actions.first(where: { $0.id == "sleep" }), allowed.contains(sleep.id) else {
@@ -81,9 +89,52 @@ enum ActionCheck {
         model.panel = nil
         model.requestRun(cardID, changed)
         check(model.panel == .approve("hang") && !runner.isRunning, "changed command text asks again")
+        model.panel = nil
+
+        // 7. Cap and notes guards in the model.
+        let guards = GuardResults()
+        Snapshot.pump(timeout: 10) { guards.list = await checkGuards(model) }
+        for (passed, label) in guards.list { check(passed, label) }
+        check(!guards.list.isEmpty, "cap and notes checks ran")
 
         print(ok ? "ACTION CHECK PASSED" : "ACTION CHECK FAILED")
         exit(ok ? 0 : 1)
+    }
+
+    /// Reopen past the cap, a refused cap add, and notes changed in another app, on the overfull copy.
+    private static func checkGuards(_ model: AppModel) async -> [(Bool, String)] {
+        var results: [(Bool, String)] = []
+        let file = model.store.fileURL(cardID)
+        let before = RoundTrip.read(file)
+
+        await model.toggleStep(cardID, title: "Old step done")
+        results.append((model.panel == .cap("Old step done") && model.capReopens && RoundTrip.read(file) == before,
+                        "reopening a done step at 11 open opens the cap sheet, nothing written"))
+        await model.resolveCap(cardID, newTitle: "Old step done", choice: .drop("Step eleven"))
+        let reopened = model.card(cardID)
+        results.append((model.panel == nil && reopened?.openSteps.contains { $0.title == "Old step done" } == true
+                        && reopened?.openSteps.contains { $0.title == "Step eleven" } == false && model.editError == nil,
+                        "Drop in the reopen sheet drops 'Step eleven' and reopens 'Old step done' in one write"))
+
+        let beforeAdd = RoundTrip.read(file)
+        model.capReopens = false
+        await model.resolveCap(cardID, newTitle: "Step one", choice: .drop("Step two"))
+        results.append((model.editError == "There is already an open step with that name." && RoundTrip.read(file) == beforeAdd,
+                        "a cap Drop whose add is refused keeps the dropped step: nothing written"))
+        model.editError = nil
+
+        let notes = model.card(cardID)?.notes ?? []
+        let beforeNotes = RoundTrip.read(file)
+        await model.saveNotes(cardID, opened: ["Notes as they were"], lines: ["Typed note"])
+        results.append((model.editError == AppModel.notesChanged && RoundTrip.read(file) == beforeNotes,
+                        "notes changed since the editor opened: save refused with '\(AppModel.notesChanged)'"))
+        model.editError = nil
+        await model.saveNotes(cardID, opened: notes, lines: notes + ["Typed note"])
+        results.append((model.editError == nil && model.card(cardID)?.notes == notes + ["Typed note"],
+                        "notes unchanged since the editor opened: save written"))
+        await model.toggleStep(cardID, title: "Step one")
+        results.append((model.editError == nil && model.panel == nil, "ticking an open step at the cap needs no sheet"))
+        return results
     }
 
     /// Rewrites the scratch copy only: repo → the scratch folder, plus a `sleep` action.
@@ -111,6 +162,11 @@ enum ActionCheck {
         }
         return done()
     }
+}
+
+@MainActor
+private final class GuardResults {
+    var list: [(Bool, String)] = []
 }
 
 private extension CommandRunner.State {

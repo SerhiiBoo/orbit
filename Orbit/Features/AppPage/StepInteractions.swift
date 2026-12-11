@@ -29,7 +29,8 @@ private struct StepDrop: ViewModifier {
             guard let title = titles.first,
                   let from = card.openSteps.firstIndex(where: { $0.title == title }),
                   from != index else { return false }
-            return model.edit(card.id, .moveStep(title: title, toOpenIndex: index))
+            Task { await model.edit(card.id, .moveStep(title: title, toOpenIndex: index)) }
+            return true
         }
     }
 }

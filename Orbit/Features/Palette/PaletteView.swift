@@ -150,8 +150,8 @@ struct PaletteView: View {
 
     private func open(_ hit: PaletteHit?, appPage: Bool) {
         guard let hit else { return }
-        if !appPage, let url = hit.url {
-            NSWorkspace.shared.open(url)
+        if !appPage, let url = hit.url, SafeLink.isAllowed(url) {
+            SafeLink.open(url)
         } else {
             model.panel = nil
             model.route = hit.cardID == OrbitFiles.sharedID ? .shared : .app(hit.cardID)

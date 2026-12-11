@@ -1,4 +1,3 @@
-import AppKit
 import OrbitCore
 import SwiftUI
 
@@ -18,10 +17,8 @@ struct LinksRow: View {
                 moreMenu(more)
             }
             HStack(spacing: 10) {
-                ForEach(pinned, id: \.url) { link in
-                    Button {
-                        NSWorkspace.shared.open(link.url)
-                    } label: {
+                ForEach(Array(pinned.enumerated()), id: \.offset) { _, link in
+                    SafeLinkButton(url: link.url) {
                         VStack(spacing: 5) {
                             Monogram(name: Monogram.key(link), size: 34)
                             Text(shortTitle(link.title).components(separatedBy: " ").first ?? "")
@@ -49,8 +46,9 @@ struct LinksRow: View {
 
     private func moreMenu(_ more: [CardLink]) -> some View {
         Menu {
-            ForEach(more, id: \.url) { link in
-                Button(link.title) { NSWorkspace.shared.open(link.url) }
+            ForEach(Array(more.enumerated()), id: \.offset) { _, link in
+                Button(link.title) { SafeLink.open(link.url) }
+                    .disabled(!SafeLink.isAllowed(link.url))
             }
         } label: {
             Text("\(more.count) more").font(Theme.plain(11)).foregroundStyle(Theme.faint)

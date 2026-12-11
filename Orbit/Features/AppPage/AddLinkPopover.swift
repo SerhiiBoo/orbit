@@ -23,6 +23,9 @@ struct AddLinkPopover: View {
                     .lineLimit(1)
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.06)))
+                if let refusal = AddLinkPopover.refusal(for: model.draft) {
+                    Text(refusal).font(Theme.plain(11)).foregroundStyle(Theme.notice)
+                }
                 if let url {
                     HStack(spacing: 10) {
                         Monogram(name: shownTitle + " " + (url.host() ?? ""), size: 32)
@@ -67,17 +70,37 @@ struct AddLinkPopover: View {
 
     private func add(_ url: URL?, _ title: String) {
         guard let url, !title.isEmpty else { return }
-        model.addLink(card.id, CardLink(title: title, url: url, pinned: pinned))
+        Task { await model.addLink(card.id, CardLink(title: title, url: url, pinned: pinned)) }
     }
 
-    /// Only http(s) addresses with a host; "example.com" gets https added.
+    /// http(s) addresses with a host, or obsidian links; "example.com" gets https added.
     static func url(from text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains(" ") else { return nil }
-        let full = trimmed.contains("://") ? trimmed : "https://" + trimmed
-        guard let url = URL(string: full), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
-              let host = url.host(), host.contains(".") else { return nil }
+        let full = scheme(of: trimmed) == nil ? "https://" + trimmed : trimmed
+        guard let url = URL(string: full), SafeLink.isAllowed(url) else { return nil }
+        if url.scheme?.lowercased() == "obsidian" { return url }
+        guard let host = url.host(), host.contains(".") else { return nil }
         return url
+    }
+
+    /// The message for an address with a scheme Orbit won't open (`file:`, `mailto:`, `javascript:`).
+    static func refusal(for text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let scheme = scheme(of: trimmed), !SafeLink.schemes.contains(scheme) else { return nil }
+        return "Orbit opens only http, https and obsidian links."
+    }
+
+    /// The `name:` at the start of the text, lowercased. "example.com:8080" has none: a scheme has no dot.
+    private static func scheme(of text: String) -> String? {
+        guard let colon = text.firstIndex(of: ":") else { return nil }
+        let name = text[..<colon]
+        guard let first = name.first, first.isLetter,
+              name.allSatisfy({ $0.isLetter || $0.isNumber || "+-".contains($0) }) else { return nil }
+        // "localhost:3000" and "example.com:8080/x" are hosts with a port, not schemes.
+        let rest = text[text.index(after: colon)...]
+        if rest.first?.isNumber == true { return nil }
+        return name.lowercased()
     }
 
     /// Last path part in words ("review/guidelines/" → "Guidelines"), else the host without "www.".
