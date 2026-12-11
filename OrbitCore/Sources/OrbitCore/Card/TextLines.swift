@@ -1,0 +1,197 @@
+import Foundation
+
+/// A card file as lines, each with its own line ending, so a write can change a few lines
+/// and give back every other byte as it was (CRLF, no trailing newline).
+struct TextLines: Equatable {
+    struct Line: Equatable {
+        var text: String
+        /// "\n", "\r\n", or "" for a last line without a newline.
+        var end: String
+    }
+
+    var items: [Line]
+    /// Ending for new lines: the file's own first ending.
+    let eol: String
+
+    init(_ text: String) {
+        // NSString splitting works on UTF-16, so "\r\n" splits at "\n" and leaves "\r" behind.
+        let parts = text.components(separatedBy: "\n")
+        var items: [Line] = []
+        for (index, part) in parts.enumerated() {
+            let isLast = index == parts.count - 1
+            if isLast {
+                if !part.isEmpty { items.append(Line(text: part, end: "")) }
+            } else if part.hasSuffix("\r") {
+                items.append(Line(text: String(part.dropLast()), end: "\r\n"))
+            } else {
+                items.append(Line(text: part, end: "\n"))
+            }
+        }
+        self.items = items
+        self.eol = items.first { !$0.end.isEmpty }?.end ?? "\n"
+    }
+
+    var text: String {
+        items.map { $0.text + $0.end }.joined()
+    }
+
+    var count: Int { items.count }
+
+    subscript(index: Int) -> String {
+        get { items[index].text }
+        set { items[index].text = newValue }
+    }
+
+    mutating func insert(_ texts: [String], at index: Int) {
+        guard !texts.isEmpty else { return }
+        var new = texts.map { Line(text: $0, end: eol) }
+        // Adding after a last line with no newline: that line gets one, the new last line doesn't.
+        if index == items.count, index > 0, items[index - 1].end.isEmpty {
+            items[index - 1].end = eol
+            new[new.count - 1].end = ""
+        }
+        items.insert(contentsOf: new, at: index)
+    }
+
+    mutating func remove(_ range: Range<Int>) {
+        guard !range.isEmpty else { return }
+        let removedLastEnd = range.upperBound == items.count ? items[range.upperBound - 1].end : nil
+        items.removeSubrange(range)
+        if let removedLastEnd, !items.isEmpty {
+            items[items.count - 1].end = removedLastEnd
+        }
+    }
+
+    // MARK: Structure
+
+    /// Index of the closing `---` of the frontmatter, if the file starts with one.
+    var frontmatterEnd: Int? {
+        guard count > 0, items[0].text.trimmingCharacters(in: .whitespaces) == "---" else { return nil }
+        return (1..<count).first { items[$0].text.trimmingCharacters(in: .whitespaces) == "---" }
+    }
+
+    /// The heading line and body range of a `## <name>` section.
+    func section(_ name: String) -> (heading: Int, body: Range<Int>)? {
+        let start = (frontmatterEnd ?? -1) + 1
+        guard start < count, let heading = (start..<count).first(where: { CardSyntax.heading(items[$0].text) == name }) else {
+            return nil
+        }
+        let end = ((heading + 1)..<count).first { CardSyntax.heading(items[$0].text) != nil } ?? count
+        return (heading, (heading + 1)..<end)
+    }
+
+    /// Where to append a line to a section: after its last non-blank line.
+    func appendIndex(in body: Range<Int>, heading: Int) -> Int {
+        let last = body.last { !items[$0].text.trimmingCharacters(in: .whitespaces).isEmpty }
+        return (last ?? heading) + 1
+    }
+}
+
+/// Small helpers for the card's markdown lines, shared by the parser and the writer.
+enum CardSyntax {
+    static let pin = "📌"
+    static let linkPin = "#pin"
+    static let separator = " · "
+
+    static func heading(_ line: String) -> String? {
+        guard line.hasPrefix("## ") else { return nil }
+        return line.dropFirst(3).trimmingCharacters(in: .whitespaces)
+    }
+
+    static func isIndented(_ line: String) -> Bool {
+        guard let first = line.first else { return false }
+        return (first == " " || first == "\t") && !line.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    static func isURL(_ text: String) -> Bool {
+        text.hasPrefix("https://") || text.hasPrefix("http://")
+    }
+
+    /// `- [ ] title @you 📌` → its parts. The checkbox prefix is kept so a rewrite keeps `[X]`.
+    struct StepHead {
+        var prefix: String
+        var done: Bool
+        var title: String
+        var owner: Owner
+        var pinned: Bool
+
+        var line: String {
+            prefix + title + " @" + owner.rawValue + (pinned ? " " + CardSyntax.pin : "")
+        }
+    }
+
+    static func stepHead(_ line: String) -> StepHead? {
+        let prefixes = [("- [ ] ", false), ("- [x] ", true), ("- [X] ", true)]
+        guard let (prefix, done) = prefixes.first(where: { line.hasPrefix($0.0) }) else { return nil }
+        var rest = String(line.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+        var owner: Owner?
+        var pinned = false
+        var changed = true
+        while changed {
+            changed = false
+            if rest.hasSuffix(pin) {
+                pinned = true
+                rest = String(rest.dropLast(pin.count)).trimmingCharacters(in: .whitespaces)
+                changed = true
+            }
+            for candidate in [Owner.you, .agents] where owner == nil && rest.hasSuffix("@" + candidate.rawValue) {
+                owner = candidate
+                rest = String(rest.dropLast(candidate.rawValue.count + 1)).trimmingCharacters(in: .whitespaces)
+                changed = true
+            }
+        }
+        return StepHead(prefix: prefix, done: done, title: rest, owner: owner ?? .agents, pinned: pinned)
+    }
+
+    /// `- [title](url) #pin` or a bare `- https://…` line.
+    static func link(_ line: String) -> CardLink? {
+        guard line.hasPrefix("- ") else { return nil }
+        var rest = line.dropFirst(2).trimmingCharacters(in: .whitespaces)
+        var pinned = false
+        if rest.hasSuffix(linkPin) {
+            pinned = true
+            rest = String(rest.dropLast(linkPin.count)).trimmingCharacters(in: .whitespaces)
+        }
+        if isURL(rest), let url = URL(string: rest) {
+            return CardLink(title: url.host() ?? rest, url: url, pinned: pinned)
+        }
+        guard rest.hasPrefix("["), let close = rest.range(of: "]("), rest.hasSuffix(")") else { return nil }
+        let title = String(rest[rest.index(after: rest.startIndex)..<close.lowerBound])
+        let urlText = String(rest[close.upperBound..<rest.index(before: rest.endIndex)])
+        guard let url = URL(string: urlText) else { return nil }
+        return CardLink(title: title, url: url, pinned: pinned)
+    }
+
+    static func linkLine(_ link: CardLink) -> String {
+        "- [\(link.title)](\(link.url.absoluteString))" + (link.pinned ? " " + linkPin : "")
+    }
+
+    /// `- Name · purpose · price`, or in shared.md ``- `id` Name · purpose · price``.
+    static func service(_ line: String) -> ServiceLine? {
+        guard line.hasPrefix("- ") else { return nil }
+        var rest = line.dropFirst(2).trimmingCharacters(in: .whitespaces)
+        var sharedID: String?
+        if rest.hasPrefix("`"), let close = rest.dropFirst().firstIndex(of: "`") {
+            sharedID = String(rest[rest.index(after: rest.startIndex)..<close])
+            rest = rest[rest.index(after: close)...].trimmingCharacters(in: .whitespaces)
+        }
+        let parts = rest.components(separatedBy: separator).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let name = parts.first, !name.isEmpty else { return nil }
+        let price = parts.count > 1 ? Price(text: parts[parts.count - 1]) : .unknown
+        let purpose = parts.count > 2 ? parts[1..<(parts.count - 1)].joined(separator: separator) : ""
+        return ServiceLine(sharedID: sharedID, name: name, purpose: purpose, price: price)
+    }
+
+    static func serviceLine(_ service: ServiceLine) -> String {
+        let id = service.sharedID.map { "`\($0)` " } ?? ""
+        return "- " + id + [service.name, service.purpose, service.price.text].joined(separator: separator)
+    }
+
+    /// `yyyy-MM-dd` as the start of that day in the current time zone.
+    static func date(_ text: String) -> Date? {
+        let parts = text.split(separator: "-")
+        guard parts.count == 3, parts[0].count == 4,
+              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return nil }
+        return Calendar.current.date(from: DateComponents(year: year, month: month, day: day))
+    }
+}

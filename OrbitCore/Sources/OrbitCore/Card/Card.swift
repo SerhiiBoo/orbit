@@ -1,0 +1,141 @@
+import Foundation
+
+public enum Owner: String, Sendable, Equatable {
+    case you, agents
+}
+
+public enum CardStatus: String, Sendable, Equatable {
+    case active, resting
+}
+
+public struct Step: Sendable, Equatable {
+    public var title: String
+    public var owner: Owner
+    public var done: Bool
+    public var pinned: Bool
+    public var note: String?
+    public var link: URL?
+
+    public init(title: String, owner: Owner, done: Bool, pinned: Bool, note: String? = nil, link: URL? = nil) {
+        self.title = title
+        self.owner = owner
+        self.done = done
+        self.pinned = pinned
+        self.note = note
+        self.link = link
+    }
+}
+
+public struct LogLine: Sendable, Equatable {
+    public var date: Date
+    public var text: String
+
+    public init(date: Date, text: String) {
+        self.date = date
+        self.text = text
+    }
+}
+
+public struct CardLink: Sendable, Equatable {
+    public var title: String
+    public var url: URL
+    public var pinned: Bool
+
+    public init(title: String, url: URL, pinned: Bool) {
+        self.title = title
+        self.url = url
+        self.pinned = pinned
+    }
+}
+
+public struct AccountLine: Sendable, Equatable {
+    public var kind: String
+    public var value: String
+
+    public init(kind: String, value: String) {
+        self.kind = kind
+        self.value = value
+    }
+}
+
+public struct ServiceLine: Sendable, Equatable {
+    /// Set only in `shared.md`, where a line starts with the id in backticks.
+    public var sharedID: String?
+    public var name: String
+    public var purpose: String
+    public var price: Price
+
+    public init(sharedID: String? = nil, name: String, purpose: String, price: Price) {
+        self.sharedID = sharedID
+        self.name = name
+        self.purpose = purpose
+        self.price = price
+    }
+}
+
+public struct CardAction: Sendable, Equatable {
+    public var id: String
+    public var title: String
+    public var run: String
+
+    public init(id: String, title: String, run: String) {
+        self.id = id
+        self.title = title
+        self.run = run
+    }
+}
+
+public struct Card: Identifiable, Sendable, Equatable {
+    public static let maxOpenSteps = 8
+    public static let maxPinnedLinks = 6
+    public static let maxLogLines = 20
+    public static let maxStateLength = 120
+
+    public var id: String
+    public var name: String
+    public var status: CardStatus
+    public var accent: String
+    public var repo: String?
+    public var note: String?
+    public var updated: Date?
+    public var state: String
+    public var shared: [String]
+    public var actions: [CardAction]
+    public var devices: [String]
+    public var steps: [Step]
+    public var log: [LogLine]
+    public var links: [CardLink]
+    public var accounts: [AccountLine]
+    public var services: [ServiceLine]
+    public var notes: [String]
+
+    public init(
+        id: String, name: String = "", status: CardStatus = .active, accent: String = "",
+        repo: String? = nil, note: String? = nil, updated: Date? = nil, state: String = "",
+        shared: [String] = [], actions: [CardAction] = [], devices: [String] = [], steps: [Step] = [],
+        log: [LogLine] = [], links: [CardLink] = [], accounts: [AccountLine] = [],
+        services: [ServiceLine] = [], notes: [String] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.status = status
+        self.accent = accent
+        self.repo = repo
+        self.note = note
+        self.updated = updated
+        self.state = state
+        self.shared = shared
+        self.actions = actions
+        self.devices = devices
+        self.steps = steps
+        self.log = log
+        self.links = links
+        self.accounts = accounts
+        self.services = services
+        self.notes = notes
+    }
+
+    public var openSteps: [Step] { steps.filter { !$0.done } }
+    public var doneSteps: [Step] { steps.filter(\.done) }
+    public var pinnedLinks: [CardLink] { Array(links.filter(\.pinned).prefix(Card.maxPinnedLinks)) }
+}

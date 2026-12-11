@@ -8,6 +8,9 @@ enum OrbitMain {
     static func main() {
         #if DEBUG
         let options = LaunchOptions.current
+        if options.roundTrip {
+            RoundTrip.run()
+        }
         if let path = options.snapshotPath {
             Snapshot.render(PlaceholderView(), size: Snapshot.windowSize, to: path)
         }
