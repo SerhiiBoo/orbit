@@ -11,6 +11,7 @@ struct LinkIcons: View {
             ForEach(Array(links.enumerated()), id: \.offset) { _, link in
                 SafeLinkButton(url: link.url) {
                     Monogram(name: Monogram.key(link), size: size)
+                        .hoverPop(scale: 1.15)
                 }
                 .buttonStyle(.plain)
                 .help(link.title)

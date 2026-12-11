@@ -41,11 +41,11 @@ struct RootView: View {
     private var detail: some View {
         switch model.route {
         case .overview, .palette:
-            OverviewView()
+            OverviewView().pageEnter()
         case .shared:
-            SharedPageView()
+            SharedPageView().pageEnter()
         case .app(let id), .appCosts(let id):
-            AppPageView(cardID: id).id(id)
+            AppPageView(cardID: id).pageEnter().id(id)
         }
     }
 
@@ -57,6 +57,8 @@ struct RootView: View {
                 Glow(color: Color(cardAccent: card.accent), radius: 460).offset(x: -300, y: -400)
             }
         }
+        // The light changes colour softly when another app opens.
+        .animation(.easeInOut(duration: 0.5), value: glowCard?.id)
         .clipped()
         // Up under the toolbar, but not under the sidebar.
         .ignoresSafeArea(edges: .top)

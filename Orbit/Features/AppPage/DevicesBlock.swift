@@ -36,11 +36,17 @@ struct DevicesBlock: View {
             Text(install.map { "\($0.version) · \($0.build)" } ?? "–")
                 .font(.system(size: 13, design: .monospaced))
                 .foregroundStyle(Theme.strong)
+                .contentTransition(.numericText())
+                .animation(Motion.settle, value: install?.build)
             Spacer()
             if let install {
                 Text(DevicesBlock.when(device, install)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
             }
         }
+        // The highlight reaches a little past the row without moving it.
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .hoverHighlight(cornerRadius: 8)
+        .padding(.horizontal, -8).padding(.vertical, -4)
     }
 
     static func symbol(_ device: String) -> String {

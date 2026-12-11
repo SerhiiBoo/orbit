@@ -107,6 +107,7 @@ struct SidebarAppRow: View {
             Spacer(minLength: 0)
             if updated {
                 Circle().fill(accent).frame(width: 6, height: 6)
+                    .background(Circle().fill(accent.opacity(0.5)).frame(width: 12, height: 12).breathe())
             }
         }
         .padding(.vertical, 3)

@@ -64,6 +64,7 @@ struct FocusNow: View {
             LinearGradient(colors: [accent.opacity(0.3), accent.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing)
         ))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(accent.opacity(0.45)))
+        .hoverLift(accent: accent, cornerRadius: 14, scale: 1.03)
     }
 }
 

@@ -21,6 +21,7 @@ struct LinksRow: View {
                     SafeLinkButton(url: link.url) {
                         VStack(spacing: 5) {
                             Monogram(name: Monogram.key(link), size: 34)
+                                .hoverPop(scale: 1.12)
                             Text(shortTitle(link.title).components(separatedBy: " ").first ?? "")
                                 .font(Theme.plain(10)).foregroundStyle(Theme.sub).lineLimit(1)
                         }

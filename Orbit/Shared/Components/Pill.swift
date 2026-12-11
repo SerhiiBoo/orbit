@@ -43,13 +43,34 @@ struct TickCircle: View {
     var lineWidth: CGFloat = 2
     var color: Color = Theme.ink.opacity(0.35)
     let action: () -> Void
+    @State private var hovering = false
+    @State private var ticked = false
 
     var body: some View {
-        Button(action: action) {
-            Circle().stroke(color, lineWidth: lineWidth).frame(width: size, height: size)
-                .contentShape(Circle())
+        Button {
+            // The circle fills and pops first, then the step moves to done.
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { ticked = true }
+            Task {
+                try? await Task.sleep(for: .milliseconds(260))
+                action()
+                ticked = false
+            }
+        } label: {
+            ZStack {
+                Circle().fill(Theme.ink.opacity(ticked ? 0.9 : (hovering ? 0.12 : 0)))
+                Circle().stroke(hovering || ticked ? Theme.ink.opacity(0.8) : color, lineWidth: lineWidth)
+                Image(systemName: "checkmark")
+                    .font(.system(size: size * 0.5, weight: .heavy))
+                    .foregroundStyle(ticked ? Color.black : Theme.ink.opacity(0.7))
+                    .opacity(hovering || ticked ? 1 : 0)
+                    .scaleEffect(ticked ? 1.1 : (hovering ? 0.9 : 0.5))
+            }
+            .frame(width: size, height: size)
+            .scaleEffect(ticked ? 1.2 : 1)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .onHover { inside in withAnimation(Motion.hover) { hovering = inside } }
         .help("Mark done")
     }
 }

@@ -4,6 +4,14 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11 (build 5)
+
+### Added
+- Motion: Overview cards, the Now card and Next steps lift toward the pointer with a rim in the app's colour; link icons and path dots pop; Later and device rows light up.
+- Progress rings fill and the done part of the path line draws in when a page opens; the Now dot and the "updated" dots breathe slowly.
+- Ticking a step fills and pops the circle before the step moves; lists reflow smoothly; pages fade in and the page light changes colour softly.
+- Reduce Motion keeps highlights and drops movement.
+
 ## [0.2.2] - 2026-12-11 (build 4)
 
 ### Fixed

@@ -6,6 +6,8 @@ struct PathLine: View {
     @Environment(AppModel.self) private var model
     let card: Card
     let accent: Color
+    /// The done part of the line draws in when the page opens.
+    @State private var drawn: CGFloat = 0
 
     private struct Stop {
         let title: String
@@ -38,12 +40,14 @@ struct PathLine: View {
             let current = stops.firstIndex { $0.current } ?? max(stops.count - 1, 0)
             ZStack(alignment: .topLeading) {
                 curve(points, from: 0, to: current)
+                    .trim(from: 0, to: drawn)
                     .stroke(accent, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                 curve(points, from: current, to: points.count - 1)
                     .stroke(Theme.ink.opacity(0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 7]))
                 ForEach(stops.indices, id: \.self) { index in
                     let stop = stops[index]
                     dot(stop)
+                        .hoverPop(scale: 1.25)
                         .position(points[index])
                     Text(stop.title)
                         .font(Theme.plain(stop.current ? 12 : 10, stop.current ? .semibold : .regular))
@@ -54,6 +58,7 @@ struct PathLine: View {
                 }
             }
         }
+        .onAppear { withAnimation(Motion.draw.delay(0.15)) { drawn = 1 } }
     }
 
     private func curve(_ points: [CGPoint], from start: Int, to end: Int) -> Path {
@@ -76,7 +81,7 @@ struct PathLine: View {
     private func dot(_ stop: Stop) -> some View {
         if stop.current {
             ZStack {
-                Glow(color: accent, radius: 34)
+                Glow(color: accent, radius: 34).breathe()
                 Circle().fill(accent).frame(width: 20, height: 20)
                 Circle().stroke(Color.white, lineWidth: 2.5).frame(width: 20, height: 20)
             }

@@ -50,6 +50,7 @@ struct NowCard: View {
         ))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(accent.opacity(0.45)))
         .contentShape(RoundedRectangle(cornerRadius: 22))
+        .hoverLift(accent: accent, cornerRadius: 22, scale: 1.01)
     }
 }
 

@@ -53,5 +53,6 @@ struct RingCard: View {
         }
         .overlay(RoundedRectangle(cornerRadius: radius).stroke(updated ? accent.opacity(0.5) : Theme.tileStroke))
         .contentShape(RoundedRectangle(cornerRadius: radius))
+        .hoverLift(accent: accent, cornerRadius: radius)
     }
 }

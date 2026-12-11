@@ -14,6 +14,7 @@ struct NextList: View {
                     .stepDrop(card: card, toOpenIndex: offset + 1)
             }
         }
+        .animation(Motion.settle, value: card.openSteps.map(\.title))
     }
 
     private func row(_ step: Step) -> some View {
@@ -32,6 +33,7 @@ struct NextList: View {
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink.opacity(isOpen(step) ? 0.1 : 0.05)))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(isOpen(step) ? Theme.ink.opacity(0.5) : Theme.hair))
         .contentShape(RoundedRectangle(cornerRadius: 14))
+        .hoverLift(accent: Theme.ink, cornerRadius: 14, scale: 1.01)
     }
 
     private func isOpen(_ step: Step) -> Bool {

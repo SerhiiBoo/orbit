@@ -23,6 +23,7 @@ struct LaterList: View {
             }
             AddStepField(card: card)
         }
+        .animation(Motion.settle, value: open.map(\.title))
     }
 
     private func row(_ step: Step) -> some View {
@@ -35,7 +36,8 @@ struct LaterList: View {
             Spacer(minLength: 4)
             Image(systemName: OwnerGlyph.symbol(step.owner)).font(Theme.plain(9)).foregroundStyle(Theme.faint)
         }
-        .padding(.leading, 14).padding(.vertical, 6)
+        .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 6)
         .contentShape(Rectangle())
+        .hoverHighlight(cornerRadius: 8)
     }
 }
