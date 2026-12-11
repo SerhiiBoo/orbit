@@ -15,6 +15,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 
 ## Data
 - Don't invent data: no default value saved as if someone entered it.
+- Designs are drawn at 1440 × 900; wider windows grow columns in the drawn proportions, never one column taking all the extra space. Check parity at Serhii's window too (`-size 1726x987`). 2026-12-11.
 - Every edit writes the card file at once; no Save button, no unsaved state.
 - An action that runs a command shows the exact command the first time and whenever it changed.
 
