@@ -26,7 +26,7 @@ struct NotesEditor: View {
                 TextEditor(text: $text)
                     .font(Theme.plain(13))
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 120)
+                    .frame(height: 140)
                     .padding(6)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Theme.notesTint.opacity(0.06)))
             }

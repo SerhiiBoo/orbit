@@ -27,7 +27,7 @@ enum Snapshot {
         NSApplication.shared.setActivationPolicy(.prohibited)
         let dark = LaunchOptions.current.appearance != .light
         // Titled with full-size content, as the app's window, so the split view and toolbar lay out the same.
-        let window = NSWindow(
+        let window = OffScreenWindow(
             contentRect: NSRect(x: -10_000, y: -10_000, width: size.width, height: size.height),
             styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false
         )
@@ -40,6 +40,10 @@ enum Snapshot {
         host.wantsLayer = true
         window.contentView = host
         window.orderBack(nil)
+        guard window.screen == nil else {
+            print("Snapshot: the window reached a screen at \(window.frame); stopped")
+            exit(1)
+        }
         RunLoop.main.run(until: Date().addingTimeInterval(1.5))
         // The frame view also holds the toolbar, which sits outside the content view.
         let frameView = host.superview ?? host
@@ -111,6 +115,13 @@ enum Snapshot {
     private static func isOpaqueWhite(_ layer: CALayer) -> Bool {
         guard let parts = layer.backgroundColor?.components, parts.count >= 2 else { return false }
         return parts.dropLast().allSatisfy { $0 > 0.99 } && (parts.last ?? 0) > 0.99
+    }
+}
+
+/// AppKit moves a titled window onto a screen when it is ordered in; this one stays where it is put.
+private final class OffScreenWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        frameRect
     }
 }
 

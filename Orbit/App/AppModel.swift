@@ -85,6 +85,11 @@ final class AppModel {
     func addStep(_ cardID: String, title: String, owner: Owner) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let card = card(cardID) else { return }
+        // Checked before the cap sheet: its Drop would delete a step and then fail to add this one.
+        if card.openSteps.contains(where: { $0.title == trimmed }) {
+            editError = "There is already an open step with that name."
+            return
+        }
         if card.openSteps.count >= Card.maxOpenSteps {
             pendingOwner = owner
             panel = .cap(trimmed)
