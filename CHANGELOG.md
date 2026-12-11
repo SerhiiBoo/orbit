@@ -4,6 +4,8 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11 (build 1)
+
 ### Added
 - Project skeleton: XcodeGen project, `OrbitCore` package, Makefile, bundled seed cards, off-screen snapshot (`-snapshot`).
 - Card format: parser, line-based writer and edits that keep every other byte; `-roundtrip` check.

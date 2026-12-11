@@ -210,7 +210,7 @@ Obsidian's edit made a second earlier is kept. Orbit watches `cards/` and reload
 
 ### Actions (7b)
 
-A card's `actions` show as buttons in Devices. Running one: `/bin/zsh -lc "<run>"` with the repo as the
+A card's `actions` show as buttons in Devices. Running one: `/bin/zsh -ic "<run>"` with the repo as the
 working directory, output streamed; the button area shows a progress line with the latest output line and
 Stop (terminates only that process). On finish: success or the last error lines, and the full output in
 a sheet on click. The first run of an action, and any run after its `run` text changed, shows the exact
