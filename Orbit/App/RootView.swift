@@ -23,6 +23,9 @@ struct RootView: View {
         #if DEBUG
         .overlay { SnapshotPanels() }
         #endif
+        .overlay {
+            if model.paletteShown { PaletteView() }
+        }
         .alert("Not saved", isPresented: errorShown) {
             Button("OK") { model.editError = nil }
         } message: {
@@ -57,7 +60,7 @@ struct RootView: View {
 
     private var searchButton: some View {
         Button {
-            model.route = .palette
+            model.paletteShown.toggle()
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")

@@ -8,6 +8,8 @@ enum Theme {
 
     static let background = Color.dynamic(dark: 0x0C0D11, light: 0xF4F4F6)
     static let popover = Color.dynamic(dark: 0x1E2129, light: 0xFFFFFF)
+    /// The ⌘K panel.
+    static let palette = Color.dynamic(dark: 0x14161C, light: 0xFFFFFF)
 
     // MARK: Ink (white on dark, black on light)
 

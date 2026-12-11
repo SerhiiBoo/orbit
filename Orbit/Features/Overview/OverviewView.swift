@@ -53,7 +53,7 @@ struct SearchField: View {
 
     var body: some View {
         Button {
-            model.route = .palette
+            model.paletteShown = true
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.sub)

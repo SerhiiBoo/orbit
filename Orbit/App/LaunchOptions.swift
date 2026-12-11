@@ -24,6 +24,8 @@ struct LaunchOptions: Sendable {
     let demoRunning: Bool
     /// `-actionCheck`: with `-seed`, run the command runner checks on the seed copy and quit.
     let actionCheck: Bool
+    /// `-query <text>`: text already typed in the ⌘K palette.
+    let query: String?
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -50,6 +52,7 @@ struct LaunchOptions: Sendable {
         editRun = arguments.contains("-editRun")
         demoRunning = arguments.contains("-demoRunning")
         actionCheck = arguments.contains("-actionCheck")
+        query = value(after: "-query")
         #else
         seed = false
         seedFolder = nil
@@ -62,6 +65,7 @@ struct LaunchOptions: Sendable {
         editRun = false
         demoRunning = false
         actionCheck = false
+        query = nil
         #endif
     }
 }

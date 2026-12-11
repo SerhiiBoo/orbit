@@ -15,6 +15,8 @@ final class AppModel {
     /// Owner picked for a step that waits on the cap sheet.
     var pendingOwner: Owner = .you
     var editError: String?
+    /// The ⌘K palette, drawn over whatever page is open.
+    var paletteShown = false
     private(set) var repos: [String: RepoInfo] = [:]
     /// Snapshot runs draw popovers inline and never mark a card opened.
     let isSnapshot: Bool

@@ -23,7 +23,13 @@ enum AppSetup {
         #endif
         let store = CardStore(folder: folder, defaults: defaults)
         let route = options.route.flatMap(Route.init(launch:)) ?? .overview
-        return AppModel(store: store, defaults: defaults, route: route, isSnapshot: options.snapshotPath != nil)
+        // `-route palette` is the Overview with the palette open over it.
+        let model = AppModel(
+            store: store, defaults: defaults, route: route == .palette ? .overview : route,
+            isSnapshot: options.snapshotPath != nil
+        )
+        model.paletteShown = route == .palette
+        return model
     }
 
     /// Runs once the window is up: waits for the first read of the folder, then reads the repos.
