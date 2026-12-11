@@ -4,6 +4,14 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-11 (build 4)
+
+### Fixed
+- App page in a window wider than 1440: Now, Next and the gaps grow with the window in the design's proportions instead of leaving all extra space to the right column; the Now card keeps its shape.
+
+### Added
+- Debug `-size WxH` for snapshots at a real window size.
+
 ## [0.2.1] - 2026-12-11 (build 3)
 
 ### Changed

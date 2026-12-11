@@ -6,6 +6,9 @@ struct NowCard: View {
     @Environment(AppModel.self) private var model
     let card: Card
     let accent: Color
+    var width: CGFloat = 290
+    /// Keeps the approved 290 × 350 shape at any width.
+    private var height: CGFloat { (width * 350 / 290).rounded() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -15,11 +18,11 @@ struct NowCard: View {
             } else {
                 Text("No open steps")
                     .font(Theme.plain(13)).foregroundStyle(Theme.faint)
-                    .frame(width: 290, height: 350)
+                    .frame(width: width, height: height)
                     .background(RoundedRectangle(cornerRadius: 22).stroke(Theme.hair))
             }
         }
-        .frame(width: 290)
+        .frame(width: width)
         .stepDrop(card: card, toOpenIndex: 0)
     }
 
@@ -41,7 +44,7 @@ struct NowCard: View {
             }
         }
         .padding(20)
-        .frame(width: 290, height: 350, alignment: .topLeading)
+        .frame(width: width, height: height, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 22).fill(
             LinearGradient(colors: [accent.opacity(0.3), accent.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing)
         ))

@@ -30,6 +30,8 @@ struct LaunchOptions: Sendable {
     let hideSidebar: Bool
     /// `-pin <id>`: with `-seed`, start with this app kept on top.
     let pin: String?
+    /// `-size 1726x987`: snapshot window size in points (default 1440 × 900).
+    let snapshotSize: CGSize?
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -59,6 +61,8 @@ struct LaunchOptions: Sendable {
         query = value(after: "-query")
         hideSidebar = arguments.contains("-hideSidebar")
         pin = value(after: "-pin")
+        let sides = value(after: "-size")?.split(separator: "x").compactMap { Double($0) } ?? []
+        snapshotSize = sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
         #else
         seed = false
         seedFolder = nil
@@ -74,6 +78,7 @@ struct LaunchOptions: Sendable {
         query = nil
         hideSidebar = false
         pin = nil
+        snapshotSize = nil
         #endif
     }
 }

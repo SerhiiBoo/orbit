@@ -27,7 +27,7 @@ enum OrbitMain {
             let view = RootView()
                 .environment(model)
                 .preferredColorScheme(options.appearance ?? .dark)
-            Snapshot.render(view, size: Snapshot.windowSize, to: path)
+            Snapshot.render(view, size: options.snapshotSize ?? Snapshot.windowSize, to: path)
         }
         #endif
         OrbitApp.main()
