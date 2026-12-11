@@ -1,0 +1,71 @@
+import OrbitCore
+import SwiftUI
+
+/// Native split view: sidebar on the left, the page for the current route on the right.
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        NavigationSplitView {
+            SidebarView()
+                .navigationSplitViewColumnWidth(232)
+        } detail: {
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(alignment: .topLeading) { pageBackground }
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) { searchButton }
+                }
+                // Pages run up to the window top under the toolbar, as in the approved screens.
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        }
+        .foregroundStyle(Theme.text)
+        .alert("Not saved", isPresented: errorShown) {
+            Button("OK") { model.editError = nil }
+        } message: {
+            Text(model.editError ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch model.route {
+        case .overview, .palette:
+            OverviewView()
+        case .shared:
+            Text("Shared").foregroundStyle(Theme.faint)
+        case .app(let id), .appCosts(let id):
+            Text(id).foregroundStyle(Theme.faint)
+        }
+    }
+
+    /// An app page glows in its accent from the top left, up under the toolbar.
+    private var pageBackground: some View {
+        ZStack(alignment: .topLeading) {
+            Theme.background
+            if let card = model.route.cardID.flatMap(model.card) {
+                Glow(color: Color(cardAccent: card.accent), radius: 460).offset(x: -300, y: -400)
+            }
+        }
+        .clipped()
+        // Up under the toolbar, but not under the sidebar.
+        .ignoresSafeArea(edges: .top)
+    }
+
+    private var searchButton: some View {
+        Button {
+            model.route = .palette
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                Text("⌘K").font(Theme.rounded(11, .semibold))
+            }
+        }
+        .keyboardShortcut("k", modifiers: .command)
+        .help("Find an app or link")
+    }
+
+    private var errorShown: Binding<Bool> {
+        Binding(get: { model.editError != nil }, set: { if !$0 { model.editError = nil } })
+    }
+}

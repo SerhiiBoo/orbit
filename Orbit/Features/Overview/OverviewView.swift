@@ -1,0 +1,77 @@
+import OrbitCore
+import SwiftUI
+
+/// Calm tiles for every app: active first, then resting (dimmed). No counts, no red.
+struct OverviewView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                header
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20), count: 3), spacing: 20) {
+                    ForEach(model.cards) { card in
+                        Button {
+                            model.route = .app(card.id)
+                        } label: {
+                            OverviewTile(
+                                card: card,
+                                updated: model.store.isUpdated(card.id),
+                                outdated: model.isOutdated(card),
+                                cost: model.cost(card)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .opacity(card.status == .resting ? 0.55 : 1)
+                    }
+                }
+            }
+            .padding(.horizontal, 48)
+            .padding(.top, 64)
+            .padding(.bottom, 40)
+        }
+        .scrollIndicators(.never)
+        // The approved layout measures from the window top; the toolbar floats over it.
+        .ignoresSafeArea(.container, edges: .top)
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Projects").font(Theme.rounded(28, .semibold))
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .font(Theme.plain(14))
+                .foregroundStyle(Theme.faint)
+            Spacer()
+            SearchField()
+        }
+    }
+}
+
+/// "Find an app or link  ⌘K"; opens search.
+struct SearchField: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button {
+            model.route = .palette
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.sub)
+                Text("Find an app or link").foregroundStyle(Theme.faint)
+                Spacer()
+                Text("⌘K")
+                    .font(Theme.rounded(11, .bold))
+                    .foregroundStyle(Theme.sub)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Theme.ink.opacity(0.08)))
+            }
+            .font(Theme.plain(13))
+            .padding(.horizontal, 14)
+            .frame(width: 320, height: 36)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hair))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

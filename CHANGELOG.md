@@ -8,3 +8,4 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 - Project skeleton: XcodeGen project, `OrbitCore` package, Makefile, bundled seed cards, off-screen snapshot (`-snapshot`).
 - Card format: parser, line-based writer and edits that keep every other byte; `-roundtrip` check.
 - `CardStore` (load, watch, edit through file coordination, "updated" and "since you looked"), repo reads, install log, costs.
+- Sidebar (Overview, Shared, active and resting apps, monthly total) and the Overview tiles; theme and shared components. Seed runs work on a scratch copy of the sample cards.

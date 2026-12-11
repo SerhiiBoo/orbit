@@ -2,16 +2,24 @@ import SwiftUI
 
 /// Debug launch arguments. Release builds ignore them all.
 struct LaunchOptions: Sendable {
-    /// `-seed`: read the bundled sample cards instead of `~/brain/cards/`.
+    /// `-seed`: read a scratch copy of the bundled sample cards instead of `~/brain/cards/`.
     let seed: Bool
-    /// `-route overview|shared|app/<id>|app/<id>/costs|palette`.
+    /// `-seedFolder <path>`: with `-seed`, use this existing copy as it is (edit runs read it back).
+    let seedFolder: String?
+    /// `-seedSkip odd,overfull`: with `-seed`, leave these cards out of the copy.
+    let seedSkip: [String]
+    /// `-route overview|shared|totals|app/<id>|app/<id>/costs|app/<id>/add-step|step|add-link|cap|notes|palette`.
     let route: String?
+    /// `-draft <text>`: text already typed in the add-step or add-link field of a route.
+    let draft: String?
     /// `-snapshot <png>`: draw off screen, write the PNG, quit.
     let snapshotPath: String?
     /// `-dark` / `-light`; nil follows the system.
     let appearance: ColorScheme?
     /// `-roundtrip`: run the card format checks and quit.
     let roundTrip: Bool
+    /// `-editRun`: with `-seed -seedFolder`, apply the Task 6 edits through the app's edit paths and print the card.
+    let editRun: Bool
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -22,7 +30,10 @@ struct LaunchOptions: Sendable {
             return arguments[index + 1]
         }
         seed = arguments.contains("-seed")
+        seedFolder = value(after: "-seedFolder")
+        seedSkip = value(after: "-seedSkip")?.split(separator: ",").map(String.init) ?? []
         route = value(after: "-route")
+        draft = value(after: "-draft")
         snapshotPath = value(after: "-snapshot")
         if arguments.contains("-dark") {
             appearance = .dark
@@ -32,12 +43,17 @@ struct LaunchOptions: Sendable {
             appearance = nil
         }
         roundTrip = arguments.contains("-roundtrip")
+        editRun = arguments.contains("-editRun")
         #else
         seed = false
+        seedFolder = nil
+        seedSkip = []
         route = nil
+        draft = nil
         snapshotPath = nil
         appearance = nil
         roundTrip = false
+        editRun = false
         #endif
     }
 }

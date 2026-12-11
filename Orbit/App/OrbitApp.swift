@@ -12,7 +12,12 @@ enum OrbitMain {
             RoundTrip.run()
         }
         if let path = options.snapshotPath {
-            Snapshot.render(PlaceholderView(), size: Snapshot.windowSize, to: path)
+            let model = AppSetup.makeModel()
+            Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
+            let view = RootView()
+                .environment(model)
+                .preferredColorScheme(options.appearance ?? .dark)
+            Snapshot.render(view, size: Snapshot.windowSize, to: path)
         }
         #endif
         OrbitApp.main()
@@ -20,29 +25,15 @@ enum OrbitMain {
 }
 
 struct OrbitApp: App {
+    @State private var model = AppSetup.makeModel()
+
     var body: some Scene {
         WindowGroup("Orbit") {
-            PlaceholderView()
+            RootView()
+                .environment(model)
                 .frame(minWidth: 1200, minHeight: 780)
                 .preferredColorScheme(LaunchOptions.current.appearance)
+                .task { await AppSetup.prepare(model) }
         }
-    }
-}
-
-struct PlaceholderView: View {
-    var body: some View {
-        VStack(spacing: 8) {
-            Text("Orbit")
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
-            Text(AppInfo.version)
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-            if let route = LaunchOptions.current.route {
-                Text(route)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

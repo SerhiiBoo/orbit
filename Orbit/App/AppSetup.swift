@@ -1,0 +1,46 @@
+import Foundation
+import OrbitCore
+
+@MainActor
+enum AppSetup {
+    static let cardsFolder = FileManager.default.homeDirectoryForCurrentUser.appending(path: "brain/cards")
+    /// A fresh seed copy gets its "updated" marks set once the cards are in.
+    private static var stageSeed = false
+
+    /// The model for this launch: the vault's cards, or with `-seed` a scratch copy of the sample cards.
+    static func makeModel() -> AppModel {
+        let options = LaunchOptions.current
+        var folder = cardsFolder
+        var defaults = UserDefaults.standard
+        #if DEBUG
+        if options.seed {
+            // Never fall back to the real cards when the seed copy fails.
+            guard let seed = SeedFolder.prepare(options) else { exit(1) }
+            folder = seed.folder
+            defaults = seed.defaults
+            stageSeed = seed.fresh
+        }
+        #endif
+        let store = CardStore(folder: folder, defaults: defaults)
+        let route = options.route.flatMap(Route.init(launch:)) ?? .overview
+        return AppModel(store: store, route: route, isSnapshot: options.snapshotPath != nil)
+    }
+
+    /// Runs once the window is up: waits for the first read of the folder, then reads the repos.
+    static func prepare(_ model: AppModel) async {
+        await model.waitForCards()
+        #if DEBUG
+        if stageSeed {
+            stageSeed = false
+            SeedFolder.stage(model.store)
+        }
+        let options = LaunchOptions.current
+        if let launch = options.route {
+            let steps = model.route.cardID.flatMap(model.card)?.openSteps.map(\.title) ?? []
+            model.panel = Panel(launch: launch, openSteps: steps)
+            model.draft = options.draft ?? ""
+        }
+        #endif
+        await model.loadRepos()
+    }
+}

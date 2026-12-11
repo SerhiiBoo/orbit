@@ -1,0 +1,64 @@
+import Foundation
+
+enum Route: Hashable {
+    case overview
+    case shared
+    case app(String)
+    /// The app page with its costs popover open.
+    case appCosts(String)
+    case palette
+
+    /// Parses a `-route` value. `totals` and the editing states open the Vivi page; `Panel(launch:)` opens the panel.
+    init?(launch: String) {
+        let parts = launch.split(separator: "/").map(String.init)
+        switch parts.first {
+        case "overview": self = .overview
+        case "shared": self = .shared
+        case "palette": self = .palette
+        case "totals": self = .app("vivi")
+        case "app" where parts.count >= 2:
+            self = parts.count >= 3 && parts[2] == "costs" ? .appCosts(parts[1]) : .app(parts[1])
+        default: return nil
+        }
+    }
+
+    /// The app this route shows, if any.
+    var cardID: String? {
+        switch self {
+        case .app(let id), .appCosts(let id): id
+        case .overview, .shared, .palette: nil
+        }
+    }
+}
+
+/// The one popover or sheet open on the page. Kept in the model so debug routes can open them.
+enum Panel: Equatable {
+    case appCosts
+    case totals
+    case addStep
+    case step(String)
+    case addLink
+    case cap(String)
+    case notes
+
+    #if DEBUG
+    /// The panel a `-route` opens; `step` opens the first Next step of the card.
+    init?(launch: String, openSteps: [String]) {
+        let parts = launch.split(separator: "/").map(String.init)
+        if parts.first == "totals" {
+            self = .totals
+            return
+        }
+        guard parts.first == "app", parts.count >= 3 else { return nil }
+        switch parts[2] {
+        case "costs": self = .appCosts
+        case "add-step": self = .addStep
+        case "add-link": self = .addLink
+        case "notes": self = .notes
+        case "step" where openSteps.count > 1: self = .step(openSteps[1])
+        case "cap": self = .cap(LaunchOptions.current.draft ?? "")
+        default: return nil
+        }
+    }
+    #endif
+}

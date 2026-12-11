@@ -1,0 +1,131 @@
+import Foundation
+import Observation
+import OrbitCore
+
+/// App-wide state: the card store, the current page, the open panel and the repo figures.
+/// Every edit goes through here, so the cap rules live in one place.
+@MainActor
+@Observable
+final class AppModel {
+    let store: CardStore
+    var route: Route
+    var panel: Panel?
+    /// Text typed in the add-step or add-link field.
+    var draft = ""
+    /// Owner picked for a step that waits on the cap sheet.
+    var pendingOwner: Owner = .you
+    var editError: String?
+    private(set) var repos: [String: RepoInfo] = [:]
+    /// Snapshot runs draw popovers inline and never mark a card opened.
+    let isSnapshot: Bool
+
+    init(store: CardStore, route: Route = .overview, isSnapshot: Bool = false) {
+        self.store = store
+        self.route = route
+        self.isSnapshot = isSnapshot
+    }
+
+    var cards: [Card] { store.cards }
+
+    func card(_ id: String) -> Card? { store.card(id) }
+
+    /// The store may read the folder in the background; wait up to 3 s for the first cards.
+    func waitForCards() async {
+        for _ in 0..<60 where store.cards.isEmpty {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    // MARK: Repo figures
+
+    func loadRepos() async {
+        for card in store.cards {
+            guard let repo = card.repo else { continue }
+            repos[card.id] = await RepoInfo.read(repo: repo)
+        }
+    }
+
+    func repo(_ cardID: String) -> RepoInfo? { repos[cardID] }
+
+    func isOutdated(_ card: Card) -> Bool {
+        repos[card.id].map { OrbitCore.isOutdated(card: card, repo: $0) } ?? false
+    }
+
+    func installs(_ card: Card) -> [String: DeviceInstall] {
+        InstallLog.latest(folder: store.folder, cardID: card.id, devices: card.devices)
+    }
+
+    func cost(_ card: Card) -> AppCost {
+        Costs.app(card, shared: store.shared, all: store.cards)
+    }
+
+    var total: (perMonth: Decimal, missing: Int, perApp: [(Card, AppCost)], shared: [CostItem]) {
+        Costs.total(all: store.cards, shared: store.shared)
+    }
+
+    // MARK: Edits
+
+    func edit(_ cardID: String, _ edit: CardEdit) {
+        do {
+            try store.edit(cardID, edit)
+        } catch {
+            editError = "Orbit couldn't save this change: \(error.localizedDescription)"
+        }
+    }
+
+    /// Adds a step, or opens the cap sheet when the card already has 8 open steps.
+    func addStep(_ cardID: String, title: String, owner: Owner) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let card = card(cardID) else { return }
+        if card.openSteps.count >= Card.maxOpenSteps {
+            pendingOwner = owner
+            panel = .cap(trimmed)
+            return
+        }
+        edit(cardID, .addStep(title: trimmed, owner: owner))
+        draft = ""
+        panel = nil
+    }
+
+    enum CapChoice {
+        case drop(String)
+        case merge(into: String)
+    }
+
+    /// Drop deletes the chosen step and adds the new one; merge only adds the new title as a note
+    /// line under the chosen step, so the open count stays at the cap.
+    func resolveCap(_ cardID: String, newTitle: String, choice: CapChoice) {
+        switch choice {
+        case .drop(let title):
+            edit(cardID, .dropStep(title: title))
+            edit(cardID, .addStep(title: newTitle, owner: pendingOwner))
+        case .merge(let into):
+            edit(cardID, .mergeStep(newTitle: newTitle, into: into))
+        }
+        draft = ""
+        panel = nil
+    }
+
+    /// The pinned link that loses its pin when one more is pinned: the last of the six shown.
+    func pinLosing(_ card: Card) -> CardLink? {
+        card.links.filter(\.pinned).count >= Card.maxPinnedLinks ? card.pinnedLinks.last : nil
+    }
+
+    func addLink(_ cardID: String, _ link: CardLink) {
+        guard let card = card(cardID) else { return }
+        if link.pinned, let losing = pinLosing(card) {
+            edit(cardID, .setPinned(url: losing.url, false))
+        }
+        edit(cardID, .addLink(link))
+        draft = ""
+        panel = nil
+    }
+
+    func setPinned(_ cardID: String, url: URL, _ pinned: Bool) {
+        guard let card = card(cardID) else { return }
+        if pinned, let losing = pinLosing(card), losing.url != url {
+            edit(cardID, .setPinned(url: losing.url, false))
+        }
+        edit(cardID, .setPinned(url: url, pinned))
+    }
+}
