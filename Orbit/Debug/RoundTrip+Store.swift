@@ -47,6 +47,8 @@ extension RoundTrip {
             check(false, "toggleStep write: \(error.localizedDescription)")
         }
         check(!store.isUpdated("vivi"), "isUpdated(vivi) false after Orbit's own write")
+        // Let the events from Orbit's own write pass first, so only the outside write can cause the next reload.
+        RunLoop.main.run(until: Date().addingTimeInterval(1))
 
         writeOutsideLink(store.fileURL("vivi"))
         RunLoop.main.run(until: Date().addingTimeInterval(1))
@@ -120,7 +122,9 @@ extension RoundTrip {
     static func checkRepoInfo() -> Bool {
         print("== RepoInfo")
         var ok = true
-        for repo in ["/nonexistent", "~/code/Workspace/AI-projects/Vivi"] {
+        let notGit = storeFolder.path()
+        let noProject = "~/code/Workspace/AI-projects/invoice-tracker-desktop"
+        for repo in ["/nonexistent", notGit, noProject, "~/code/Workspace/AI-projects/Vivi"] {
             let start = Date()
             let box = ResultBox()
             Task { box.info = await RepoInfo.read(repo: repo) }
@@ -135,13 +139,15 @@ extension RoundTrip {
             }
             let commit = info.lastCommit.map { $0.formatted(.iso8601) } ?? "nil"
             print("   \(repo): lastCommit \(commit), version \(info.version ?? "nil"), build \(info.build ?? "nil") (\(seconds) s)")
-            if repo == "/nonexistent" {
+            if repo == "/nonexistent" || repo == notGit {
                 ok = ok && info == RepoInfo()
+            } else if repo == noProject {
+                ok = ok && info.lastCommit != nil && info.version == nil && info.build == nil
             } else {
                 ok = ok && info.lastCommit != nil && info.version != nil
             }
         }
-        print(ok ? "OK RepoInfo: all nil for /nonexistent, date and version for Vivi" : "FAIL RepoInfo")
+        print(ok ? "OK RepoInfo: all nil for /nonexistent and a non-git folder, no version without project.yml, date and version for Vivi" : "FAIL RepoInfo")
         return ok
     }
 

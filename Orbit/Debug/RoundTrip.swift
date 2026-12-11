@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import AppKit
 import OrbitCore
 
 /// `-roundtrip`: checks the card format on the seed cards and prints what it finds, then quits.
@@ -9,6 +9,7 @@ enum RoundTrip {
     static let scratch = URL(filePath: "/private/tmp/claude-501/orbit-roundtrip")
 
     static func run() -> Never {
+        NSApplication.shared.setActivationPolicy(.prohibited)
         guard let seed = Bundle.main.url(forResource: "SeedCards", withExtension: nil) else {
             print("FAIL no SeedCards in the bundle")
             exit(1)
