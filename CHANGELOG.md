@@ -4,6 +4,19 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11 (build 2)
+
+### Added
+- Keep on top: right-click an app in the sidebar or on the Overview to pin it; pinned apps come first in the order they were pinned and show a small pin in the sidebar.
+- Apps are ordered by latest work: the newest of the repo's last commit, the card's last change and the last time the app was opened in Orbit; opening an app moves it up. Active apps come before resting ones.
+
+### Changed
+- Overview: the first app is shown like its app page (big ring, name, state, path line, Now card, page glow in its accent); the rest are compact ring cards, resting ones dimmed after active ones.
+- Sidebar: each app has a small progress ring instead of a dot, and the selected app glows softly in its accent.
+
+### Removed
+- The 3×2 Overview tiles.
+
 ## [0.1.0] - 2026-12-11 (build 1)
 
 ### Added

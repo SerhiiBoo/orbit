@@ -19,6 +19,8 @@ enum AppSetup {
             folder = seed.folder
             defaults = seed.defaults
             stageSeed = seed.fresh
+            // Seed defaults only, so a Debug run never changes the real pins.
+            if let pin = options.pin { defaults.set([pin], forKey: AppModel.pinsKey) }
         }
         #endif
         let store = CardStore(folder: folder, defaults: defaults)

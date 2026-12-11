@@ -9,6 +9,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 
 ## Native first
 - Sidebar, toolbar and popovers are native (`NavigationSplitView`, system toolbar, `.popover`); the approved look sits on top.
+- Order: pinned apps first in pin order, then by latest activity (repo commit, card change, last opened); the first is the focus block. — Serhii, 2026-12-11
 - Glass only on floating controls (sidebar, toolbar, buttons); content stays on plain cards.
 - With the sidebar hidden, the toolbar shows "‹ Projects"; never a custom back control inside the content.
 

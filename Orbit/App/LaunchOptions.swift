@@ -28,6 +28,8 @@ struct LaunchOptions: Sendable {
     let query: String?
     /// `-hideSidebar`: start with the sidebar collapsed (8a).
     let hideSidebar: Bool
+    /// `-pin <id>`: with `-seed`, start with this app kept on top.
+    let pin: String?
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -56,6 +58,7 @@ struct LaunchOptions: Sendable {
         actionCheck = arguments.contains("-actionCheck")
         query = value(after: "-query")
         hideSidebar = arguments.contains("-hideSidebar")
+        pin = value(after: "-pin")
         #else
         seed = false
         seedFolder = nil
@@ -70,6 +73,7 @@ struct LaunchOptions: Sendable {
         actionCheck = false
         query = nil
         hideSidebar = false
+        pin = nil
         #endif
     }
 }

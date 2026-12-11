@@ -13,6 +13,10 @@ public final class CardStore {
     public private(set) var isLoaded = false
     /// The newest install per device for each card, read from `installs/` with the cards.
     public private(set) var installs: [String: [String: DeviceInstall]] = [:]
+    /// When each card file last changed on disk.
+    public private(set) var changed: [String: Date] = [:]
+    /// When Serhii last opened each card in Orbit.
+    public private(set) var opened: [String: Date] = [:]
     /// Called on the main actor after each read of the folder is published.
     @ObservationIgnored public var onLoad: (@MainActor () -> Void)?
 
@@ -59,6 +63,10 @@ public final class CardStore {
         hashes = snapshot.hashes
         loading = snapshot.waiting
         installs = snapshot.installs
+        changed = snapshot.changed
+        opened = Dictionary(uniqueKeysWithValues: snapshot.cards.compactMap { card in
+            state.opened(card.id).map { (card.id, $0.date) }
+        })
         isLoaded = true
         scheduleDownloadCheck()
         onLoad?()
@@ -81,6 +89,7 @@ public final class CardStore {
         var hashes: [String: String] = [:]
         var waiting: Set<String> = []
         var installs: [String: [String: DeviceInstall]] = [:]
+        var changed: [String: Date] = [:]
     }
 
     @concurrent
@@ -102,6 +111,7 @@ public final class CardStore {
             // Other notes may sit in the folder; a card has a name.
             guard !card.name.isEmpty else { continue }
             snapshot.hashes[id] = ViewState.hash(text)
+            snapshot.changed[id] = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             if id == OrbitFiles.sharedID {
                 snapshot.shared = card
             } else {
@@ -196,6 +206,7 @@ public final class CardStore {
     private func publish(_ text: String, for cardID: String) {
         generation += 1
         hashes[cardID] = ViewState.hash(text)
+        changed[cardID] = Date()
         let card = CardParser.parse(text, id: cardID)
         if cardID == OrbitFiles.sharedID {
             shared = card
@@ -206,9 +217,10 @@ public final class CardStore {
 
     // MARK: Updated and since you looked
 
-    public func markOpened(_ cardID: String) {
+    public func markOpened(_ cardID: String, at date: Date = Date()) {
         guard let hash = hashes[cardID] else { return }
-        state.setOpened(cardID, hash: hash, date: Date())
+        state.setOpened(cardID, hash: hash, date: date)
+        opened[cardID] = date
     }
 
     /// The file changed since Serhii last opened the card, and not by Orbit's own write.

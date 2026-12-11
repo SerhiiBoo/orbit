@@ -49,17 +49,24 @@ struct RootView: View {
         }
     }
 
-    /// An app page glows in its accent from the top left, up under the toolbar.
+    /// An app page glows in its accent from the top left, up under the toolbar; the Overview in its first app's.
     private var pageBackground: some View {
         ZStack(alignment: .topLeading) {
             Theme.background
-            if let card = model.route.cardID.flatMap(model.card) {
+            if let card = glowCard {
                 Glow(color: Color(cardAccent: card.accent), radius: 460).offset(x: -300, y: -400)
             }
         }
         .clipped()
         // Up under the toolbar, but not under the sidebar.
         .ignoresSafeArea(edges: .top)
+    }
+
+    private var glowCard: Card? {
+        switch model.route {
+        case .overview, .palette: model.focusCard
+        default: model.route.cardID.flatMap(model.card)
+        }
     }
 
     private var searchButton: some View {

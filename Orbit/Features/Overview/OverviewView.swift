@@ -1,28 +1,32 @@
 import OrbitCore
 import SwiftUI
 
-/// Calm tiles for every app: active first, then resting (dimmed). No counts, no red.
+/// The first app in the order as an app page header, the rest as ring cards in the same order.
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let ordered = model.orderedCards
+        let focus = ordered.first
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 header
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20), count: 3), spacing: 20) {
-                    ForEach(model.cards) { card in
-                        Button {
-                            model.route = .app(card.id)
-                        } label: {
-                            OverviewTile(
-                                card: card,
-                                updated: model.store.isUpdated(card.id),
-                                outdated: model.isOutdated(card),
-                                cost: model.cost(card)
-                            )
+                VStack(alignment: .leading, spacing: 30) {
+                    if let focus {
+                        FocusHeader(card: focus, updated: model.store.isUpdated(focus.id), outdated: model.isOutdated(focus), cost: model.cost(focus))
+                            .keepOnTopMenu(focus.id)
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: 3), spacing: 18) {
+                        ForEach(ordered.dropFirst()) { card in
+                            Button {
+                                model.route = .app(card.id)
+                            } label: {
+                                RingCard(card: card, updated: model.store.isUpdated(card.id), outdated: model.isOutdated(card), cost: model.cost(card))
+                            }
+                            .buttonStyle(.plain)
+                            .opacity(card.status == .resting ? 0.55 : 1)
+                            .keepOnTopMenu(card.id)
                         }
-                        .buttonStyle(.plain)
-                        .opacity(card.status == .resting ? 0.55 : 1)
                     }
                 }
             }

@@ -167,15 +167,30 @@ Dark first (the approved look); light mode follows the system with the same layo
 ### Window and sidebar (8c, 8d, 8a)
 
 - Native `NavigationSplitView` sidebar (system glass): **Overview**, **Shared**, then **Active** apps,
-  then **Resting** apps (dimmed). Each app row: accent dot, name, its Now step in one line with a you/agents
-  glyph, an accent dot on the right when updated. Bottom: total "$X / month" (hover → 9b).
+  then **Resting** apps (dimmed), each list in the app order below. Each app row: small progress ring, name
+  (a small pin when kept on top), its Now step in one line with a you/agents glyph, an accent dot on the right
+  when updated; the selected row glows softly in its accent. Bottom: total "$X / month" (hover → 9b).
 - Sidebar can be hidden (system toggle); then the top bar shows a "‹ Projects" back button (8a).
 - Top bar right: search button "⌘K".
 
-### Overview (8d, was 3b)
+### Overview (10c "Focus + rings", was 8d)
 
-3×2 calm tiles: name + "updated"/"outdated" word, state sentence, divider, "Next" + you/agents tag +
-step title, pinned link icons, monthly cost. Resting apps dimmed, after active ones. No counts, no red.
+The first app in the order gets the app page header block: big ring with "x/y steps", name +
+"updated"/"outdated" word, state sentence, pinned link icons and monthly cost, the real path line and the
+Now card; the page glows in its accent. The rest are compact ring cards in three columns: ring, name +
+"updated"/"outdated", state, Now step with its owner glyph, link icons, cost. Resting cards dimmed. No
+counts, no red.
+
+**Order** (Serhii, 2026-12-11), used by the Overview and both sidebar lists:
+1. Pinned apps first, in the order they were pinned; nothing reorders them.
+2. Then unpinned apps, active before resting, each by latest activity, newest first: the newest of the
+   repo's last commit, the card file's change date (and its `updated:` date) and the last time Serhii opened
+   the app in Orbit. Opening an app bumps it.
+3. The first app in the order is the focus block, pinned or not; a pinned resting app stays where its pin puts it.
+
+**Keep on top:** right-click a sidebar row, a ring card or the focus block → "Keep on top" / "Stop keeping on
+top". Pins are a view preference in Orbit's UserDefaults (`orbit.pins`, card ids in pin order), never
+written to cards; a pin whose card is gone is ignored.
 
 ### App page (8c)
 

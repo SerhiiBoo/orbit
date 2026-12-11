@@ -53,7 +53,8 @@ enum SeedFolder {
 
     /// As in the approved screens: these apps' repos have a commit newer than their card, so they read as outdated.
     static let outdated: Set<String> = ["attiko", "invoice-tracker"]
-    static let outdatedCommitDate = "2026-12-11T12:00:00Z"
+    /// Older than Vivi's card, so the commit doesn't move Attiko to the top of the order.
+    static let outdatedCommitDate = "2026-12-05T12:00:00Z"
 
     /// A git repo with one empty commit for each seed card whose `repo:` is `repos/<id>`, so an action has
     /// a folder to run in and the "outdated" marks show. Other paths (Odd's `not-a-repo`) stay missing.
@@ -63,6 +64,10 @@ enum SeedFolder {
             let id = url.deletingPathExtension().lastPathComponent
             let repo = repos.appending(path: id)
             let card = CardParser.parse(RoundTrip.read(url), id: id)
+            // A fresh copy is dated now; the card's own date keeps the order as in the approved screens.
+            if let updated = card.updated {
+                try FileManager.default.setAttributes([.modificationDate: updated], ofItemAtPath: url.path(percentEncoded: false))
+            }
             guard card.repo == repo.path(percentEncoded: false) else { continue }
             try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
             let sameDay = card.updated.map { $0.formatted(.iso8601) } ?? outdatedCommitDate
@@ -89,10 +94,11 @@ enum SeedFolder {
     }
 
     /// As in the approved screens: Vivi and Postboard changed since the last look, the rest didn't.
+    /// Each was opened on its card's date, so opening doesn't reorder the seed apps.
     static func stage(_ store: CardStore) async {
         if !store.isLoaded { await store.load() }
         for card in store.cards where !["vivi", "postboard"].contains(card.id) {
-            store.markOpened(card.id)
+            store.markOpened(card.id, at: card.updated ?? .distantPast)
         }
     }
 }

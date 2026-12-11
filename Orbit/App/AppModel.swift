@@ -28,14 +28,18 @@ final class AppModel {
     let defaults: UserDefaults
     /// One runner per card, kept here so a run goes on while another page is open.
     private var runners: [String: CommandRunner] = [:]
+    /// Card ids kept on top, in the order they were pinned. Serhii's view choice, never written to cards.
+    private(set) var pins: [String]
 
     static let notesChanged = "Notes changed in another app — reopen to edit"
+    static let pinsKey = "orbit.pins"
 
     init(store: CardStore, defaults: UserDefaults, route: Route = .overview, isSnapshot: Bool = false) {
         self.store = store
         self.defaults = defaults
         self.route = route
         self.isSnapshot = isSnapshot
+        self.pins = defaults.stringArray(forKey: Self.pinsKey) ?? []
         store.onLoad = { [weak self] in
             Task { await self?.loadRepos() }
         }
@@ -44,6 +48,11 @@ final class AppModel {
     var cards: [Card] { store.cards }
 
     func card(_ id: String) -> Card? { store.card(id) }
+
+    func setPins(_ ids: [String]) {
+        pins = ids
+        defaults.set(ids, forKey: Self.pinsKey)
+    }
 
     /// Waits for the store's first read of the folder.
     func waitForCards() async {
