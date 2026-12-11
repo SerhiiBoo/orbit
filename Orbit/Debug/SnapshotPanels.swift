@@ -48,6 +48,12 @@ struct SnapshotPanels: View {
         case .cap(let title):
             guard let card else { return nil }
             return Placed(view: AnyView(CapSheet(card: card, newTitle: title)), origin: CGPoint(x: 606, y: 230), radius: 16)
+        case .approve(let actionID):
+            guard let card, let action = card.actions.first(where: { $0.id == actionID }) else { return nil }
+            return Placed(view: AnyView(ApprovalSheet(card: card, action: action)), origin: CGPoint(x: 600, y: 260), radius: 16)
+        case .output:
+            guard let card else { return nil }
+            return Placed(view: AnyView(OutputSheet(runner: model.runner(card.id))), origin: CGPoint(x: 500, y: 200), radius: 16)
         case .addStep:
             return nil
         }
@@ -56,8 +62,10 @@ struct SnapshotPanels: View {
 
 private extension Panel {
     var isSheet: Bool {
-        if case .cap = self { return true }
-        return false
+        switch self {
+        case .cap, .approve, .output: true
+        default: false
+        }
     }
 }
 #endif

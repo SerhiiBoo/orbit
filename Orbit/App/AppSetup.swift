@@ -23,7 +23,7 @@ enum AppSetup {
         #endif
         let store = CardStore(folder: folder, defaults: defaults)
         let route = options.route.flatMap(Route.init(launch:)) ?? .overview
-        return AppModel(store: store, route: route, isSnapshot: options.snapshotPath != nil)
+        return AppModel(store: store, defaults: defaults, route: route, isSnapshot: options.snapshotPath != nil)
     }
 
     /// Runs once the window is up: waits for the first read of the folder, then reads the repos.
@@ -39,6 +39,13 @@ enum AppSetup {
             let steps = model.route.cardID.flatMap(model.card)?.openSteps.map(\.title) ?? []
             model.panel = Panel(launch: launch, openSteps: steps)
             model.draft = options.draft ?? ""
+        }
+        if options.demoRunning, let card = model.route.cardID.flatMap(model.card), let action = card.actions.first {
+            model.runner(card.id).showDemo(
+                action, folder: card.repo ?? "",
+                state: .running(lastLine: "Archiving · 3 of 5"),
+                output: "Building 0.102.1 (233)\nArchiving · 3 of 5\n"
+            )
         }
         #endif
         await model.loadRepos()

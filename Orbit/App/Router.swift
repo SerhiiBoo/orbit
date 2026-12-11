@@ -40,6 +40,10 @@ enum Panel: Equatable {
     case addLink
     case cap(String)
     case notes
+    /// The approval sheet for an action id of the current card.
+    case approve(String)
+    /// The full output of the current card's last run.
+    case output
 
     #if DEBUG
     /// The panel a `-route` opens; `step` opens the first Next step of the card.
@@ -57,6 +61,8 @@ enum Panel: Equatable {
         case "notes": self = .notes
         case "step" where openSteps.count > 1: self = .step(openSteps[1])
         case "cap": self = .cap(LaunchOptions.current.draft ?? "")
+        case "approve" where parts.count >= 4: self = .approve(parts[3])
+        case "output": self = .output
         default: return nil
         }
     }

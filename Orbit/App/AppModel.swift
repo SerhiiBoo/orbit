@@ -18,9 +18,14 @@ final class AppModel {
     private(set) var repos: [String: RepoInfo] = [:]
     /// Snapshot runs draw popovers inline and never mark a card opened.
     let isSnapshot: Bool
+    /// Orbit's own settings: action approvals. Seed runs use their own suite.
+    let defaults: UserDefaults
+    /// One runner per card, kept here so a run goes on while another page is open.
+    private var runners: [String: CommandRunner] = [:]
 
-    init(store: CardStore, route: Route = .overview, isSnapshot: Bool = false) {
+    init(store: CardStore, defaults: UserDefaults, route: Route = .overview, isSnapshot: Bool = false) {
         self.store = store
+        self.defaults = defaults
         self.route = route
         self.isSnapshot = isSnapshot
     }
@@ -130,6 +135,41 @@ final class AppModel {
         guard edit(cardID, .addLink(link)) else { return }
         draft = ""
         panel = nil
+    }
+
+    // MARK: Actions
+
+    func runner(_ cardID: String) -> CommandRunner {
+        if let runner = runners[cardID] { return runner }
+        let runner = CommandRunner()
+        runners[cardID] = runner
+        return runner
+    }
+
+    /// Runs an approved action at once; anything else opens the approval sheet first.
+    func requestRun(_ cardID: String, _ action: CardAction) {
+        guard let card = card(cardID), !runner(cardID).isRunning else { return }
+        if ActionApproval.isApproved(cardID: cardID, action: action, defaults: defaults) {
+            start(card, action)
+        } else {
+            panel = .approve(action.id)
+        }
+    }
+
+    /// The OK in the approval sheet: remembers this exact command text, then runs it.
+    func approveAndRun(_ cardID: String, _ action: CardAction) {
+        panel = nil
+        guard let card = card(cardID) else { return }
+        ActionApproval.approve(cardID: cardID, action: action, defaults: defaults)
+        start(card, action)
+    }
+
+    private func start(_ card: Card, _ action: CardAction) {
+        guard let repo = card.repo else {
+            editError = "This app has no repo folder, so its actions can't run."
+            return
+        }
+        runner(card.id).run(action, repo: repo)
     }
 
     func setPinned(_ cardID: String, url: URL, _ pinned: Bool) {

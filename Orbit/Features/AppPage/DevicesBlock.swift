@@ -7,7 +7,11 @@ struct DevicesBlock: View {
     let accent: Color
     let installs: [String: DeviceInstall]
     let actions: [CardAction]
+    /// While a command runs or after it ended, its box replaces the buttons.
+    let runner: CommandRunner
+    let version: String?
     let onRun: (CardAction) -> Void
+    let onShowOutput: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -15,19 +19,12 @@ struct DevicesBlock: View {
             ForEach(card.devices, id: \.self) { device in
                 row(device, installs[device])
             }
-            if !actions.isEmpty {
-                HStack(spacing: 10) {
-                    ForEach(Array(actions.enumerated()), id: \.offset) { index, action in
-                        Button {
-                            onRun(action)
-                        } label: {
-                            actionLabel(action, filled: index == 0)
-                        }
-                        .buttonStyle(.plain)
-                        .help(action.run)
-                    }
-                }
-                .padding(.top, 6)
+            if runner.state != .idle {
+                RunningView(runner: runner, accent: accent, version: version, onShowOutput: onShowOutput)
+                    .padding(.top, 6)
+            } else if !actions.isEmpty {
+                ActionButtonRow(actions: actions, accent: accent, onRun: onRun)
+                    .padding(.top, 6)
             }
         }
     }
@@ -46,30 +43,12 @@ struct DevicesBlock: View {
         }
     }
 
-    private func actionLabel(_ action: CardAction, filled: Bool) -> some View {
-        HStack(spacing: 7) {
-            Image(systemName: DevicesBlock.actionSymbol(action))
-            Text(action.title)
-        }
-        .font(Theme.plain(12, .semibold))
-        .foregroundStyle(filled ? Color.black : Theme.ink)
-        .padding(.horizontal, 13).padding(.vertical, 6)
-        .background(Capsule().fill(filled ? accent : Theme.ink.opacity(0.08)))
-    }
-
     static func symbol(_ device: String) -> String {
         switch device {
         case "TestFlight": "airplane"
         case "Mac": "desktopcomputer"
         default: "iphone"
         }
-    }
-
-    static func actionSymbol(_ action: CardAction) -> String {
-        let text = (action.id + " " + action.run + " " + action.title).lowercased()
-        if text.contains("testflight") { return "paperplane.fill" }
-        if text.contains("phone") || text.contains("deploy") { return "iphone.gen3" }
-        return "play.fill"
     }
 
     /// "TestFlight · 1 Dec" on a phone, "uploaded 1 Dec" for the TestFlight row.

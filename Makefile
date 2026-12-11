@@ -19,7 +19,7 @@ ROUTE      ?= overview
 OUT        ?= /private/tmp/claude-501/orbit.png
 EXTRA      ?=
 
-.PHONY: help gen build run shot roundtrip export build-release install ship clean
+.PHONY: help gen build run shot roundtrip actioncheck export build-release install ship clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -39,6 +39,9 @@ shot: build ## Off-screen PNG with -seed data (ROUTE=app/vivi OUT=/private/tmp/c
 
 roundtrip: build ## Card parse/write check on the seed cards (prints OK/DIFF, edits, store and cost checks)
 	"$(DEBUG_BIN)" -seed -roundtrip
+
+actioncheck: build ## Approval gate and command runner check on the seed copy (hang and sleep actions only)
+	"$(DEBUG_BIN)" -seed -actionCheck
 
 export: ## Fast-forward main to develop and export main to build/ship
 	git -C "$(ROOT)" fetch . develop:main

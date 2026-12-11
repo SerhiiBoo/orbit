@@ -38,6 +38,45 @@ struct AppPageView: View {
                 CapSheet(card: current, newTitle: title)
             }
         }
+        .sheet(isPresented: actionSheetShown) {
+            actionSheet
+        }
+    }
+
+    @ViewBuilder
+    private var actionSheet: some View {
+        if case .approve(let actionID) = model.panel, let current = model.card(cardID),
+           let action = current.actions.first(where: { $0.id == actionID }) {
+            ApprovalSheet(card: current, action: action)
+        } else if model.panel == .output {
+            OutputSheet(runner: model.runner(cardID))
+        }
+    }
+
+    /// "0.102.1 (233)" from the repo's project.yml, if it has one.
+    private func version(_ card: Card) -> String? {
+        guard let info = model.repo(card.id), let version = info.version else { return nil }
+        return info.build.map { "\(version) (\($0))" } ?? version
+    }
+
+    /// The approval and output sheets; snapshot runs draw them inline instead.
+    private var actionSheetShown: Binding<Bool> {
+        Binding(
+            get: {
+                guard !model.isSnapshot else { return false }
+                switch model.panel {
+                case .approve, .output: return true
+                default: return false
+                }
+            },
+            set: { shown in
+                guard !shown else { return }
+                switch model.panel {
+                case .approve, .output: model.panel = nil
+                default: break
+                }
+            }
+        )
     }
 
     private func content(_ card: Card) -> some View {
@@ -56,7 +95,12 @@ struct AppPageView: View {
                 }
                 .frame(width: 330, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 44) {
-                    DevicesBlock(card: card, accent: accent, installs: model.installs(card), actions: card.actions) { _ in }
+                    DevicesBlock(
+                        card: card, accent: accent, installs: model.installs(card), actions: card.actions,
+                        runner: model.runner(card.id), version: version(card),
+                        onRun: { model.requestRun(card.id, $0) },
+                        onShowOutput: { model.panel = .output }
+                    )
                     LinksRow(card: card)
                     NotesLine(card: card)
                 }

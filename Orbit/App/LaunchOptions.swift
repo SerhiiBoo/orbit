@@ -20,6 +20,10 @@ struct LaunchOptions: Sendable {
     let roundTrip: Bool
     /// `-editRun`: with `-seed -seedFolder`, apply the Task 6 edits through the app's edit paths and print the card.
     let editRun: Bool
+    /// `-demoRunning`: the route's app shows its first action as running (no process starts).
+    let demoRunning: Bool
+    /// `-actionCheck`: with `-seed`, run the command runner checks on the seed copy and quit.
+    let actionCheck: Bool
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -44,6 +48,8 @@ struct LaunchOptions: Sendable {
         }
         roundTrip = arguments.contains("-roundtrip")
         editRun = arguments.contains("-editRun")
+        demoRunning = arguments.contains("-demoRunning")
+        actionCheck = arguments.contains("-actionCheck")
         #else
         seed = false
         seedFolder = nil
@@ -54,6 +60,8 @@ struct LaunchOptions: Sendable {
         appearance = nil
         roundTrip = false
         editRun = false
+        demoRunning = false
+        actionCheck = false
         #endif
     }
 }
