@@ -12,17 +12,22 @@ enum CoordinatedFile {
         return try result.get()
     }
 
+    struct Change: Sendable {
+        let before: String
+        let after: String
+    }
+
     /// Reads the file, changes the text and writes it back inside one coordinated write,
-    /// so nobody else's write can land between the read and the write.
-    static func update(_ url: URL, _ change: (String) -> String) throws -> String {
+    /// so nobody else's write can land between the read and the write. Unchanged text is not written.
+    static func update(_ url: URL, _ change: (String) -> String) throws -> Change {
         var coordinationError: NSError?
-        var result: Result<String, Error> = .failure(CocoaError(.fileWriteUnknown))
+        var result: Result<Change, Error> = .failure(CocoaError(.fileWriteUnknown))
         NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: [], error: &coordinationError) { url in
             result = Result {
                 let text = try String(contentsOf: url, encoding: .utf8)
                 let changed = change(text)
-                try changed.write(to: url, atomically: true, encoding: .utf8)
-                return changed
+                if changed != text { try changed.write(to: url, atomically: true, encoding: .utf8) }
+                return Change(before: text, after: changed)
             }
         }
         if let coordinationError { throw coordinationError }

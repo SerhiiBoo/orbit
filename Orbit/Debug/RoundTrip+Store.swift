@@ -29,6 +29,7 @@ extension RoundTrip {
         defaults.removePersistentDomain(forName: defaultsSuite)
 
         let store = CardStore(folder: storeFolder, defaults: defaults)
+        waitLoaded(store)
         var ok = true
         func check(_ passed: Bool, _ label: String) {
             ok = ok && passed
@@ -96,6 +97,7 @@ extension RoundTrip {
         print("== Costs on the seed cards")
         guard let defaults = UserDefaults(suiteName: defaultsSuite) else { return false }
         let store = CardStore(folder: seed, defaults: defaults)
+        waitLoaded(store)
         guard let vivi = store.card("vivi") else {
             print("FAIL no vivi card")
             return false

@@ -7,14 +7,21 @@ import Observation
 public final class CardStore {
     public private(set) var cards: [Card] = []
     public private(set) var shared: Card?
-    /// Cards whose file is still an iCloud placeholder.
+    /// Cards whose file is not downloaded from iCloud yet.
     public private(set) var loading: Set<String> = []
+    /// False until the first read of the folder has finished.
+    public private(set) var isLoaded = false
 
     public let folder: URL
     private let state: ViewState
     /// Hash of each card file's text as last loaded.
     private var hashes: [String: String] = [:]
     @ObservationIgnored private var watcher: FolderWatcher?
+    /// Bumped by every read and write; a read that finishes after a newer one started is dropped.
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var downloadCheck: Task<Void, Never>?
+
+    static let downloadCheckInterval: Duration = .seconds(2)
 
     public init(folder: URL, defaults: UserDefaults) {
         // ~/brain is a symlink into iCloud Drive; FSEvents reports real paths.
@@ -32,52 +39,87 @@ public final class CardStore {
 
     // MARK: Reading
 
+    /// Starts a read of the folder; the result is published on the main actor when it's done.
     public func reload() {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
-        var loaded: [Card] = []
-        var sharedCard: Card?
-        var newHashes: [String: String] = [:]
+        Task { await load() }
+    }
+
+    /// Reads the folder off the main actor and publishes the result.
+    public func load() async {
+        generation += 1
+        let started = generation
+        let snapshot = await Self.scan(folder)
+        guard started == generation else { return }
+        cards = snapshot.cards
+        shared = snapshot.shared
+        hashes = snapshot.hashes
+        loading = snapshot.waiting
+        isLoaded = true
+        scheduleDownloadCheck()
+    }
+
+    /// The folder watcher may not see a download finish, so look again while files are missing.
+    private func scheduleDownloadCheck() {
+        guard !loading.isEmpty, downloadCheck == nil else { return }
+        downloadCheck = Task { [weak self] in
+            try? await Task.sleep(for: Self.downloadCheckInterval)
+            guard let self else { return }
+            downloadCheck = nil
+            await load()
+        }
+    }
+
+    struct Snapshot: Sendable {
+        var cards: [Card] = []
+        var shared: Card?
+        var hashes: [String: String] = [:]
         var waiting: Set<String> = []
-        for name in names {
-            if let id = Self.placeholderID(name) {
-                waiting.insert(id)
-                try? FileManager.default.startDownloadingUbiquitousItem(at: fileURL(id))
+    }
+
+    @concurrent
+    nonisolated static func scan(_ folder: URL) async -> Snapshot {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+        var snapshot = Snapshot()
+        var loaded: [Card] = []
+        for name in names where name.hasSuffix(".md") && !isConflictCopy(name) {
+            let id = String(name.dropLast(3))
+            let url = folder.appending(path: name)
+            let status = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]).ubiquitousItemDownloadingStatus
+            if needsDownload(status) {
+                try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+                snapshot.waiting.insert(id)
                 continue
             }
-            guard name.hasSuffix(".md"), !Self.isConflictCopy(name) else { continue }
-            let id = String(name.dropLast(3))
-            guard let text = try? CoordinatedFile.read(fileURL(id)) else { continue }
+            guard let text = try? CoordinatedFile.read(url) else { continue }
             let card = CardParser.parse(text, id: id)
             // Other notes may sit in the folder; a card has a name.
             guard !card.name.isEmpty else { continue }
-            newHashes[id] = ViewState.hash(text)
+            snapshot.hashes[id] = ViewState.hash(text)
             if id == OrbitFiles.sharedID {
-                sharedCard = card
+                snapshot.shared = card
             } else {
                 loaded.append(card)
             }
         }
-        cards = loaded.sorted(by: Self.order)
-        shared = sharedCard
-        hashes = newHashes
-        loading = waiting.subtracting(newHashes.keys)
+        snapshot.cards = loaded.sorted(by: order)
+        return snapshot
     }
 
-    /// `.vivi.md.icloud` → "vivi".
-    static func placeholderID(_ name: String) -> String? {
-        guard name.hasPrefix("."), name.hasSuffix(".md.icloud") else { return nil }
-        return String(name.dropFirst().dropLast(".md.icloud".count))
+    /// A file outside iCloud has no status and is read as is; an iCloud file is read only when current.
+    public nonisolated static func needsDownload(_ status: URLUbiquitousItemDownloadingStatus?) -> Bool {
+        guard let status else { return false }
+        return status != .current
     }
 
     /// iCloud names conflict copies `vivi 2.md`, `vivi 3.md`.
-    static func isConflictCopy(_ name: String) -> Bool {
+    nonisolated static func isConflictCopy(_ name: String) -> Bool {
         let base = name.dropLast(3)
         guard let space = base.lastIndex(of: " ") else { return false }
         let suffix = base[base.index(after: space)...]
         return !suffix.isEmpty && suffix.allSatisfy(\.isNumber)
     }
 
-    private static func order(_ a: Card, _ b: Card) -> Bool {
+    private nonisolated static func order(_ a: Card, _ b: Card) -> Bool {
         if a.status != b.status { return a.status == .active }
         switch (a.updated, b.updated) {
         case let (left?, right?) where left != right: return left > right
@@ -90,11 +132,55 @@ public final class CardStore {
     // MARK: Writing
 
     /// Re-reads the file, applies the edit and writes it back, so an edit made in Obsidian
-    /// or by an agent a moment ago is kept.
+    /// or by an agent a moment ago is kept. Throws `CardStoreError` when the edit changes nothing.
     public func edit(_ cardID: String, _ edit: CardEdit) throws {
-        let written = try CoordinatedFile.update(fileURL(cardID)) { CardWriter.apply(edit, to: $0) }
-        state.setOwnHash(ViewState.hash(written), for: cardID)
+        let change = try CoordinatedFile.update(fileURL(cardID)) { CardWriter.apply(edit, to: $0) }
+        try finish(cardID, edit, change)
+    }
+
+    /// The same as `edit`, with the coordinated read and write off the main actor.
+    public func write(_ cardID: String, _ edit: CardEdit) async throws {
+        let change = try await Self.update(fileURL(cardID), edit)
+        try finish(cardID, edit, change)
+    }
+
+    @concurrent
+    private nonisolated static func update(_ url: URL, _ edit: CardEdit) async throws -> CoordinatedFile.Change {
+        try CoordinatedFile.update(url) { CardWriter.apply(edit, to: $0) }
+    }
+
+    private func finish(_ cardID: String, _ edit: CardEdit, _ change: CoordinatedFile.Change) throws {
+        guard change.before != change.after else { throw Self.refusal(edit, in: change.before) }
+        // Only when Serhii had seen the text this edit started from; otherwise an outside
+        // change he hasn't seen would lose its "updated" dot.
+        let before = ViewState.hash(change.before)
+        if before == state.opened(cardID)?.hash || before == state.ownHash(cardID) {
+            state.setOwnHash(ViewState.hash(change.after), for: cardID)
+        }
+        publish(change.after, for: cardID)
         reload()
+    }
+
+    private static func refusal(_ edit: CardEdit, in text: String) -> CardStoreError {
+        switch edit {
+        case .addStep(title: let title, owner: _), .mergeStep(newTitle: let title, into: _):
+            let open = CardParser.parse(text, id: "").openSteps.map(\.title)
+            return open.contains(CardSyntax.oneLine(title)) ? .duplicateTitle : .notFound
+        default:
+            return .notFound
+        }
+    }
+
+    /// Shows a card's new text at once; a read that started before the write is dropped.
+    private func publish(_ text: String, for cardID: String) {
+        generation += 1
+        hashes[cardID] = ViewState.hash(text)
+        let card = CardParser.parse(text, id: cardID)
+        if cardID == OrbitFiles.sharedID {
+            shared = card
+        } else {
+            cards = (cards.filter { $0.id != cardID } + [card]).sorted(by: Self.order)
+        }
     }
 
     // MARK: Updated and since you looked

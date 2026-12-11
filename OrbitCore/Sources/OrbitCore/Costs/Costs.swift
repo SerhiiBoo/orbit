@@ -31,8 +31,8 @@ public struct AppCost: Sendable, Equatable {
 public enum Costs {
     public static func app(_ card: Card, shared: Card?, all: [Card]) -> AppCost {
         let own = card.services.map(item)
-        let shares = card.shared.compactMap { id -> CostItem? in
-            guard let service = shared?.services.first(where: { $0.sharedID == id }) else { return nil }
+        let shares = unique(card.shared).map { id -> CostItem in
+            guard let service = shared?.services.first(where: { $0.sharedID == id }) else { return missingShared(id) }
             let users = max(1, all.filter { $0.shared.contains(id) }.count)
             let perMonth = service.price.perMonth.map { $0 / Decimal(users) }
             let note = label(service.price).map { "\($0) ÷ \(users) \(users == 1 ? "app" : "apps")" }
@@ -43,20 +43,57 @@ public enum Costs {
     }
 
     public static func total(all: [Card], shared: Card?) -> (perMonth: Decimal, missing: Int, perApp: [(Card, AppCost)], shared: [CostItem]) {
-        let sharedItems = (shared?.services ?? []).map { service -> CostItem in
+        let services = shared?.services ?? []
+        let listed = services.map { service -> CostItem in
             let users = all.filter { card in service.sharedID.map(card.shared.contains) ?? false }.count
             var item = item(service)
-            item.note = "\(users) \(users == 1 ? "app" : "apps")"
+            item.note = appCount(users)
             return item
         }
+        let knownIDs = Set(services.compactMap(\.sharedID))
+        let unlisted = unique(all.flatMap(\.shared)).filter { !knownIDs.contains($0) }.map { id -> CostItem in
+            var item = missingShared(id)
+            item.note = appCount(all.filter { $0.shared.contains(id) }.count)
+            return item
+        }
+        let sharedItems = listed + unlisted
         let perApp = all.map { ($0, app($0, shared: shared, all: all)) }
         let ownItems = perApp.flatMap { $0.1.own }
         let everything = ownItems + sharedItems
         return (sum(everything), everything.filter { $0.perMonth == nil }.count, perApp, sharedItems)
     }
 
+    /// A per-month amount for display, rounded to cents: "$8.25", "$2.50", "$25".
+    /// Sums use the exact amounts; round only what is shown.
+    public static func displayPerMonth(_ amount: Decimal) -> String {
+        let cents = NSDecimalNumber(decimal: amount).rounding(accordingToBehavior: NSDecimalNumberHandler(
+            roundingMode: .plain, scale: 2, raiseOnExactness: false, raiseOnOverflow: false,
+            raiseOnUnderflow: false, raiseOnDivideByZero: false
+        ))
+        let whole = cents.rounding(accordingToBehavior: NSDecimalNumberHandler(
+            roundingMode: .down, scale: 0, raiseOnExactness: false, raiseOnOverflow: false,
+            raiseOnUnderflow: false, raiseOnDivideByZero: false
+        ))
+        if cents == whole { return "$" + whole.stringValue }
+        return "$" + String(format: "%.2f", cents.doubleValue)
+    }
+
     private static func item(_ service: ServiceLine) -> CostItem {
         CostItem(name: service.name, purpose: service.purpose, price: service.price, perMonth: service.price.perMonth)
+    }
+
+    /// A card lists a shared id that shared.md doesn't have: shown by its id, with no price.
+    private static func missingShared(_ id: String) -> CostItem {
+        CostItem(name: id, purpose: "", price: .unknown, perMonth: nil)
+    }
+
+    private static func unique(_ ids: [String]) -> [String] {
+        var seen: Set<String> = []
+        return ids.filter { seen.insert($0).inserted }
+    }
+
+    private static func appCount(_ users: Int) -> String {
+        "\(users) \(users == 1 ? "app" : "apps")"
     }
 
     private static func sum(_ items: [CostItem]) -> Decimal {

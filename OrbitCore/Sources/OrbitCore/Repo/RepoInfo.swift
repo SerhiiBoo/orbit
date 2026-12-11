@@ -26,30 +26,49 @@ public struct RepoInfo: Sendable, Equatable {
         )
     }
 
+    static let gitTimeout: TimeInterval = 3
+
     private static func lastCommit(_ folder: URL) -> Date? {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/git")
-        process.arguments = ["-C", folder.path(percentEncoded: false), "log", "-1", "--format=%ct"]
         // Read-only: no index lock that could get in the way of a running session, never a prompt.
         var environment = ProcessInfo.processInfo.environment
         environment["GIT_OPTIONAL_LOCKS"] = "0"
         environment["GIT_TERMINAL_PROMPT"] = "0"
-        process.environment = environment
+        guard let text = output(
+            of: URL(filePath: "/usr/bin/git"),
+            arguments: ["-C", folder.path(percentEncoded: false), "log", "-1", "--format=%ct"],
+            environment: environment, timeout: gitTimeout
+        ), let seconds = TimeInterval(text) else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
+    /// Runs a command with stdin closed and returns its trimmed output, or nil when it fails
+    /// or is still running after `timeout` seconds (it is then terminated).
+    public static func output(
+        of executable: URL, arguments: [String], environment: [String: String]? = nil, timeout: TimeInterval
+    ) -> String? {
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        if let environment { process.environment = environment }
         process.standardInput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
-        let output = Pipe()
-        process.standardOutput = output
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
         do {
             try process.run()
         } catch {
             return nil
         }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0,
-              let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
-              let seconds = TimeInterval(text) else { return nil }
-        return Date(timeIntervalSince1970: seconds)
+        // Wait for the exit, not for the pipe: a hung child may keep the pipe open.
+        if exited.wait(timeout: .now() + timeout) == .timedOut {
+            process.terminate()
+            return nil
+        }
+        // Short outputs only: a child that fills the pipe buffer blocks and hits the timeout.
+        guard process.terminationStatus == 0, let data = try? pipe.fileHandleForReading.readToEnd() else { return nil }
+        return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// First `KEY: value` line with a real value; targets that point at `$(KEY)` are skipped.
@@ -57,7 +76,10 @@ public struct RepoInfo: Sendable, Equatable {
         for line in projectYML.components(separatedBy: .newlines) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard trimmed.hasPrefix(key + ":") else { continue }
-            let value = trimmed.dropFirst(key.count + 1)
+            var raw = trimmed.dropFirst(key.count + 1)
+            // A YAML comment after the value: `MARKETING_VERSION: 1.2.0 # bump on release`.
+            if let comment = raw.range(of: " #") { raw = raw[..<comment.lowerBound] }
+            let value = raw
                 .trimmingCharacters(in: .whitespaces)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
             if !value.isEmpty, !value.hasPrefix("$") { return value }

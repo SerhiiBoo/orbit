@@ -20,6 +20,7 @@ enum RoundTrip {
         ok = checkStore(seed: seed) && ok
         ok = checkCosts(seed: seed) && ok
         ok = checkRepoInfo() && ok
+        ok = checkReview(seed: seed) && ok
         print(ok ? "ROUNDTRIP PASSED" : "ROUNDTRIP FAILED")
         exit(ok ? 0 : 1)
     }

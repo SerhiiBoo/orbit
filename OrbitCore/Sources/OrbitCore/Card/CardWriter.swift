@@ -2,7 +2,9 @@ import Foundation
 
 /// Applies one `CardEdit` to a card's text. Line-based: only the lines the edit owns change;
 /// every other byte (line endings, trailing newline, unknown sections) stays as it was.
-/// An edit whose step, link or service isn't found returns the text unchanged.
+/// An edit whose step, link or service isn't found, or that would add a second open step
+/// with the same title, returns the text unchanged.
+/// Steps are looked up among open steps first, then done ones.
 public enum CardWriter {
     static let sectionOrder = ["Roadmap", "Log", "Links", "Accounts", "Services", "Notes"]
     static let indent = "  "
@@ -64,7 +66,18 @@ public enum CardWriter {
     }
 
     static func stepBlock(_ title: String, in lines: TextLines) -> StepBlock? {
-        stepBlocks(in: lines).first { $0.head.title == title }
+        let blocks = stepBlocks(in: lines)
+        return blocks.first { !$0.head.done && $0.head.title == title } ?? blocks.first { $0.head.title == title }
+    }
+
+    static func hasOpenStep(_ title: String, in lines: TextLines) -> Bool {
+        stepBlocks(in: lines).contains { !$0.head.done && $0.head.title == title }
+    }
+
+    /// The indent of the block's first note or link line, so new lines match the file's style.
+    private static func indent(of block: StepBlock, in lines: TextLines) -> String {
+        guard let first = block.range.dropFirst().first else { return indent }
+        return String(lines[first].prefix { $0 == " " || $0 == "\t" })
     }
 
     /// Where a new open step goes: after the last open step, else before the first done one.
@@ -95,16 +108,19 @@ public enum CardWriter {
     }
 
     private static func addStep(_ title: String, owner: Owner, in lines: inout TextLines) {
+        let title = CardSyntax.oneLine(title)
+        guard !title.isEmpty, !hasOpenStep(title, in: lines) else { return }
         let head = CardSyntax.StepHead(prefix: "- [ ] ", done: false, title: title, owner: owner, pinned: false)
         let target = endOfOpenSteps(in: &lines)
         lines.insert([head.line], at: target)
     }
 
     private static func mergeStep(_ newTitle: String, into title: String, in lines: inout TextLines) {
-        guard let block = stepBlock(title, in: lines) else { return }
+        let newTitle = CardSyntax.oneLine(newTitle)
+        guard !newTitle.isEmpty, !hasOpenStep(newTitle, in: lines), let block = stepBlock(title, in: lines) else { return }
         // Notes come before the link line.
         let firstURL = block.range.dropFirst().first { CardSyntax.isURL(lines[$0].trimmingCharacters(in: .whitespaces)) }
-        lines.insert([indent + newTitle], at: firstURL ?? block.range.upperBound)
+        lines.insert([indent(of: block, in: lines) + newTitle], at: firstURL ?? block.range.upperBound)
     }
 
     private static func moveStep(_ title: String, toOpenIndex index: Int, in lines: inout TextLines) {
@@ -119,23 +135,26 @@ public enum CardWriter {
 
     private static func setStepNote(_ title: String, _ note: String?, in lines: inout TextLines) {
         guard let block = stepBlock(title, in: lines) else { return }
+        let lineIndent = indent(of: block, in: lines)
         let noteIndexes = block.range.dropFirst().filter { !CardSyntax.isURL(lines[$0].trimmingCharacters(in: .whitespaces)) }
         for index in noteIndexes.reversed() { lines.remove(index..<(index + 1)) }
+        // A note keeps its own lines; "\r\n", "\r" and "\n" all split.
         let newLines = (note ?? "")
-            .components(separatedBy: "\n")
+            .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-            .map { indent + $0 }
+            .map { lineIndent + $0 }
         lines.insert(newLines, at: block.range.lowerBound + 1)
     }
 
     private static func setStepLink(_ title: String, _ url: URL?, in lines: inout TextLines) {
         guard let block = stepBlock(title, in: lines) else { return }
         let urlIndex = block.range.dropFirst().first { CardSyntax.isURL(lines[$0].trimmingCharacters(in: .whitespaces)) }
+        let lineIndent = indent(of: block, in: lines)
         switch (urlIndex, url) {
-        case (let index?, let url?): lines[index] = indent + url.absoluteString
+        case (let index?, let url?): lines[index] = lineIndent + url.absoluteString
         case (let index?, nil): lines.remove(index..<(index + 1))
-        case (nil, let url?): lines.insert([indent + url.absoluteString], at: block.range.upperBound)
+        case (nil, let url?): lines.insert([lineIndent + url.absoluteString], at: block.range.upperBound)
         case (nil, nil): break
         }
     }
@@ -160,21 +179,39 @@ public enum CardWriter {
         guard let section = lines.section("Services"),
               let index = section.body.first(where: { CardSyntax.service(lines[$0])?.name == service }) else { return }
         let text = lines[index]
-        if let range = text.range(of: CardSyntax.separator, options: .backwards) {
+        // Only a price part is replaced; `- Resend · sign-in emails` gets the price added.
+        if let range = text.range(of: CardSyntax.separator, options: .backwards),
+           CardSyntax.isPriceText(String(text[range.upperBound...])) {
             lines[index] = String(text[..<range.upperBound]) + price.text
         } else {
             lines[index] = text + CardSyntax.separator + price.text
         }
     }
 
+    /// Replaces the top-level `- ` bullets in order and adds or removes bullets at the end of
+    /// the run. Sub-bullets, paragraphs, sub-headings and blank lines stay where they are.
     private static func setNotes(_ notes: [String], in lines: inout TextLines) {
+        let notes = notes.map(CardSyntax.oneLine).filter { !$0.isEmpty }
+        guard lines.section("Notes") != nil || !notes.isEmpty else { return }
         let section = ensureSection("Notes", in: &lines)
-        let filled = section.body.filter { !lines[$0].trimmingCharacters(in: .whitespaces).isEmpty }
-        let start = filled.first ?? section.heading + 1
-        if let first = filled.first, let last = filled.last {
-            lines.remove(first..<(last + 1))
+        let bullets = section.body.filter { lines[$0].hasPrefix("- ") }
+        for (index, note) in zip(bullets, notes)
+        where lines[index].dropFirst(2).trimmingCharacters(in: .whitespaces) != note {
+            lines[index] = "- " + note
         }
-        lines.insert(notes.map { "- " + $0 }, at: start)
+        if notes.count > bullets.count {
+            lines.insert(notes[bullets.count...].map { "- " + $0 }, at: endOfBulletRun(bullets, section: section, in: lines))
+        } else {
+            for index in bullets[notes.count...].reversed() { lines.remove(index..<(index + 1)) }
+        }
+    }
+
+    /// After the last bullet and its indented lines, else after the section's last non-blank line.
+    private static func endOfBulletRun(_ bullets: [Int], section: (heading: Int, body: Range<Int>), in lines: TextLines) -> Int {
+        guard let last = bullets.last else { return lines.appendIndex(in: section.body, heading: section.heading) }
+        var end = last + 1
+        while end < section.body.upperBound, CardSyntax.isIndented(lines[end]) { end += 1 }
+        return end
     }
 
     // MARK: Sections

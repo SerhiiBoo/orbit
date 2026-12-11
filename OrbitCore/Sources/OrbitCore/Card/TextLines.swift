@@ -129,6 +129,7 @@ enum CardSyntax {
         var changed = true
         while changed {
             changed = false
+            rest = dropPinSelector(rest)
             if rest.hasSuffix(pin) {
                 pinned = true
                 rest = String(rest.dropLast(pin.count)).trimmingCharacters(in: .whitespaces)
@@ -143,6 +144,21 @@ enum CardSyntax {
         return StepHead(prefix: prefix, done: done, title: rest, owner: owner ?? .agents, pinned: pinned)
     }
 
+    /// `📌` + U+FE0F (emoji style) → `📌`, so the pin is still found. Other emoji keep their selector.
+    static func dropPinSelector(_ text: String) -> String {
+        let scalars = text.unicodeScalars
+        guard scalars.last == "\u{FE0F}", scalars.dropLast().last == "📌" else { return text }
+        return String(Substring(scalars.dropLast()))
+    }
+
+    /// A title, note or link title on one line: line breaks become spaces.
+    static func oneLine(_ text: String) -> String {
+        text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
     /// `- [title](url) #pin` or a bare `- https://…` line.
     static func link(_ line: String) -> CardLink? {
         guard line.hasPrefix("- ") else { return nil }
@@ -155,15 +171,37 @@ enum CardSyntax {
         if isURL(rest), let url = URL(string: rest) {
             return CardLink(title: url.host() ?? rest, url: url, pinned: pinned)
         }
-        guard rest.hasPrefix("["), let close = rest.range(of: "]("), rest.hasSuffix(")") else { return nil }
-        let title = String(rest[rest.index(after: rest.startIndex)..<close.lowerBound])
-        let urlText = String(rest[close.upperBound..<rest.index(before: rest.endIndex)])
-        guard let url = URL(string: urlText) else { return nil }
+        guard rest.hasPrefix("["), rest.hasSuffix(")"), let (title, close) = linkTitle(rest) else { return nil }
+        let urlStart = rest.index(close, offsetBy: 2)
+        let urlEnd = rest.index(before: rest.endIndex)
+        guard urlStart <= urlEnd, let url = URL(string: String(rest[urlStart..<urlEnd])) else { return nil }
         return CardLink(title: title, url: url, pinned: pinned)
     }
 
+    /// The title of `[title](url)` with `\[` and `\]` unescaped, and the index of the first unescaped `](`.
+    private static func linkTitle(_ text: String) -> (String, String.Index)? {
+        var title = ""
+        var index = text.index(after: text.startIndex)
+        while index < text.endIndex {
+            let character = text[index]
+            let next = text.index(after: index)
+            if character == "\\", next < text.endIndex, text[next] == "[" || text[next] == "]" {
+                title.append(text[next])
+                index = text.index(after: next)
+                continue
+            }
+            if character == "]", next < text.endIndex, text[next] == "(" { return (title, index) }
+            title.append(character)
+            index = next
+        }
+        return nil
+    }
+
     static func linkLine(_ link: CardLink) -> String {
-        "- [\(link.title)](\(link.url.absoluteString))" + (link.pinned ? " " + linkPin : "")
+        let title = oneLine(link.title)
+            .replacingOccurrences(of: "[", with: "\\[")
+            .replacingOccurrences(of: "]", with: "\\]")
+        return "- [\(title)](\(link.url.absoluteString))" + (link.pinned ? " " + linkPin : "")
     }
 
     /// `- Name · purpose · price`, or in shared.md ``- `id` Name · purpose · price``.
@@ -177,14 +215,21 @@ enum CardSyntax {
         }
         let parts = rest.components(separatedBy: separator).map { $0.trimmingCharacters(in: .whitespaces) }
         guard let name = parts.first, !name.isEmpty else { return nil }
-        let price = parts.count > 1 ? Price(text: parts[parts.count - 1]) : .unknown
-        let purpose = parts.count > 2 ? parts[1..<(parts.count - 1)].joined(separator: separator) : ""
+        // `- Resend · sign-in emails` has no price part: the last part is the purpose.
+        let hasPrice = parts.count > 1 && isPriceText(parts[parts.count - 1])
+        let price = hasPrice ? Price(text: parts[parts.count - 1]) : .unknown
+        let purpose = parts.dropFirst().dropLast(hasPrice ? 1 : 0).joined(separator: separator)
         return ServiceLine(sharedID: sharedID, name: name, purpose: purpose, price: price)
+    }
+
+    /// A service line's price part: a price Orbit reads, or `?`.
+    static func isPriceText(_ text: String) -> Bool {
+        Price(text: text) != .unknown || text.trimmingCharacters(in: .whitespaces) == "?"
     }
 
     static func serviceLine(_ service: ServiceLine) -> String {
         let id = service.sharedID.map { "`\($0)` " } ?? ""
-        return "- " + id + [service.name, service.purpose, service.price.text].joined(separator: separator)
+        return "- " + id + [oneLine(service.name), oneLine(service.purpose), service.price.text].joined(separator: separator)
     }
 
     /// `yyyy-MM-dd` as the start of that day in the current time zone.
