@@ -1,0 +1,65 @@
+import OrbitCore
+import SwiftUI
+
+/// Ring, name and state; figures (on develop, on phones, per month); "Since you looked".
+struct AppHeader: View {
+    @Environment(AppModel.self) private var model
+    let card: Card
+    let accent: Color
+    let since: [LogLine]
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 22) {
+            ProgressRing(done: card.doneSteps.count, total: card.steps.count, accent: accent)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(card.name).font(Theme.rounded(40, .bold)).lineLimit(1)
+                Text(card.state).font(Theme.plain(16)).foregroundStyle(Theme.state).lineLimit(2)
+            }
+            Spacer(minLength: 12)
+            HStack(spacing: 30) {
+                figure(model.repo(card.id)?.version.map { "v" + $0 } ?? "–", "on develop")
+                installedFigure
+                costFigure
+            }
+            sinceLooked
+        }
+    }
+
+    private func figure(_ value: String, _ caption: String, valueColor: Color = Theme.text) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(Theme.rounded(20, .semibold)).foregroundStyle(valueColor)
+            Text(caption).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+        }
+    }
+
+    /// The newest install on the card's phones; a Mac app shows its Mac install instead.
+    private var installedFigure: some View {
+        let installs = model.installs(card)
+        let phones = card.devices.filter { $0.hasPrefix("iPhone") }
+        let devices = phones.isEmpty ? card.devices.filter { $0 == "Mac" } : phones
+        let newest = devices.compactMap { installs[$0] }.max { $0.date < $1.date }
+        return figure(newest?.version ?? "–", phones.isEmpty && !devices.isEmpty ? "on Mac" : "on phones")
+    }
+
+    /// No known price at all reads "set price", never "$0".
+    private var costFigure: some View {
+        let cost = model.cost(card)
+        let unknown = cost.perMonth == 0 && cost.missing > 0
+        return figure(unknown ? "set price" : Money.text(cost.perMonth), "per month", valueColor: unknown ? Theme.amber : Theme.text)
+    }
+
+    private var sinceLooked: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("SINCE YOU LOOKED").font(Theme.plain(10, .bold)).tracking(1.4).foregroundStyle(accent)
+            if since.isEmpty {
+                Text("Nothing new").font(Theme.plain(12)).foregroundStyle(Theme.faint)
+            }
+            ForEach(Array(since.prefix(3).enumerated()), id: \.offset) { _, line in
+                Text(line.text).font(Theme.plain(12)).foregroundStyle(Theme.sub).lineLimit(1)
+            }
+        }
+        .frame(width: 290, alignment: .leading)
+        .padding(.leading, 18)
+        .overlay(alignment: .leading) { Rectangle().fill(Theme.hair).frame(width: 1) }
+    }
+}

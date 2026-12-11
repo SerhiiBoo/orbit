@@ -1,0 +1,41 @@
+import OrbitCore
+import SwiftUI
+
+/// Open steps 4–8 as a list, "+N more" past the cap, and "Add step".
+struct LaterList: View {
+    @Environment(AppModel.self) private var model
+    let card: Card
+
+    var body: some View {
+        let open = card.openSteps
+        VStack(alignment: .leading, spacing: 14) {
+            SectionLabel(title: "Later", trailing: "\(min(open.count, Card.maxOpenSteps)) of \(Card.maxOpenSteps)")
+                .padding(.top, 24)
+            ForEach(Array(open.dropFirst(3).prefix(Card.maxOpenSteps - 3).enumerated()), id: \.offset) { offset, step in
+                StepDrag(card: card, step: step) { row(step) }
+                    .stepDrop(card: card, toOpenIndex: offset + 3)
+            }
+            if open.count > Card.maxOpenSteps {
+                Text("+\(open.count - Card.maxOpenSteps) more")
+                    .font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                    .padding(.leading, 14)
+                    .help("Open in Obsidian to see every step")
+            }
+            AddStepField(card: card)
+        }
+    }
+
+    private func row(_ step: Step) -> some View {
+        HStack(spacing: 10) {
+            TickCircle(size: 13, lineWidth: 1.5, color: Theme.ink.opacity(0.25)) {
+                model.edit(card.id, .toggleStep(title: step.title))
+            }
+            Text(step.title).font(Theme.plain(13)).foregroundStyle(Theme.sub).lineLimit(1)
+            if step.pinned { PinMark() }
+            Spacer(minLength: 4)
+            Image(systemName: OwnerGlyph.symbol(step.owner)).font(Theme.plain(9)).foregroundStyle(Theme.faint)
+        }
+        .padding(.leading, 14).padding(.vertical, 6)
+        .contentShape(Rectangle())
+    }
+}

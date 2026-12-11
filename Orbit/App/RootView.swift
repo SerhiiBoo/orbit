@@ -35,7 +35,7 @@ struct RootView: View {
         case .shared:
             Text("Shared").foregroundStyle(Theme.faint)
         case .app(let id), .appCosts(let id):
-            Text(id).foregroundStyle(Theme.faint)
+            AppPageView(cardID: id).id(id)
         }
     }
 

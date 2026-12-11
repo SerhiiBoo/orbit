@@ -1,0 +1,106 @@
+import OrbitCore
+import SwiftUI
+
+/// Done stops filled, the Now step glowing, later steps dotted; labels alternate above and below.
+struct PathLine: View {
+    @Environment(AppModel.self) private var model
+    let card: Card
+    let accent: Color
+
+    private struct Stop {
+        let title: String
+        let done: Bool
+        let current: Bool
+    }
+
+    /// Oldest done first (the file keeps the newest done on top), then the open steps up to the cap.
+    private var stops: [Stop] {
+        card.doneSteps.reversed().map { Stop(title: $0.title, done: true, current: false) }
+            + card.openSteps.prefix(Card.maxOpenSteps).enumerated().map { Stop(title: $1.title, done: false, current: $0 == 0) }
+    }
+
+    var body: some View {
+        let stops = stops
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let middle = geometry.size.height / 2
+            let points = stops.indices.map { index in
+                CGPoint(
+                    x: width * 0.02 + CGFloat(index) * (width * 0.96) / CGFloat(max(stops.count - 1, 1)),
+                    y: middle + sin(CGFloat(index) * 0.85) * 22
+                )
+            }
+            let current = stops.firstIndex { $0.current } ?? max(stops.count - 1, 0)
+            ZStack(alignment: .topLeading) {
+                curve(points, from: 0, to: current)
+                    .stroke(accent, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                curve(points, from: current, to: points.count - 1)
+                    .stroke(Theme.ink.opacity(0.22), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 7]))
+                ForEach(stops.indices, id: \.self) { index in
+                    let stop = stops[index]
+                    dot(stop)
+                        .position(points[index])
+                    Text(stop.title)
+                        .font(Theme.plain(stop.current ? 12 : 10, stop.current ? .semibold : .regular))
+                        .foregroundStyle(stop.done ? Theme.faint : (stop.current ? Theme.ink : Theme.sub))
+                        .lineLimit(1)
+                        .frame(width: 140)
+                        .position(x: points[index].x, y: points[index].y + (index % 2 == 0 ? -30 : 30))
+                }
+            }
+        }
+    }
+
+    private func curve(_ points: [CGPoint], from start: Int, to end: Int) -> Path {
+        Path { path in
+            guard start < points.count, end < points.count, start <= end else { return }
+            path.move(to: points[start])
+            guard start < end else { return }
+            for index in (start + 1)...end {
+                let midX = (points[index - 1].x + points[index].x) / 2
+                path.addCurve(
+                    to: points[index],
+                    control1: CGPoint(x: midX, y: points[index - 1].y),
+                    control2: CGPoint(x: midX, y: points[index].y)
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func dot(_ stop: Stop) -> some View {
+        if stop.current {
+            ZStack {
+                Glow(color: accent, radius: 34)
+                Circle().fill(accent).frame(width: 20, height: 20)
+                Circle().stroke(Color.white, lineWidth: 2.5).frame(width: 20, height: 20)
+            }
+            .frame(width: 24, height: 24)
+            .modifier(TickTap(card: card, title: stop.title))
+        } else if stop.done {
+            ZStack {
+                Circle().fill(accent).frame(width: 13, height: 13)
+                Image(systemName: "checkmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.black)
+            }
+            .modifier(TickTap(card: card, title: stop.title))
+        } else {
+            Circle().fill(Theme.background).frame(width: 12, height: 12)
+                .overlay(Circle().stroke(Theme.ink.opacity(0.35), lineWidth: 2))
+                .modifier(TickTap(card: card, title: stop.title))
+        }
+    }
+}
+
+/// A click on a path dot ticks the step (or reopens a done one).
+struct TickTap: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let card: Card
+    let title: String
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Circle())
+            .onTapGesture { model.edit(card.id, .toggleStep(title: title)) }
+            .help(title)
+    }
+}
