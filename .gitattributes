@@ -1,0 +1,2 @@
+# odd.md tests CRLF line endings and a missing trailing newline; git must keep its bytes.
+Orbit/Debug/SeedCards/odd.md -text

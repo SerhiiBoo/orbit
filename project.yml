@@ -1,0 +1,60 @@
+name: Orbit
+options:
+  bundleIdPrefix: app.orbit
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  OrbitCore:
+    path: OrbitCore
+targets:
+  Orbit:
+    type: application
+    platform: macOS
+    sources:
+      - path: Orbit
+        excludes:
+          - Debug/SeedCards
+          - Debug/SeedCards/**
+      # A folder reference keeps the installs/ subfolder inside the bundle.
+      - path: Orbit/Debug/SeedCards
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: OrbitCore
+    info:
+      path: Orbit/Info.plist
+      properties:
+        CFBundleDisplayName: Orbit
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: "26.0"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.orbit.mac
+        PRODUCT_NAME: Orbit
+        CODE_SIGN_ENTITLEMENTS: Orbit/Orbit.entitlements
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        ENABLE_HARDENED_RUNTIME: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        DEVELOPMENT_TEAM: 7SVX3S6K79
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: false
+        ENABLE_PREVIEWS: true
+      configs:
+        # Own bundle id, so Debug runs never share defaults with or shadow the installed app.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: app.orbit.mac.debug
+schemes:
+  Orbit:
+    build:
+      targets:
+        Orbit: all
+    run:
+      config: Debug
+    archive:
+      config: Release
