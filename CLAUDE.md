@@ -1,0 +1,53 @@
+# Orbit
+
+Native macOS app (macOS 26+, SwiftUI, Swift 6): a calm window over all of Serhii's side projects. It reads
+and writes markdown cards in the Obsidian vault (`~/brain/cards/`), shows each app's state, roadmap,
+links, devices and costs, and runs each project's own deploy commands.
+Design: `docs/superpowers/specs/2026-12-11-orbit-design.md`. Brain note: `~/brain/projects/orbit.md`.
+UI rulings: `docs/ui-rules.md`. Approved screens and the spike that drew them: `docs/spike/` (git-ignored).
+
+## Versioning
+
+Semantic versioning. Source of truth is `project.yml`: `MARKETING_VERSION` (semver) and
+`CURRENT_PROJECT_VERSION` (integer build). `Orbit.xcodeproj` is generated and git-ignored, never edit it.
+Settings show `AppInfo.version`.
+
+Every change that ships must, in the same change:
+1. Bump `MARKETING_VERSION` by the largest level that applies: PATCH (fixes, polish, refactors), MINOR (new features, new card sections or fields older builds ignore), MAJOR (a card format change older builds would misread or damage on write).
+2. Increase `CURRENT_PROJECT_VERSION` by 1.
+3. Add a `CHANGELOG.md` entry under `## [x.y.z] - date (build N)`, grouped Added / Changed / Fixed / Removed.
+4. Say so if the bump is MAJOR or the level was a close call.
+
+Docs-only or tooling-only changes need no bump.
+
+## Layout
+
+- `OrbitCore/` — Swift package: card model (value types), line-based card parser and writer, `CardStore` (the only reader/writer of card files: load, watch, edit), cost maths (own + shared split), install log reader, repo reads (git last commit, `project.yml` version), command runner.
+- `Orbit/` — app target, UI only, by feature: `Features/{Sidebar,Overview,AppPage,Shared,Costs,Palette,Actions}`, `Shared/` (`Theme/` tokens, `Components/`), `Debug/` (seed cards, routes, off-screen snapshot).
+- `project.yml` — XcodeGen source of truth. `Makefile` — build, run, snapshot, ship.
+
+## Commands
+
+`make help` lists the targets. Use them instead of typing the steps.
+
+```bash
+make gen                                   # xcodegen
+make run ARGS="-seed -route app/vivi"      # Debug build, opened in the background
+make shot ROUTE=app/vivi OUT=/private/tmp/claude-501/orbit.png   # off-screen PNG, -seed data
+make ship                                  # main ← develop, export, Release build, replace /Applications/Orbit.app
+```
+
+- `-seed` reads the bundled sample cards (`Orbit/Debug/SeedCards/`), never `~/brain/cards/`. Agents always use `-seed`.
+- `-route overview|shared|app/<id>|app/<id>/costs|palette`, `-snapshot <png>` (off screen, then quits), `-dark`/`-light`.
+- Branches: new work on `develop`; `main` is what is installed. Remote `origin` = `github.com/SerhiiBoo/orbit` (private).
+- Signing: team `7SVX3S6K79`, bundle `app.orbit.mac`, no App Sandbox, hardened runtime.
+- **No tests in this project.** Verify by building and running (snapshots for screens).
+
+## Rules that matter here
+
+- Only `CardStore` touches card files. Every write re-reads the file and replaces only the lines it owns; unknown sections and text are kept byte for byte.
+- Never write the `## Notes` section from code paths agents trigger; it is Serhii's. Never move a step marked 📌.
+- Caps: 8 open roadmap steps, 6 pinned links, 20 log lines, state sentence ≤ 120 characters. The UI refuses past a cap and asks what to drop.
+- Orbit never takes focus by itself: no `activate`, snapshot runs set `.prohibited` and pump the run loop instead of `NSApp.run()`, Debug runs open with `open -g`.
+- Commands from a card run only after Serhii approved that exact `run` text (stored per card in UserDefaults); a changed text asks again.
+- No passwords, keys or tokens in cards, seed data, logs or screenshots.

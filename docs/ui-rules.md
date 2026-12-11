@@ -1,0 +1,22 @@
+# UI rules
+
+Rulings that apply across the app. One line each: what to do, then why. Newest wording wins.
+
+## Calm
+- No counts, red badges, "blocking" tags or stats bars. Attention comes from change: an accent "updated" dot or outline, a grey "outdated" word. — Serhii rejected the busy versions as information overload (2026-12-11).
+- Every list on screen has a cap (8 open steps, 6 pinned links, 3 "since you looked" lines); the rest sits one click away. — Agents write the cards; caps stop them flooding it.
+- A missing value says what to do ("set price" in amber), never shows a fake one.
+
+## Native first
+- Sidebar, toolbar and popovers are native (`NavigationSplitView`, system toolbar, `.popover`); the approved look sits on top.
+- Glass only on floating controls (sidebar, toolbar, buttons); content stays on plain cards.
+- With the sidebar hidden, the toolbar shows "‹ Projects"; never a custom back control inside the content.
+
+## Data
+- Don't invent data: no default value saved as if someone entered it.
+- Every edit writes the card file at once; no Save button, no unsaved state.
+- An action that runs a command shows the exact command the first time and whenever it changed.
+
+## Copy
+- Owner words are "you" and "agents"; the roadmap words are Now, Next, Later.
+- Users see "Overview", "Shared", "Since you looked", "per month"; never internal names (card, frontmatter, shared id).
