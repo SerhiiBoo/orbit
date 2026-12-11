@@ -41,11 +41,21 @@ struct AppHeader: View {
         return figure(newest?.version ?? "–", phones.isEmpty && !devices.isEmpty ? "on Mac" : "on phones")
     }
 
-    /// No known price at all reads "set price", never "$0".
+    /// No known price at all reads "set price", never "$0". Hover or click opens the breakdown.
     private var costFigure: some View {
         let cost = model.cost(card)
         let unknown = cost.perMonth == 0 && cost.missing > 0
-        return figure(unknown ? "set price" : Money.text(cost.perMonth), "per month", valueColor: unknown ? Theme.amber : Theme.text)
+        return Button {
+            model.panel = .appCosts
+        } label: {
+            figure(unknown ? "set price" : Money.text(cost.perMonth), "per month", valueColor: unknown ? Theme.amber : Theme.text)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { inside in
+            if inside, model.panel == nil { model.panel = .appCosts }
+        }
+        .panelPopover(.appCosts) { AppCostPopover(card: card) }
     }
 
     private var sinceLooked: some View {

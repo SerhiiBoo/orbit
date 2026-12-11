@@ -31,14 +31,20 @@ struct LinksRow: View {
                     }
                     .buttonStyle(.plain)
                     .help(link.title)
-                    .contextMenu { pinMenu(link) }
                 }
             }
         }
     }
 
     private var addButton: some View {
-        Text("+ add").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+        Button {
+            model.draft = ""
+            model.panel = .addLink
+        } label: {
+            Text("+ add").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+        }
+        .buttonStyle(.plain)
+        .panelPopover(.addLink) { AddLinkPopover(card: card) }
     }
 
     private func moreMenu(_ more: [CardLink]) -> some View {
@@ -54,10 +60,5 @@ struct LinksRow: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(more.isEmpty)
-    }
-
-    @ViewBuilder
-    private func pinMenu(_ link: CardLink) -> some View {
-        Button("Open") { NSWorkspace.shared.open(link.url) }
     }
 }

@@ -65,12 +65,20 @@ final class AppModel {
 
     // MARK: Edits
 
-    func edit(_ cardID: String, _ edit: CardEdit) {
+    @discardableResult
+    func edit(_ cardID: String, _ edit: CardEdit) -> Bool {
         do {
             try store.edit(cardID, edit)
+            return true
+        } catch CardStoreError.duplicateTitle {
+            editError = "There is already an open step with that name."
+        } catch CardStoreError.notFound {
+            // Someone else changed the card a moment ago; the reload shows what is there now.
+            editError = "The card changed before this could be saved. Look again and retry."
         } catch {
             editError = "Orbit couldn't save this change: \(error.localizedDescription)"
         }
+        return false
     }
 
     /// Adds a step, or opens the cap sheet when the card already has 8 open steps.
@@ -82,9 +90,8 @@ final class AppModel {
             panel = .cap(trimmed)
             return
         }
-        edit(cardID, .addStep(title: trimmed, owner: owner))
+        guard edit(cardID, .addStep(title: trimmed, owner: owner)) else { return }
         draft = ""
-        panel = nil
     }
 
     enum CapChoice {
@@ -95,14 +102,13 @@ final class AppModel {
     /// Drop deletes the chosen step and adds the new one; merge only adds the new title as a note
     /// line under the chosen step, so the open count stays at the cap.
     func resolveCap(_ cardID: String, newTitle: String, choice: CapChoice) {
-        switch choice {
+        let saved = switch choice {
         case .drop(let title):
-            edit(cardID, .dropStep(title: title))
-            edit(cardID, .addStep(title: newTitle, owner: pendingOwner))
+            edit(cardID, .dropStep(title: title)) && edit(cardID, .addStep(title: newTitle, owner: pendingOwner))
         case .merge(let into):
             edit(cardID, .mergeStep(newTitle: newTitle, into: into))
         }
-        draft = ""
+        if saved { draft = "" }
         panel = nil
     }
 
@@ -114,17 +120,17 @@ final class AppModel {
     func addLink(_ cardID: String, _ link: CardLink) {
         guard let card = card(cardID) else { return }
         if link.pinned, let losing = pinLosing(card) {
-            edit(cardID, .setPinned(url: losing.url, false))
+            guard edit(cardID, .setPinned(url: losing.url, false)) else { return }
         }
-        edit(cardID, .addLink(link))
+        guard edit(cardID, .addLink(link)) else { return }
         draft = ""
         panel = nil
     }
 
     func setPinned(_ cardID: String, url: URL, _ pinned: Bool) {
-        guard let card = card(cardID) else { return }
-        if pinned, let losing = pinLosing(card), losing.url != url {
-            edit(cardID, .setPinned(url: losing.url, false))
+        guard let card = card(cardID), card.links.first(where: { $0.url == url })?.pinned != pinned else { return }
+        if pinned, let losing = pinLosing(card) {
+            guard edit(cardID, .setPinned(url: losing.url, false)) else { return }
         }
         edit(cardID, .setPinned(url: url, pinned))
     }

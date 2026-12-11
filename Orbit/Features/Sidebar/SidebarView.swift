@@ -116,5 +116,6 @@ struct TotalButton: View {
             if inside, model.panel == nil { model.panel = .totals }
         }
         .padding(.leading, 22).padding(.bottom, 18).padding(.top, 8)
+        .panelPopover(.totals, edge: .trailing) { AllCostPopover() }
     }
 }

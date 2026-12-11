@@ -29,6 +29,8 @@ struct NotesLine: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12).fill(Theme.notesTint.opacity(0.06)))
         .contentShape(RoundedRectangle(cornerRadius: 12))
+        .onTapGesture { model.panel = .notes }
+        .panelPopover(.notes) { NotesEditor(card: card) }
     }
 
     private var obsidianButton: some View {

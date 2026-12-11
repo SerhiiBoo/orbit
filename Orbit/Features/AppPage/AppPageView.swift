@@ -19,38 +19,68 @@ struct AppPageView: View {
     }
 
     private func page(_ card: Card) -> some View {
-        let accent = Color(cardAccent: card.accent)
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                AppHeader(card: card, accent: accent, since: since ?? model.store.sinceLooked(card.id))
-                PathLine(card: card, accent: accent)
-                    .frame(height: 140)
-                    .padding(.horizontal, 40)
-                    .padding(.top, 28)
-                HStack(alignment: .top, spacing: 28) {
-                    NowCard(card: card, accent: accent)
-                    VStack(alignment: .leading, spacing: 14) {
-                        NextList(card: card)
-                        LaterList(card: card)
-                    }
-                    .frame(width: 330, alignment: .topLeading)
-                    VStack(alignment: .leading, spacing: 44) {
-                        DevicesBlock(card: card, accent: accent, installs: model.installs(card), actions: card.actions) { _ in }
-                        LinksRow(card: card)
-                        NotesLine(card: card)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                }
-                .padding(.top, 34)
+        ScrollViewReader { proxy in
+            ScrollView {
+                content(card)
             }
-            .padding(.horizontal, 44)
-            .padding(.top, 92)
-            .padding(.bottom, 40)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .scrollIndicators(.never)
+            .ignoresSafeArea(.container, edges: .top)
+            // The add-step field opens at the bottom of a long column; keep it in view.
+            .task(id: model.panel == .addStep) {
+                guard model.panel == .addStep else { return }
+                try? await Task.sleep(for: .milliseconds(50))
+                withAnimation { proxy.scrollTo(AddStepField.scrollID, anchor: .bottom) }
+            }
         }
-        .scrollIndicators(.never)
-        .ignoresSafeArea(.container, edges: .top)
         .onAppear { opened(card) }
+        .sheet(isPresented: capShown) {
+            if case .cap(let title) = model.panel, let current = model.card(cardID) {
+                CapSheet(card: current, newTitle: title)
+            }
+        }
+    }
+
+    private func content(_ card: Card) -> some View {
+        let accent = Color(cardAccent: card.accent)
+        return VStack(alignment: .leading, spacing: 0) {
+            AppHeader(card: card, accent: accent, since: since ?? model.store.sinceLooked(card.id))
+            PathLine(card: card, accent: accent)
+                .frame(height: 140)
+                .padding(.horizontal, 40)
+                .padding(.top, 28)
+            HStack(alignment: .top, spacing: 28) {
+                NowCard(card: card, accent: accent)
+                VStack(alignment: .leading, spacing: 14) {
+                    NextList(card: card)
+                    LaterList(card: card)
+                }
+                .frame(width: 330, alignment: .topLeading)
+                VStack(alignment: .leading, spacing: 44) {
+                    DevicesBlock(card: card, accent: accent, installs: model.installs(card), actions: card.actions) { _ in }
+                    LinksRow(card: card)
+                    NotesLine(card: card)
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .padding(.top, 34)
+        }
+        .padding(.horizontal, 44)
+        .padding(.top, 92)
+        .padding(.bottom, 40)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// Snapshot runs draw the sheet inline instead.
+    private var capShown: Binding<Bool> {
+        Binding(
+            get: {
+                guard !model.isSnapshot, case .cap = model.panel else { return false }
+                return true
+            },
+            set: { shown in
+                if !shown, case .cap = model.panel { model.panel = .addStep }
+            }
+        )
     }
 
     private func opened(_ card: Card) {

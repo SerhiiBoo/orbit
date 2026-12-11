@@ -11,6 +11,11 @@ enum OrbitMain {
         if options.roundTrip {
             RoundTrip.run()
         }
+        if options.editRun, options.seed {
+            let model = AppSetup.makeModel()
+            Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
+            EditRun.run(model)
+        }
         if let path = options.snapshotPath {
             let model = AppSetup.makeModel()
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }

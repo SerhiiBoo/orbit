@@ -10,3 +10,4 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 - `CardStore` (load, watch, edit through file coordination, "updated" and "since you looked"), repo reads, install log, costs.
 - Sidebar (Overview, Shared, active and resting apps, monthly total) and the Overview tiles; theme and shared components. Seed runs work on a scratch copy of the sample cards.
 - App page: progress ring, figures, "Since you looked", path line, Now / Next / Later (capped, "+N more"), Devices with actions, Links, Notes and "Open in Obsidian".
+- Editing on the app page: tick steps, add a step (the 9th asks which step to drop or merge into), drag steps between Now, Next and Later, step popover (owner, note, link, Mark done, Move to Now, delete), add link (a 7th pin names the link that moves to More), notes; app and all-apps cost popovers with price editing; Shared page.

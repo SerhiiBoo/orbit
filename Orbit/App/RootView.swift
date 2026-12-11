@@ -20,6 +20,9 @@ struct RootView: View {
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         }
         .foregroundStyle(Theme.text)
+        #if DEBUG
+        .overlay { SnapshotPanels() }
+        #endif
         .alert("Not saved", isPresented: errorShown) {
             Button("OK") { model.editError = nil }
         } message: {
@@ -33,7 +36,7 @@ struct RootView: View {
         case .overview, .palette:
             OverviewView()
         case .shared:
-            Text("Shared").foregroundStyle(Theme.faint)
+            SharedPageView()
         case .app(let id), .appCosts(let id):
             AppPageView(cardID: id).id(id)
         }

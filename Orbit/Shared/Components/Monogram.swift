@@ -34,6 +34,8 @@ struct Monogram: View {
             return ("", "apple.logo", Color(hex: 0xA0A8B8))
         }
         if name.contains("cloudkit") || name.contains("icloud") { return ("", "icloud.fill", Color(hex: 0x5AC8FA)) }
+        // Before the ".app" domain rule, which "developer.apple.com" would also match.
+        if name.contains("apple.com") { return ("", "apple.logo", Color(hex: 0xA0A8B8)) }
         if name.contains("posthog") { return ("Ph", nil, Color(hex: 0xF9BD2B)) }
         if name.contains("resend") { return ("Rs", nil, Color.dynamic(dark: 0xFFFFFF, light: 0x3A3F4B)) }
         if name.contains("github") || name.contains("repo") {
@@ -52,7 +54,6 @@ struct Monogram: View {
         if ["brain", "note", "plan", "spec", "checklist"].contains(where: name.contains) {
             return ("", "doc.text", Color(hex: 0xD9D3C4))
         }
-        if name.contains("apple.com") { return ("", "apple.logo", Color(hex: 0xA0A8B8)) }
         return (String(raw.prefix(2)), nil, Color(hex: 0xB07CFF))
     }
 }
