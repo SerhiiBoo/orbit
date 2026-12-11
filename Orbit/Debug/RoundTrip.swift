@@ -16,6 +16,9 @@ enum RoundTrip {
         var ok = checkSeedFiles(in: seed)
         ok = checkEdits(seed: seed) && ok
         ok = checkOdd(seed: seed) && ok
+        ok = checkStore(seed: seed) && ok
+        ok = checkCosts(seed: seed) && ok
+        ok = checkRepoInfo() && ok
         print(ok ? "ROUNDTRIP PASSED" : "ROUNDTRIP FAILED")
         exit(ok ? 0 : 1)
     }

@@ -31,7 +31,7 @@ Some text before any heading.
 - https://bare.example.com
 
 ## Services
-- Thing · emoji 🧪 · $3/mo
+- Thing · emoji 🧪 · $0
 
 ## Notes
 - Keep me exactly 📝
