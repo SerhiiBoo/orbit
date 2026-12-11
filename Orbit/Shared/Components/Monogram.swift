@@ -45,7 +45,7 @@ struct Monogram: View {
         if name.contains("google") { return ("G", nil, Color(hex: 0x6EA2FF)) }
         if name.contains("revenuecat") { return ("Rc", nil, Color(hex: 0xF25A5A)) }
         if name.contains("weather") || name.contains("meteo") { return ("", "cloud.sun.fill", Color(hex: 0x8FD3FF)) }
-        if ["artifact", "canvas", "design", "mockup", "map", "prototype", "gallery", "roadmap"].contains(where: name.contains) {
+        if ["claude.ai", "artifact", "canvas", "design", "mockup", "map", "prototype", "gallery", "roadmap"].contains(where: name.contains) {
             return ("", "square.on.square", Color(hex: 0xC59BFF))
         }
         if ["domain", ".app", "site", "privacy", "support"].contains(where: name.contains) {

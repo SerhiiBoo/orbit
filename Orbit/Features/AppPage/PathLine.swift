@@ -11,11 +11,16 @@ struct PathLine: View {
         let title: String
         let done: Bool
         let current: Bool
+        var group = false
     }
 
-    /// Oldest done first (the file keeps the newest done on top), then the open steps up to the cap.
+    /// Two or more done steps fold into one "N done" stop, then the open steps up to the cap.
     private var stops: [Stop] {
-        card.doneSteps.reversed().map { Stop(title: $0.title, done: true, current: false) }
+        let done = card.doneSteps
+        let doneStops: [Stop] = done.count >= 2
+            ? [Stop(title: "\(done.count) done", done: true, current: false, group: true)]
+            : done.map { Stop(title: $0.title, done: true, current: false) }
+        return doneStops
             + card.openSteps.prefix(Card.maxOpenSteps).enumerated().map { Stop(title: $1.title, done: false, current: $0 == 0) }
     }
 
@@ -77,6 +82,22 @@ struct PathLine: View {
             }
             .frame(width: 24, height: 24)
             .modifier(TickTap(card: card, title: stop.title))
+        } else if stop.group {
+            // The menu lists every done step; picking one reopens it.
+            Menu {
+                ForEach(Array(card.doneSteps.enumerated()), id: \.offset) { _, step in
+                    Button("Reopen “\(step.title)”") { Task { await model.toggleStep(card.id, title: step.title) } }
+                }
+            } label: {
+                ZStack {
+                    Circle().fill(accent).frame(width: 13, height: 13)
+                    Image(systemName: "checkmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.black)
+                }
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
         } else if stop.done {
             ZStack {
                 Circle().fill(accent).frame(width: 13, height: 13)

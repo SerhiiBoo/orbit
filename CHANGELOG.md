@@ -4,6 +4,14 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11 (build 3)
+
+### Changed
+- Two or more done steps fold into one "N done" stop on the path line; its menu reopens any of them.
+
+### Fixed
+- Claude Artifact links show the design tile instead of two letters of their title.
+
 ## [0.2.0] - 2026-12-11 (build 2)
 
 ### Added
