@@ -26,6 +26,8 @@ struct LaunchOptions: Sendable {
     let actionCheck: Bool
     /// `-query <text>`: text already typed in the ⌘K palette.
     let query: String?
+    /// `-hideSidebar`: start with the sidebar collapsed (8a).
+    let hideSidebar: Bool
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -53,6 +55,7 @@ struct LaunchOptions: Sendable {
         demoRunning = arguments.contains("-demoRunning")
         actionCheck = arguments.contains("-actionCheck")
         query = value(after: "-query")
+        hideSidebar = arguments.contains("-hideSidebar")
         #else
         seed = false
         seedFolder = nil
@@ -66,6 +69,7 @@ struct LaunchOptions: Sendable {
         demoRunning = false
         actionCheck = false
         query = nil
+        hideSidebar = false
         #endif
     }
 }

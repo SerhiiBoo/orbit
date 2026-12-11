@@ -13,3 +13,4 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 - Editing on the app page: tick steps, add a step (the 9th asks which step to drop or merge into), drag steps between Now, Next and Later, step popover (owner, note, link, Mark done, Move to Now, delete), add link (a 7th pin names the link that moves to More), notes; app and all-apps cost popovers with price editing; Shared page.
 - Actions: a card's commands run from Devices (`/bin/zsh -ic`, repo folder, stdin closed) with the latest output line, Stop, and the full output in a sheet; the first run and any changed command ask for an OK first. `make actioncheck` checks the runner on the seed copy.
 - ⌘K palette over any page: apps, links, services and open steps; ↩ opens the link or the app, ⌘↩ the app page, ⌘C copies the link.
+- Glass action buttons in Devices (the first one in the app's accent); "‹ Projects" in the toolbar while the sidebar is hidden.

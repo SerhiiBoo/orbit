@@ -4,9 +4,10 @@ import SwiftUI
 /// Native split view: sidebar on the left, the page for the current route on the right.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var columns: NavigationSplitViewVisibility = LaunchOptions.current.hideSidebar ? .detailOnly : .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             SidebarView()
                 .navigationSplitViewColumnWidth(232)
         } detail: {
@@ -14,6 +15,9 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(alignment: .topLeading) { pageBackground }
                 .toolbar {
+                    if columns == .detailOnly {
+                        ToolbarItem(placement: .navigation) { projectsButton }
+                    }
                     ToolbarItem(placement: .primaryAction) { searchButton }
                 }
                 // Pages run up to the window top under the toolbar, as in the approved screens.
@@ -69,6 +73,19 @@ struct RootView: View {
         }
         .keyboardShortcut("k", modifiers: .command)
         .help("Find an app or link")
+    }
+
+    /// With the sidebar hidden, the way back to the list of projects: shows the sidebar again.
+    private var projectsButton: some View {
+        Button {
+            withAnimation { columns = .all }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "chevron.left").font(Theme.plain(12, .semibold))
+                Text("Projects").font(Theme.plain(13, .semibold))
+            }
+        }
+        .help("Show the projects")
     }
 
     private var errorShown: Binding<Bool> {
