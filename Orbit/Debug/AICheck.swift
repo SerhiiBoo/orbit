@@ -29,6 +29,16 @@ enum AICheck {
             print(String(format: "== Since you looked (%.1f s)", Date().timeIntervalSince(summaryStart)))
             lines.forEach { print("  - \($0)") }
             print("  summary: \(summary ?? "nil")")
+            // Lines in the shape deploy tools write: version, build, branch and hash first.
+            let releaseLines = [
+                "1.1.1 (249) on main 06827748: calmer Today header with the walk card first",
+                "1.1.1 (248) on main 3a2bc7df: bedtime day line on its own row with 3+ pets",
+                "1.1.1 (246) on main 782e9dfe: Ukrainian decimal comma, shorter bedtime line, watch \"WAITING ON N\"",
+            ]
+            for _ in 0..<3 {
+                let answer = await OnDeviceAI.shared.summarize(app: "Vivi", lines: releaseLines)
+                print("  release summary: \(answer ?? "nil")")
+            }
             let today = TodayBrief.input(model.orderedCards)
             let briefStart = Date()
             let brief = await OnDeviceAI.shared.brief(needsYou: today.needsYou, done: today.done)

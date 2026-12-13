@@ -40,10 +40,15 @@ actor OnDeviceAI {
     func summarize(app: String, lines: [String]) async -> String? {
         guard lines.count >= 2, Self.isAvailable else { return nil }
         let session = LanguageModelSession(instructions: Self.summaryInstructions)
-        let prompt = "App: \(app)\nWhat changed:\n" + lines.map { "- \($0)" }.joined(separator: "\n")
+        let prompt = "What changed in \(app):\n" + lines.map { "- " + LogText.content($0) }.joined(separator: "\n")
         do {
-            let answer = try await session.respond(to: prompt)
-            let clean = Self.cleanSentence(answer.content)
+            let answer = try await session.respond(to: prompt, generating: ChangeList.self)
+            let parts = answer.content.changes.prefix(3).compactMap { Self.cleanSentence($0, limit: 34) }
+            let joined = parts.joined(separator: ", ")
+            let changes = joined.isEmpty || joined.count > 72 || !LogText.saysSomething(joined, app: app)
+                ? nil : joined.prefix(1).uppercased() + joined.dropFirst()
+            // The version comes from the lines, not the model, so it is never made up.
+            let clean = changes.map { text in lines.lazy.compactMap(LogText.version).first.map { $0 + " · " + text } ?? text }
             #if DEBUG
             if clean == nil { print("OnDeviceAI summary discarded: \(answer.content)") }
             #endif
@@ -65,7 +70,9 @@ actor OnDeviceAI {
         do {
             let answer = try await session.respond(to: prompt, generating: BriefLine.self)
             let waiting = needsYou.isEmpty ? nil : Self.cleanSentence(answer.content.waiting, limit: 60)
+            let input = (needsYou + done).joined(separator: "\n")
             let done = done.isEmpty ? nil : Self.cleanSentence(answer.content.done, limit: 50)
+                .flatMap { LogText.versionsAreFrom(input, in: $0) ? $0 : nil }
             let parts = [waiting, done.map { "done: " + $0 }].compactMap { $0 }
             #if DEBUG
             if parts.isEmpty { print("OnDeviceAI brief discarded: \(answer.content)") }
@@ -81,8 +88,9 @@ actor OnDeviceAI {
 
     private static let briefInstructions = """
         You write a very short morning brief for a developer who runs several side-project apps.
-        Summarize; never copy the lines. Keep app names and version numbers exactly as written.
-        Never add facts. No quotes, no lists, no full stop at the end.
+        Summarize; never copy the lines. Keep app names exactly as written.
+        Never add facts, and never write a version number that is not in the lines.
+        No quotes, no lists, no full stop at the end.
         """
 
     private static let categoryInstructions = """
@@ -100,11 +108,11 @@ actor OnDeviceAI {
         """
 
     private static let summaryInstructions = """
-        You summarize recent changes to a software side project for its developer.
-        Write a headline of at most 8 words that tells the overall progress, like a status line.
-        Do not copy whole lines. Keep names and version numbers exactly as written.
-        Never add facts, numbers or names that are not in the lines.
-        No quotes, no lists, no greeting, no full stop at the end.
+        You tell a developer what changed in their app since they last looked.
+        Pick the 2 or 3 changes that matter most to someone using the app.
+        Name each in 2 to 4 plain words, like "calmer Today header" or "Ukrainian decimal comma".
+        Never write version numbers, build numbers, commit hashes, branch names or the app's name.
+        Never add facts that are not in the lines.
         """
 
     /// The model's answer is not trusted to be one sentence: take the first line, drop quotes and
@@ -121,10 +129,16 @@ actor OnDeviceAI {
 }
 
 @Generable
+struct ChangeList {
+    @Guide(description: "The 2 or 3 most important changes, 2 to 4 plain words each, no version or build numbers", .count(2...3))
+    var changes: [String]
+}
+
+@Generable
 struct BriefLine {
     @Guide(description: "At most 7 words: the most important thing waiting on the developer, with its app name, e.g. 'Vivi needs the Business setup'")
     var waiting: String
-    @Guide(description: "At most 6 words: what was done lately, e.g. 'Orbit 0.4.0 and Vivi 0.102.1 shipped'")
+    @Guide(description: "At most 6 words: the most notable change done lately, with its app name, e.g. 'Orbit got hovers and pins'")
     var done: String
 }
 

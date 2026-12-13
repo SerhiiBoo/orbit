@@ -7,7 +7,7 @@ import OrbitCore
 final class TodayBrief {
     static let shared = TodayBrief()
 
-    private static let key = "orbit.todayBrief"
+    private static let key = "orbit.todayBrief.2"
 
     private var saved: (input: String, text: String)?
     private var asked: Set<String> = []
@@ -47,7 +47,7 @@ final class TodayBrief {
         .prefix(3)
         let since = Calendar.current.date(byAdding: .day, value: -3, to: .now) ?? .now
         let done = active
-            .flatMap { card in card.log.filter { $0.date >= since }.map { (date: $0.date, text: "\(card.name): \($0.text)") } }
+            .flatMap { card in card.log.filter { $0.date >= since }.map { (date: $0.date, text: "\(card.name): \(LogText.content($0.text))") } }
             .sorted { $0.date > $1.date }
             .prefix(4)
             .map(\.text)

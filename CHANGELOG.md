@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-13 (build 23)
+
+### Fixed
+- The ✦ line over "Since you looked" names what changed ("1.1.1 · Calmer Today header, bedtime day line") instead of "Vivi 1.1.1 updates". Log lines reach the model without their version, build, branch and commit prefix; the version is put back from the lines, never from the model, and an answer that says nothing besides version numbers is dropped.
+- The Overview brief's "done" part no longer copies an example version from its own prompt; an answer with a version number not in the log is dropped.
+
 ## [0.11.2] - 2026-12-13 (build 22)
 
 ### Changed

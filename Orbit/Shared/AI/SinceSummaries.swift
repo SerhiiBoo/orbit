@@ -7,7 +7,7 @@ import OrbitCore
 final class SinceSummaries {
     static let shared = SinceSummaries()
 
-    private static let key = "orbit.sinceSummary"
+    private static let key = "orbit.sinceSummary.2"
     private static let keep = 40
 
     private var saved: [String: String]
