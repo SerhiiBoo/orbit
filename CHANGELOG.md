@@ -4,6 +4,17 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13 (build 6)
+
+### Added
+- Sidebar order is yours: apps stay where they are and you drag them to reorder (within Active and within Resting). New apps join at the end.
+- Overview cards, Next and Later steps, link icons, path dots and "Since you looked" lines arrive one after another when a page opens.
+- Cards glow in their colour under the pointer; every clickable thing shows the pointing hand.
+
+### Changed
+- The sidebar draws its own selected row in the app's colour, kept inside the row, instead of the system blue; it slides between rows.
+- Overview cards all have the same height; a card with no open step says so.
+
 ## [0.3.0] - 2026-12-11 (build 5)
 
 ### Added

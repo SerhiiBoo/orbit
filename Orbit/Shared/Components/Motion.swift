@@ -22,8 +22,11 @@ struct HoverLift: ViewModifier {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .stroke(accent.opacity(hovering ? 0.55 : 0), lineWidth: 1)
             )
-            .shadow(color: accent.opacity(hovering ? 0.25 : 0), radius: hovering ? 18 : 0, y: hovering ? 8 : 0)
+            // A soft light in the accent spreads around the card, only while the pointer is on it.
+            .shadow(color: accent.opacity(hovering ? 0.45 : 0), radius: hovering ? 26 : 0)
+            .shadow(color: .black.opacity(hovering ? 0.3 : 0), radius: hovering ? 12 : 0, y: hovering ? 6 : 0)
             .scaleEffect(hovering && !reduceMotion ? scale : 1)
+            .pointerStyle(.link)
             .onHover { inside in
                 withAnimation(Motion.hover) { hovering = inside }
             }
@@ -42,6 +45,7 @@ struct HoverHighlight: ViewModifier {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .fill(Theme.ink.opacity(hovering ? strength : 0))
             )
+            .pointerStyle(.link)
             .onHover { inside in
                 withAnimation(Motion.hover) { hovering = inside }
             }
@@ -58,6 +62,7 @@ struct HoverPop: ViewModifier {
         content
             .scaleEffect(hovering && !reduceMotion ? scale : 1)
             .brightness(hovering ? 0.08 : 0)
+            .pointerStyle(.link)
             .onHover { inside in
                 withAnimation(Motion.hover) { hovering = inside }
             }
@@ -81,6 +86,19 @@ struct Breathe: ViewModifier {
     }
 }
 
+/// The plain button look with a pointing-hand cursor; every clickable thing in Orbit uses it.
+struct PointerButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .pointerStyle(.link)
+    }
+}
+
+extension ButtonStyle where Self == PointerButtonStyle {
+    static var pointer: PointerButtonStyle { PointerButtonStyle() }
+}
+
 /// A page fades and rises a few points into place when it opens.
 struct PageEnter: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -94,7 +112,31 @@ struct PageEnter: ViewModifier {
     }
 }
 
+/// Items in a row or list arrive one after another: each fades, rises and grows a little into place.
+struct StaggerIn: ViewModifier {
+    let index: Int
+    var step: Double = 0.045
+    var rise: CGFloat = 8
+    var grow: CGFloat = 0.96
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : rise)
+            .scaleEffect(shown || reduceMotion ? 1 : grow)
+            .onAppear {
+                withAnimation(Motion.settle.delay(Double(min(index, 12)) * step)) { shown = true }
+            }
+    }
+}
+
 extension View {
+    func staggerIn(_ index: Int, step: Double = 0.045, rise: CGFloat = 8, grow: CGFloat = 0.96) -> some View {
+        modifier(StaggerIn(index: index, step: step, rise: rise, grow: grow))
+    }
+
     func pageEnter() -> some View {
         modifier(PageEnter())
     }

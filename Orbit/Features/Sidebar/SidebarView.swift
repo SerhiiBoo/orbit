@@ -4,61 +4,67 @@ import SwiftUI
 /// Native sidebar: Overview, Shared, then active and resting apps, and the monthly total at the bottom.
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    /// The selected look slides from row to row.
+    @Namespace private var selectionSpace
 
     var body: some View {
-        let ordered = model.orderedCards
-        List(selection: selection) {
-            row("Overview", icon: "square.grid.2x2").tag(Route.overview)
-            row("Shared", icon: "person.2").tag(Route.shared)
+        let cards = model.sidebarCards
+        // No List selection: the system draws it in blue; Orbit draws its own in the app's colour.
+        List {
+            SidebarRow(selected: current == .overview, accent: Theme.ink, space: selectionSpace) {
+                pageRow("Overview", icon: "square.grid.2x2")
+            } open: { go(.overview) }
+            SidebarRow(selected: current == .shared, accent: Theme.ink, space: selectionSpace) {
+                pageRow("Shared", icon: "person.2")
+            } open: { go(.shared) }
             Section {
-                ForEach(ordered.filter { $0.status == .active }) { card in
+                ForEach(cards.filter { $0.status == .active }) { card in
                     appRow(card)
                 }
+                .onMove { model.moveInSidebar(.active, from: $0, to: $1) }
             } header: {
                 header("Active")
             }
             Section {
-                ForEach(ordered.filter { $0.status == .resting }) { card in
-                    appRow(card).opacity(0.55)
+                ForEach(cards.filter { $0.status == .resting }) { card in
+                    appRow(card)
                 }
+                .onMove { model.moveInSidebar(.resting, from: $0, to: $1) }
             } header: {
                 header("Resting")
             }
         }
         .listStyle(.sidebar)
+        .animation(Motion.settle, value: current)
+        .animation(Motion.settle, value: cards.map(\.id))
         .safeAreaInset(edge: .bottom, spacing: 0) { TotalButton() }
     }
 
     /// App pages with a popover open keep their app selected.
-    private var selection: Binding<Route?> {
-        Binding(
-            get: {
-                switch model.route {
-                case .appCosts(let id): .app(id)
-                case .palette: nil
-                default: model.route
-                }
-            },
-            set: { route in
-                guard let route, route != model.route else { return }
-                model.route = route
-                model.panel = nil
-            }
-        )
+    private var current: Route? {
+        switch model.route {
+        case .appCosts(let id): .app(id)
+        case .palette: nil
+        default: model.route
+        }
+    }
+
+    private func go(_ route: Route) {
+        guard route != model.route else { return }
+        model.route = route
+        model.panel = nil
     }
 
     private func appRow(_ card: Card) -> some View {
-        SidebarAppRow(
-            card: card,
-            updated: model.store.isUpdated(card.id),
-            pinned: model.isPinned(card.id),
-            selected: selection.wrappedValue == .app(card.id)
-        )
-        .tag(Route.app(card.id))
+        let accent = Color(cardAccent: card.accent)
+        return SidebarRow(selected: current == .app(card.id), accent: accent, space: selectionSpace) {
+            SidebarAppRow(card: card, updated: model.store.isUpdated(card.id), pinned: model.isPinned(card.id))
+                .opacity(card.status == .resting ? 0.55 : 1)
+        } open: { go(.app(card.id)) }
         .keepOnTopMenu(card.id)
     }
 
-    private func row(_ title: String, icon: String) -> some View {
+    private func pageRow(_ title: String, icon: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon).font(Theme.plain(13)).frame(width: 18)
             Text(title).font(Theme.plain(13, .semibold))
@@ -75,13 +81,48 @@ struct SidebarView: View {
     }
 }
 
+/// One clickable sidebar row. Selected: a soft fill with a little of the app's colour light inside,
+/// kept within the row. Otherwise it lights up faintly under the pointer.
+struct SidebarRow<Content: View>: View {
+    let selected: Bool
+    let accent: Color
+    let space: Namespace.ID
+    @ViewBuilder let content: Content
+    let open: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Theme.ink.opacity(0.08))
+                        .overlay(alignment: .leading) {
+                            Glow(color: accent, radius: 60).offset(x: -50)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(accent.opacity(0.25)))
+                        .matchedGeometryEffect(id: "selected", in: space)
+                } else if hovering {
+                    RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.04))
+                }
+            }
+            .padding(.horizontal, -8)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: open)
+            .pointerStyle(.link)
+            .onHover { inside in withAnimation(Motion.hover) { hovering = inside } }
+    }
+}
+
 /// Progress ring, name (with a pin when kept on top), the Now step with its owner glyph, and an
-/// accent dot when the card changed. The selected row glows softly in its accent.
+/// accent dot when the card changed.
 struct SidebarAppRow: View {
     let card: Card
     let updated: Bool
     var pinned = false
-    var selected = false
 
     var body: some View {
         let accent = Color(cardAccent: card.accent)
@@ -111,11 +152,6 @@ struct SidebarAppRow: View {
             }
         }
         .padding(.vertical, 3)
-        .background(alignment: .leading) {
-            if selected {
-                Glow(color: accent, radius: 70).opacity(0.9).offset(x: -60)
-            }
-        }
     }
 }
 
@@ -136,7 +172,7 @@ struct TotalButton: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
         .onHover { inside in
             if inside, model.panel == nil { model.panel = .totals }
         }

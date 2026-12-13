@@ -52,7 +52,7 @@ struct OwnerSwitch: View {
         } label: {
             Segment(title: value.rawValue, icon: OwnerGlyph.symbol(value), on: owner == value)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
     }
 }
 

@@ -46,7 +46,7 @@ struct PriceField: View {
                 .foregroundStyle(Theme.sub)
             }
             .menuStyle(.button)
-            .buttonStyle(.plain)
+            .buttonStyle(.pointer)
             .menuIndicator(.hidden)
             .fixedSize()
         }

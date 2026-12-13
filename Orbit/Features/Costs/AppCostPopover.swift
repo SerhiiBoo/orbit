@@ -44,13 +44,13 @@ struct AppCostPopover: View {
                         Text("Add service")
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 Spacer()
                 Button("Edit shared in Shared") {
                     model.panel = nil
                     model.route = .shared
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .foregroundStyle(Theme.faint)
             }
             .font(Theme.plain(12, .medium))
@@ -72,7 +72,7 @@ struct AppCostPopover: View {
             }
         } else {
             Button { editing = service.name } label: { PriceLabel(perMonth: service.price.perMonth) }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .help("Set the price")
         }
     }

@@ -52,10 +52,10 @@ struct AddLinkPopover: View {
                 HStack {
                     Spacer()
                     Button { model.panel = nil } label: { Pill(title: "Cancel") }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pointer)
                         .keyboardShortcut(.cancelAction)
                     Button { add(url, shownTitle) } label: { Pill(title: "Add", filled: true, accent: Theme.confirm) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pointer)
                         .keyboardShortcut(.defaultAction)
                         .disabled(url == nil || shownTitle.isEmpty)
                         .opacity(url == nil ? 0.5 : 1)

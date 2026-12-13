@@ -29,6 +29,7 @@ struct NotesLine: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Theme.notesTint.opacity(0.06)))
         .contentShape(RoundedRectangle(cornerRadius: 12))
         .onTapGesture { model.panel = .notes }
+        .pointerStyle(.link)
         .panelPopover(.notes) { NotesEditor(card: card) }
     }
 
@@ -43,7 +44,7 @@ struct NotesLine: View {
             .font(Theme.plain(12, .medium))
             .foregroundStyle(Theme.faint)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
     }
 
     /// `obsidian://open?path=<percent-encoded file path>`.

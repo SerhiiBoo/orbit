@@ -17,14 +17,15 @@ struct OverviewView: View {
                             .keepOnTopMenu(focus.id)
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: 3), spacing: 18) {
-                        ForEach(ordered.dropFirst()) { card in
+                        ForEach(Array(ordered.dropFirst().enumerated()), id: \.element.id) { index, card in
                             Button {
                                 model.route = .app(card.id)
                             } label: {
                                 RingCard(card: card, updated: model.store.isUpdated(card.id), outdated: model.isOutdated(card), cost: model.cost(card))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pointer)
                             .opacity(card.status == .resting ? 0.55 : 1)
+                            .staggerIn(index + 2, step: 0.06, rise: 14)
                             .keepOnTopMenu(card.id)
                         }
                     }
@@ -76,6 +77,6 @@ struct SearchField: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.hair))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
     }
 }

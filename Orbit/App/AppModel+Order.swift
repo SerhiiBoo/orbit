@@ -22,6 +22,28 @@ extension AppModel {
             .max() ?? .distantPast
     }
 
+    /// The sidebar keeps the order Serhii dragged; apps it hasn't seen yet join at the end
+    /// in the Overview order. Activity never moves a row here.
+    var sidebarCards: [Card] {
+        let byID = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let placed = sidebarOrder.compactMap { byID[$0] }
+        let fresh = orderedCards.filter { !sidebarOrder.contains($0.id) }
+        return placed + fresh
+    }
+
+    /// Moves rows within one sidebar section (active or resting) and saves the whole order.
+    func moveInSidebar(_ status: CardStatus, from offsets: IndexSet, to destination: Int) {
+        let all = sidebarCards
+        var section = all.filter { $0.status == status }
+        section.move(fromOffsets: offsets, toOffset: destination)
+        var moved = section.makeIterator()
+        // Rows of this section take their new order; the other section's rows stay where they are.
+        let ids = all.map { card in card.status == status ? (moved.next()?.id ?? card.id) : card.id }
+        // Ids of cards not loaded right now (still downloading) keep their place at the end.
+        let missing = sidebarOrder.filter { id in !all.contains { $0.id == id } }
+        setSidebarOrder(ids + missing)
+    }
+
     func isPinned(_ cardID: String) -> Bool {
         pins.contains(cardID)
     }

@@ -14,6 +14,7 @@ struct LaterList: View {
             ForEach(Array(open.dropFirst(3).prefix(Card.maxOpenSteps - 3).enumerated()), id: \.offset) { offset, step in
                 StepDrag(card: card, step: step) { row(step) }
                     .stepDrop(card: card, toOpenIndex: offset + 3)
+                    .staggerIn(offset + 3)
             }
             if open.count > Card.maxOpenSteps {
                 Text("+\(open.count - Card.maxOpenSteps) more")

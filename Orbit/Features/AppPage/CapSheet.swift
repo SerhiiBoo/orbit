@@ -28,7 +28,7 @@ struct CapSheet: View {
                 } label: {
                     Pill(title: "Cancel")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .keyboardShortcut(.cancelAction)
             }
         }
@@ -44,12 +44,12 @@ struct CapSheet: View {
             if step.pinned { PinMark() }
             Spacer(minLength: 8)
             Button("Drop") { Task { await model.resolveCap(card.id, newTitle: newTitle, choice: .drop(step.title)) } }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .font(Theme.plain(12, .semibold))
                 .foregroundStyle(Theme.sub)
             if !model.capReopens {
                 Button("Merge into") { Task { await model.resolveCap(card.id, newTitle: newTitle, choice: .merge(into: step.title)) } }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pointer)
                     .font(Theme.plain(12, .semibold))
                     .foregroundStyle(Theme.sub)
             }

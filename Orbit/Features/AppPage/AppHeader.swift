@@ -51,7 +51,7 @@ struct AppHeader: View {
             figure(unknown ? "set price" : Money.text(cost.perMonth), "per month", valueColor: unknown ? Theme.amber : Theme.text)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
         .onHover { inside in
             if inside, model.panel == nil { model.panel = .appCosts }
         }
@@ -64,8 +64,9 @@ struct AppHeader: View {
             if since.isEmpty {
                 Text("Nothing new").font(Theme.plain(12)).foregroundStyle(Theme.faint)
             }
-            ForEach(Array(since.prefix(3).enumerated()), id: \.offset) { _, line in
+            ForEach(Array(since.prefix(3).enumerated()), id: \.offset) { index, line in
                 Text(line.text).font(Theme.plain(12)).foregroundStyle(Theme.sub).lineLimit(1)
+                    .staggerIn(index + 3, step: 0.12, rise: 0, grow: 1)
             }
         }
         .frame(width: 290, alignment: .leading)

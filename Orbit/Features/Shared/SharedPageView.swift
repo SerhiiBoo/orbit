@@ -85,7 +85,7 @@ struct SharedPageView: View {
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pointer)
             .help("Set the price")
         }
     }
@@ -103,7 +103,7 @@ struct SharedPageView: View {
                         }
                         .frame(width: 56)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pointer)
                     .help(link.title)
                 }
             }

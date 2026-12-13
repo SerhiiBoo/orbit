@@ -11,6 +11,7 @@ struct StepDrag<Content: View>: View {
     var body: some View {
         content
             .onTapGesture { model.panel = .step(step.title) }
+            .pointerStyle(.link)
             .draggable(step.title)
             .panelPopover(.step(step.title), edge: .trailing) {
                 StepPopover(card: card, step: step)

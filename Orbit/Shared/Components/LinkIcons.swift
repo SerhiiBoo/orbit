@@ -13,7 +13,7 @@ struct LinkIcons: View {
                     Monogram(name: Monogram.key(link), size: size)
                         .hoverPop(scale: 1.15)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .help(link.title)
             }
         }

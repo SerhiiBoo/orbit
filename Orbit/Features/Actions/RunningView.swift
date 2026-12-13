@@ -41,7 +41,7 @@ struct RunningView: View {
             Text(title).font(Theme.plain(12, .semibold)).lineLimit(1)
             Spacer()
             Button("Stop") { runner.stop() }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .font(Theme.plain(11, .semibold))
                 .foregroundStyle(Theme.sub)
                 .help("Stop this command")
@@ -63,11 +63,11 @@ struct RunningView: View {
             Text(ok ? "\(title) finished" : "\(title) failed").font(Theme.plain(12, .semibold)).lineLimit(1)
             Spacer()
             Button("Show output", action: onShowOutput)
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .font(Theme.plain(11, .semibold))
                 .foregroundStyle(Theme.sub)
             Button("Done") { runner.reset() }
-                .buttonStyle(.plain)
+                .buttonStyle(.pointer)
                 .font(Theme.plain(11, .semibold))
                 .foregroundStyle(Theme.sub)
         }

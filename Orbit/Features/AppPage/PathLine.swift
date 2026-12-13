@@ -48,6 +48,7 @@ struct PathLine: View {
                     let stop = stops[index]
                     dot(stop)
                         .hoverPop(scale: 1.25)
+                        .staggerIn(index + 2, step: 0.07, rise: 0, grow: 0.2)
                         .position(points[index])
                     Text(stop.title)
                         .font(Theme.plain(stop.current ? 12 : 10, stop.current ? .semibold : .regular))
@@ -102,6 +103,7 @@ struct PathLine: View {
             .menuStyle(.button)
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
+            .pointerStyle(.link)
             .fixedSize()
         } else if stop.done {
             ZStack {

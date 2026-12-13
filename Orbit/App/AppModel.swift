@@ -30,9 +30,12 @@ final class AppModel {
     private var runners: [String: CommandRunner] = [:]
     /// Card ids kept on top, in the order they were pinned. Serhii's view choice, never written to cards.
     private(set) var pins: [String]
+    /// Card ids in the order Serhii arranged the sidebar by dragging. New apps join at the end.
+    private(set) var sidebarOrder: [String]
 
     static let notesChanged = "Notes changed in another app — reopen to edit"
     static let pinsKey = "orbit.pins"
+    static let sidebarOrderKey = "orbit.sidebarOrder"
 
     init(store: CardStore, defaults: UserDefaults, route: Route = .overview, isSnapshot: Bool = false) {
         self.store = store
@@ -40,6 +43,7 @@ final class AppModel {
         self.route = route
         self.isSnapshot = isSnapshot
         self.pins = defaults.stringArray(forKey: Self.pinsKey) ?? []
+        self.sidebarOrder = defaults.stringArray(forKey: Self.sidebarOrderKey) ?? []
         store.onLoad = { [weak self] in
             Task { await self?.loadRepos() }
         }
@@ -52,6 +56,11 @@ final class AppModel {
     func setPins(_ ids: [String]) {
         pins = ids
         defaults.set(ids, forKey: Self.pinsKey)
+    }
+
+    func setSidebarOrder(_ ids: [String]) {
+        sidebarOrder = ids
+        defaults.set(ids, forKey: Self.sidebarOrderKey)
     }
 
     /// Waits for the store's first read of the folder.

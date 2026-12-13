@@ -69,7 +69,7 @@ struct TickCircle: View {
             .scaleEffect(ticked ? 1.2 : 1)
             .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
         .onHover { inside in withAnimation(Motion.hover) { hovering = inside } }
         .help("Mark done")
     }

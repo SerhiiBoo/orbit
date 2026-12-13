@@ -12,6 +12,7 @@ struct NextList: View {
             ForEach(Array(card.openSteps.dropFirst().prefix(2).enumerated()), id: \.offset) { offset, step in
                 StepDrag(card: card, step: step) { row(step) }
                     .stepDrop(card: card, toOpenIndex: offset + 1)
+                    .staggerIn(offset + 1)
             }
         }
         .animation(Motion.settle, value: card.openSteps.map(\.title))

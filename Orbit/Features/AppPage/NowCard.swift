@@ -70,7 +70,7 @@ struct StepLinkButton: View {
             .padding(.horizontal, 12).padding(.vertical, 7)
             .background(Capsule().fill(Theme.ink.opacity(0.1)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
     }
 
     static func name(for url: URL, in card: Card) -> String {

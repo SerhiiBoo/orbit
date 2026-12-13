@@ -25,16 +25,22 @@ struct RingCard: View {
                     }
                 }
                 Text(card.state).font(Theme.plain(12)).foregroundStyle(Theme.sub).lineLimit(1)
-                if let now = card.openSteps.first {
-                    HStack(spacing: 5) {
-                        Image(systemName: OwnerGlyph.symbol(now.owner)).foregroundStyle(accent)
-                        Text(now.title).lineLimit(1)
+                // Always one line here, so every card in the grid has the same height.
+                Group {
+                    if let now = card.openSteps.first {
+                        HStack(spacing: 5) {
+                            Image(systemName: OwnerGlyph.symbol(now.owner)).foregroundStyle(accent)
+                            Text(now.title).lineLimit(1)
+                        }
+                    } else {
+                        Text("No open steps").foregroundStyle(Theme.faint)
                     }
-                    .font(Theme.plain(13, .medium))
-                    .padding(.top, 2)
                 }
+                .font(Theme.plain(13, .medium))
+                .padding(.top, 2)
                 HStack {
                     LinkIcons(links: card.pinnedLinks, size: 18)
+                        .frame(height: 18)
                     Spacer()
                     Text(overviewCostText(cost)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
                 }
@@ -53,6 +59,6 @@ struct RingCard: View {
         }
         .overlay(RoundedRectangle(cornerRadius: radius).stroke(updated ? accent.opacity(0.5) : Theme.tileStroke))
         .contentShape(RoundedRectangle(cornerRadius: radius))
-        .hoverLift(accent: accent, cornerRadius: radius)
+        .hoverLift(accent: accent, cornerRadius: radius, scale: 1.008)
     }
 }

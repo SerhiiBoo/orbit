@@ -17,7 +17,7 @@ struct LinksRow: View {
                 moreMenu(more)
             }
             HStack(spacing: 10) {
-                ForEach(Array(pinned.enumerated()), id: \.offset) { _, link in
+                ForEach(Array(pinned.enumerated()), id: \.offset) { index, link in
                     SafeLinkButton(url: link.url) {
                         VStack(spacing: 5) {
                             Monogram(name: Monogram.key(link), size: 34)
@@ -29,6 +29,7 @@ struct LinksRow: View {
                     }
                     .buttonStyle(.plain)
                     .help(link.title)
+                    .staggerIn(index + 4, step: 0.04, rise: 4, grow: 0.6)
                 }
             }
         }
@@ -57,6 +58,7 @@ struct LinksRow: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
+        .pointerStyle(.link)
         .fixedSize()
         .disabled(more.isEmpty)
     }

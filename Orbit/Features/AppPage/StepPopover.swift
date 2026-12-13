@@ -32,16 +32,16 @@ struct StepPopover: View {
                 linkField
                 HStack(spacing: 10) {
                     Button { done() } label: { Pill(title: "Mark done", icon: "checkmark", filled: true, accent: accent) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pointer)
                     if card.openSteps.first?.title != step.title {
                         Button { moveToNow() } label: { Pill(title: "Move to Now", icon: "arrow.up") }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.pointer)
                     }
                     Spacer()
                     Button { delete() } label: {
                         Image(systemName: "trash").font(Theme.plain(13)).foregroundStyle(Theme.faint)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pointer)
                     .help("Delete this step")
                 }
             }
@@ -72,13 +72,13 @@ struct StepPopover: View {
                     let name = StepLinkButton.name(for: link, in: card)
                     Monogram(name: name + " " + (link.host() ?? ""), size: 22)
                     SafeLinkButton(url: link) { Text(name) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pointer)
                         .font(Theme.plain(13, .medium))
                     Spacer()
                     Button { Task { await model.edit(card.id, .setStepLink(title: step.title, nil)) } } label: {
                         Image(systemName: "xmark").font(Theme.plain(10)).foregroundStyle(Theme.faint)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pointer)
                     .help("Remove the link")
                     Image(systemName: "arrow.up.right").font(Theme.plain(11)).foregroundStyle(Theme.faint)
                 }

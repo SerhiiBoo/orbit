@@ -27,7 +27,7 @@ struct AddStepField: View {
                 .foregroundStyle(Theme.faint)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pointer)
             .padding(.top, 4)
         }
     }

@@ -67,7 +67,7 @@ struct PaletteView: View {
                     ForEach(group, id: \.element.id) { index, hit in
                         row(hit, highlighted: index == selected)
                             .contentShape(Rectangle())
-                            .onTapGesture { open(hit, appPage: false) }
+                            .onTapGesture { open(hit, appPage: false) }.pointerStyle(.link)
                             .onHover { if $0 { selected = index } }
                     }
                 }
@@ -142,7 +142,7 @@ struct PaletteView: View {
             Button("") { close() }
                 .keyboardShortcut(.cancelAction)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
         .frame(width: 0, height: 0)
         .opacity(0)
         .accessibilityHidden(true)
