@@ -44,11 +44,11 @@ struct PathLine: View {
             let finished = card.openSteps.isEmpty
             let points = stops.indices.map { index in
                 let t = CGFloat(index) / CGFloat(max(stops.count - 1, 1))
-                // A finished roadmap climbs steadily to "All done"; an open one waves.
-                let rise = t * t * (3 - 2 * t)
+                // A finished roadmap climbs gently to "All done"; an open one rolls in one slow wave.
+                let rise = sin(t * .pi / 2)
                 return CGPoint(
                     x: width * 0.02 + t * width * 0.96,
-                    y: finished ? middle + 26 - rise * 52 : middle + sin(CGFloat(index) * 0.85) * 22
+                    y: finished ? middle + 24 - rise * 48 : middle + sin(t * .pi * 1.6) * 18
                 )
             }
             let current = stops.firstIndex { $0.current } ?? max(stops.count - 1, 0)
@@ -76,17 +76,28 @@ struct PathLine: View {
         .onAppear { withAnimation(Motion.draw.delay(0.05)) { drawn = 1 } }
     }
 
+    /// One smooth line through the dots (Catmull-Rom). Each dot's slope comes from its neighbours
+    /// in the whole line, so the done and the dashed parts meet without a kink and no dot sits on
+    /// a flat step.
     private func curve(_ points: [CGPoint], from start: Int, to end: Int) -> Path {
         Path { path in
             guard start < points.count, end < points.count, start <= end else { return }
             path.move(to: points[start])
             guard start < end else { return }
+            func slope(_ index: Int) -> CGPoint {
+                let before = points[max(index - 1, 0)]
+                let after = points[min(index + 1, points.count - 1)]
+                return CGPoint(x: (after.x - before.x) / 6, y: (after.y - before.y) / 6)
+            }
             for index in (start + 1)...end {
-                let midX = (points[index - 1].x + points[index].x) / 2
+                let from = points[index - 1]
+                let to = points[index]
+                let out = slope(index - 1)
+                let into = slope(index)
                 path.addCurve(
-                    to: points[index],
-                    control1: CGPoint(x: midX, y: points[index - 1].y),
-                    control2: CGPoint(x: midX, y: points[index].y)
+                    to: to,
+                    control1: CGPoint(x: from.x + out.x, y: from.y + out.y),
+                    control2: CGPoint(x: to.x - into.x, y: to.y - into.y)
                 )
             }
         }

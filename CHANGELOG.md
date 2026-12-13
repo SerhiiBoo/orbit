@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-13 (build 18)
+
+### Changed
+- Links sheet in the approved B look: two columns of icon, title and address, a pin on pinned links, no sections or dividers. Drag a link onto another to move it there; pinned links stay first.
+- The path is one smooth line through the dots with slight curves; no flat steps at each dot. A finished roadmap climbs gently to "All done".
+
 ## [0.10.2] - 2026-12-13 (build 17)
 
 ### Changed

@@ -15,54 +15,52 @@ struct LinkRows: View {
     }
 }
 
-/// Every link of the card, pinned first, in the order the page shows them; drag a row to reorder.
-/// Each move writes the new order to the card at once.
+/// Every link of the card, pinned first, two to a row. Drag a link onto another to put it there;
+/// each move writes the new order to the card at once. Pinned links stay ahead of the rest.
 struct AllLinksPopover: View {
     @Environment(AppModel.self) private var model
     let card: Card
-    @State private var pinned: [CardLink]
-    @State private var rest: [CardLink]
+    @State private var links: [CardLink]
+    @State private var target: URL?
 
     init(card: Card) {
         self.card = card
         let pinned = card.pinnedLinks
-        _pinned = State(initialValue: pinned)
-        _rest = State(initialValue: card.links.filter { link in !pinned.contains { $0.url == link.url } })
+        _links = State(initialValue: pinned + card.links.filter { link in !pinned.contains { $0.url == link.url } })
     }
 
     var body: some View {
-        PopoverContent(width: 440, padding: 16) {
-            VStack(alignment: .leading, spacing: 8) {
+        PopoverContent(width: 560, padding: 22) {
+            VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Links").font(Theme.plain(15, .semibold))
-                    Text("\(pinned.count + rest.count)").font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                    Text("Links").font(Theme.rounded(20, .semibold))
                     Spacer()
-                    Text("Drag to reorder").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                    Text("\(links.count)").font(Theme.plain(14)).foregroundStyle(Theme.faint)
                 }
-                List {
-                    if !pinned.isEmpty {
-                        Section("Pinned") {
-                            ForEach(pinned, id: \.url) { LinkRow(link: $0) }
-                                .onMove { from, to in
-                                    pinned.move(fromOffsets: from, toOffset: to)
-                                    save()
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 6) {
+                        ForEach(links, id: \.url) { link in
+                            LinkRow(link: link, large: true, pinned: link.pinned)
+                                .overlay(alignment: .leading) {
+                                    if target == link.url {
+                                        Capsule().fill(Color.accentColor).frame(width: 3).padding(.vertical, 6).offset(x: -6)
+                                    }
+                                }
+                                .draggable(link.url.absoluteString)
+                                .dropDestination(for: String.self) { items, _ in
+                                    move(items.first, before: link)
+                                } isTargeted: { inside in
+                                    target = inside ? link.url : (target == link.url ? nil : target)
                                 }
                         }
                     }
-                    if !rest.isEmpty {
-                        Section("More") {
-                            ForEach(rest, id: \.url) { LinkRow(link: $0) }
-                                .onMove { from, to in
-                                    rest.move(fromOffsets: from, toOffset: to)
-                                    save()
-                                }
-                        }
-                    }
+                    .padding(.horizontal, -6)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .frame(height: min(CGFloat(pinned.count + rest.count) * 46 + 70, 560))
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: 520)
+                .fixedSize(horizontal: false, vertical: true)
                 HStack {
+                    Text("Drag a link onto another to move it there").font(Theme.plain(11)).foregroundStyle(Theme.faint)
                     Spacer()
                     Button { model.panel = nil } label: { Pill(title: "Done", filled: true) }
                         .buttonStyle(.pointer)
@@ -73,29 +71,48 @@ struct AllLinksPopover: View {
         }
     }
 
-    private func save() {
-        let order = (pinned + rest).map(\.url)
+    /// Puts the dragged link where `target` is, keeps pinned links first, and saves the order.
+    private func move(_ dragged: String?, before target: CardLink) -> Bool {
+        guard let dragged, let from = links.firstIndex(where: { $0.url.absoluteString == dragged }),
+              let to = links.firstIndex(where: { $0.url == target.url }), from != to else { return false }
+        var moved = links
+        let link = moved.remove(at: from)
+        moved.insert(link, at: to)
+        withAnimation(Motion.settle) {
+            links = moved.filter(\.pinned) + moved.filter { !$0.pinned }
+            self.target = nil
+        }
+        let order = links.map(\.url)
         Task { await model.edit(card.id, .setLinkOrder(order)) }
+        return true
     }
 }
 
 /// One link as an icon, its title and its address.
 struct LinkRow: View {
     let link: CardLink
+    /// The bigger rows of the links sheet.
+    var large = false
+    var pinned = false
 
     var body: some View {
         SafeLinkButton(url: link.url) {
-            HStack(spacing: 9) {
-                Monogram(name: Monogram.key(link), size: 26)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(link.title).font(Theme.plain(12, .semibold)).foregroundStyle(Theme.ink)
-                    Text(SafeLink.address(link.url)).font(Theme.plain(10.5)).foregroundStyle(Theme.faint)
+            HStack(spacing: large ? 12 : 9) {
+                Monogram(name: Monogram.key(link), size: large ? 34 : 26)
+                VStack(alignment: .leading, spacing: large ? 2 : 1) {
+                    HStack(spacing: 5) {
+                        Text(link.title).font(Theme.plain(large ? 14 : 12, .semibold)).foregroundStyle(Theme.ink)
+                        if pinned {
+                            Image(systemName: "pin.fill").font(Theme.plain(9)).foregroundStyle(Theme.faint)
+                        }
+                    }
+                    Text(SafeLink.address(link.url)).font(Theme.plain(large ? 11.5 : 10.5)).foregroundStyle(Theme.faint)
                         .truncationMode(.middle)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .padding(6)
+            .padding(large ? 8 : 6)
             .contentShape(Rectangle())
             .hoverHighlight(cornerRadius: 9)
         }
