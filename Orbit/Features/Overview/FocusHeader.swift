@@ -9,6 +9,7 @@ struct FocusHeader: View {
     let updated: Bool
     let outdated: Bool
     let cost: AppCost
+    let flags: [HeadsUpFlag]
 
     var body: some View {
         let accent = Color(cardAccent: card.accent)
@@ -25,7 +26,10 @@ struct FocusHeader: View {
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 8) {
                     LinkIcons(links: card.pinnedLinks, size: 26)
-                    Text(overviewCostText(cost, period)).font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                    HStack(spacing: 12) {
+                        HeadsUpLine(flags: flags, size: 12)
+                        Text(overviewCostText(cost, period)).font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                    }
                 }
             }
             .contentShape(Rectangle())

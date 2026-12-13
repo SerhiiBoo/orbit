@@ -4,6 +4,16 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-13 (build 20)
+
+### Added
+- Phone build expiry: an iPhone build installed from Xcode (`local` or `debug` in the install log) shows days left on its device row; amber on its last two days, red once expired. The Overview card and the menu bar flag it too. TestFlight and Mac builds don't expire this way.
+- Ready to ship: "3 to ship" when develop has commits main lacks, on the app header, the Overview card and the menu bar. Hover shows uncommitted files and unpushed commits too. Git is read without locks, never fetched, and read again when Orbit comes to the front, an action ends or the menu bar panel opens.
+- Menu bar item: today's brief, heads-up flags, steps waiting on you, and each active app's actions. An action not approved yet opens the app page, where the approval sheet asks first.
+
+### Changed
+- The main window is a single window; closing it keeps Orbit in the menu bar.
+
 ## [0.10.4] - 2026-12-13 (build 19)
 
 ### Fixed

@@ -72,17 +72,39 @@ enum SeedFolder {
             try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
             let sameDay = card.updated.map { $0.formatted(.iso8601) } ?? outdatedCommitDate
             commit(in: repo, date: outdated.contains(id) ? outdatedCommitDate : sameDay)
+            if let ahead = unshipped[id] { addDevelop(in: repo, commits: ahead, date: sameDay) }
+            if id == "vivi" { try Data("draft\n".utf8).write(to: repo.appending(path: "notes.txt")) }
         }
     }
 
-    private static func commit(in repo: URL, date: String) {
+    /// Develop is this many commits ahead of main, so "to ship" shows.
+    static let unshipped = ["vivi": 3, "postboard": 1]
+
+    private static func addDevelop(in repo: URL, commits: Int, date: String) {
+        let path = repo.path(percentEncoded: false)
+        _ = RepoInfo.output(of: git, arguments: ["-C", path, "checkout", "-q", "-b", "develop"], timeout: 5)
+        for _ in 0..<commits {
+            _ = RepoInfo.output(
+                of: git, arguments: ["-C", path] + settings + ["commit", "-q", "--allow-empty", "-m", "Seed work"],
+                environment: dated(date), timeout: 5
+            )
+        }
+    }
+
+    private static let git = URL(filePath: "/usr/bin/git")
+    private static let settings = ["-c", "user.name=Seed", "-c", "user.email=seed@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+
+    private static func dated(_ date: String) -> [String: String] {
         var environment = ProcessInfo.processInfo.environment
         environment["GIT_AUTHOR_DATE"] = date
         environment["GIT_COMMITTER_DATE"] = date
-        let git = URL(filePath: "/usr/bin/git")
+        return environment
+    }
+
+    private static func commit(in repo: URL, date: String) {
+        let environment = dated(date)
         let path = repo.path(percentEncoded: false)
-        let settings = ["-c", "user.name=Seed", "-c", "user.email=seed@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
-        _ = RepoInfo.output(of: git, arguments: ["-C", path, "init", "-q"], environment: environment, timeout: 5)
+        _ = RepoInfo.output(of: git, arguments: ["-C", path, "init", "-q", "-b", "main"], environment: environment, timeout: 5)
         _ = RepoInfo.output(
             of: git, arguments: ["-C", path] + settings + ["commit", "-q", "--allow-empty", "-m", "Seed"],
             environment: environment, timeout: 5

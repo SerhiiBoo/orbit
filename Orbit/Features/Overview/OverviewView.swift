@@ -13,7 +13,7 @@ struct OverviewView: View {
                 header
                 VStack(alignment: .leading, spacing: 30) {
                     if let focus {
-                        FocusHeader(card: focus, updated: model.store.isUpdated(focus.id), outdated: model.isOutdated(focus), cost: model.cost(focus))
+                        FocusHeader(card: focus, updated: model.store.isUpdated(focus.id), outdated: model.isOutdated(focus), cost: model.cost(focus), flags: model.headsUp(focus))
                             .keepOnTopMenu(focus.id)
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: 3), spacing: 18) {
@@ -21,7 +21,7 @@ struct OverviewView: View {
                             Button {
                                 model.route = .app(card.id)
                             } label: {
-                                RingCard(card: card, updated: model.store.isUpdated(card.id), outdated: model.isOutdated(card), cost: model.cost(card))
+                                RingCard(card: card, updated: model.store.isUpdated(card.id), outdated: model.isOutdated(card), cost: model.cost(card), flags: model.headsUp(card))
                             }
                             .buttonStyle(.pointer)
                             .opacity(card.status == .resting ? 0.55 : 1)

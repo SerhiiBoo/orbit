@@ -32,6 +32,8 @@ struct LaunchOptions: Sendable {
     let pin: String?
     /// `-size 1726x987`: snapshot window size in points (default 1440 × 900).
     let snapshotSize: CGSize?
+    /// `-now 2026-12-13T10:00`: the clock for build expiry, so seed screens look the same every day.
+    let now: Date?
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -63,6 +65,7 @@ struct LaunchOptions: Sendable {
         pin = value(after: "-pin")
         let sides = value(after: "-size")?.split(separator: "x").compactMap { Double($0) } ?? []
         snapshotSize = sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
+        now = value(after: "-now").flatMap { try? Date($0 + ":00Z", strategy: .iso8601) }
         #else
         seed = false
         seedFolder = nil
@@ -79,6 +82,11 @@ struct LaunchOptions: Sendable {
         hideSidebar = false
         pin = nil
         snapshotSize = nil
+        now = nil
         #endif
     }
+}
+
+enum Clock {
+    static var now: Date { LaunchOptions.current.now ?? Date() }
 }

@@ -22,6 +22,7 @@ final class AppModel {
     private(set) var repos: [String: RepoInfo] = [:]
     /// The `repo:` path each entry in `repos` was read from.
     @ObservationIgnored private var repoPaths: [String: String] = [:]
+    @ObservationIgnored private var refreshing = false
     /// Snapshot runs draw popovers inline and never mark a card opened.
     let isSnapshot: Bool
     /// Orbit's own settings: action approvals. Seed runs use their own suite.
@@ -82,6 +83,18 @@ final class AppModel {
             let info = await RepoInfo.read(repo: repo)
             // A newer read may have changed the path while this one ran.
             if repoPaths[id] == repo { repos[id] = info }
+        }
+    }
+
+    /// Reads every repo again: git state changes outside Orbit (commits, ships), so this runs
+    /// when Orbit comes to the front, when an action ends and when the menu bar panel opens.
+    func refreshRepos() async {
+        guard !refreshing else { return }
+        refreshing = true
+        defer { refreshing = false }
+        for (id, path) in repoPaths {
+            let info = await RepoInfo.read(repo: path)
+            if repoPaths[id] == path, repos[id] != info { repos[id] = info }
         }
     }
 
@@ -210,6 +223,10 @@ final class AppModel {
     func runner(_ cardID: String) -> CommandRunner {
         if let runner = runners[cardID] { return runner }
         let runner = CommandRunner()
+        // A deploy action usually commits, merges or pushes.
+        runner.onEnd = { [weak self] in
+            Task { await self?.refreshRepos() }
+        }
         runners[cardID] = runner
         return runner
     }

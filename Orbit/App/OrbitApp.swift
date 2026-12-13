@@ -39,6 +39,13 @@ enum OrbitMain {
                     await SinceSummaries.shared.prepare(app: card.name, lines: model.store.sinceLooked(card.id))
                 }
             }
+            if options.route == "menubar" {
+                Snapshot.pump(timeout: 10) { await model.refreshRepos() }
+                let panel = MenuBarPanel()
+                    .environment(model)
+                    .preferredColorScheme(options.appearance ?? .dark)
+                Snapshot.render(panel, size: options.snapshotSize ?? CGSize(width: MenuBarPanel.width, height: 560), to: path)
+            }
             let view = RootView()
                 .environment(model)
                 .preferredColorScheme(options.appearance ?? .dark)
@@ -50,15 +57,25 @@ enum OrbitMain {
 }
 
 struct OrbitApp: App {
-    @State private var model = AppSetup.makeModel()
+    static let mainWindow = "main"
+    @State private var model: AppModel
+
+    init() {
+        let model = AppSetup.makeModel()
+        _model = State(initialValue: model)
+        // Started here, not by the window: the menu bar panel needs the cards with the window closed.
+        Task { await AppSetup.prepare(model) }
+    }
 
     var body: some Scene {
-        WindowGroup("Orbit") {
+        Window("Orbit", id: Self.mainWindow) {
             RootView()
                 .environment(model)
                 .frame(minWidth: 1200, minHeight: 780)
                 .preferredColorScheme(LaunchOptions.current.appearance)
-                .task { await AppSetup.prepare(model) }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    Task { await model.refreshRepos() }
+                }
         }
         // A new window takes most of the screen, centred; a window Serhii resized keeps his size.
         .defaultWindowPlacement { _, context in
@@ -66,5 +83,14 @@ struct OrbitApp: App {
             let size = CGSize(width: max(1200, screen.width * 0.88), height: max(780, screen.height * 0.9))
             return WindowPlacement(.center, size: size)
         }
+        MenuBarExtra {
+            MenuBarPanel()
+                .environment(model)
+                .preferredColorScheme(LaunchOptions.current.appearance)
+        } label: {
+            Image(systemName: model.cards.contains { card in model.headsUp(card).contains { $0.id.hasPrefix("expiry-") } }
+                  ? "exclamationmark.circle" : "smallcircle.filled.circle")
+        }
+        .menuBarExtraStyle(.window)
     }
 }

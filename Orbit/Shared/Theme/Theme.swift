@@ -31,6 +31,8 @@ enum Theme {
     static let amber = Color.dynamic(dark: 0xFFC56B, light: 0xB06A00)
     /// Warning lines under the add-step field and the add-link popover.
     static let notice = Color.dynamic(dark: 0xFFE08A, light: 0x8A6A00, darkAlpha: 0.8)
+    /// A phone build that no longer opens.
+    static let alert = Color.dynamic(dark: 0xFF7A6B, light: 0xC0392B)
     static let notesTint = Color(hex: 0xFFE08A)
     static let confirm = Color(hex: 0x7B83FF)
     static let toggleOn = Color(hex: 0x34C759)

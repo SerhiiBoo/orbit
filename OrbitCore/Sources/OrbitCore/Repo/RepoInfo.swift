@@ -5,11 +5,26 @@ public struct RepoInfo: Sendable, Equatable {
     public var lastCommit: Date?
     public var version: String?
     public var build: String?
+    /// `main` or `master`, when the repo also has `develop`.
+    public var releaseBranch: String?
+    /// Commits on develop that the release branch doesn't have yet.
+    public var unshipped: Int?
+    /// Changed or new files not committed (ignored files don't count).
+    public var uncommitted: Int?
+    /// Commits on any branch not on any remote; nil when the repo has no remote.
+    public var unpushed: Int?
 
-    public init(lastCommit: Date? = nil, version: String? = nil, build: String? = nil) {
+    public init(
+        lastCommit: Date? = nil, version: String? = nil, build: String? = nil,
+        releaseBranch: String? = nil, unshipped: Int? = nil, uncommitted: Int? = nil, unpushed: Int? = nil
+    ) {
         self.lastCommit = lastCommit
         self.version = version
         self.build = build
+        self.releaseBranch = releaseBranch
+        self.unshipped = unshipped
+        self.uncommitted = uncommitted
+        self.unpushed = unpushed
     }
 
     @concurrent
@@ -19,26 +34,42 @@ public struct RepoInfo: Sendable, Equatable {
         guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false), isDirectory: &isFolder),
               isFolder.boolValue else { return RepoInfo() }
         let projectYML = try? String(contentsOf: folder.appending(path: "project.yml"), encoding: .utf8)
+        let release = releaseBranch(folder)
         return RepoInfo(
-            lastCommit: lastCommit(folder),
+            lastCommit: git(folder, ["log", "-1", "--format=%ct"]).flatMap(TimeInterval.init).map(Date.init(timeIntervalSince1970:)),
             version: projectYML.flatMap { setting("MARKETING_VERSION", in: $0) },
-            build: projectYML.flatMap { setting("CURRENT_PROJECT_VERSION", in: $0) }
+            build: projectYML.flatMap { setting("CURRENT_PROJECT_VERSION", in: $0) },
+            releaseBranch: release,
+            unshipped: release.flatMap { git(folder, ["rev-list", "--count", "refs/heads/\($0)..refs/heads/develop"]) }.flatMap { Int($0) },
+            uncommitted: git(folder, ["status", "--porcelain"]).map { $0.isEmpty ? 0 : $0.components(separatedBy: "\n").count },
+            unpushed: hasRemote(folder) ? git(folder, ["rev-list", "--count", "--branches", "--not", "--remotes"]).flatMap { Int($0) } : nil
         )
     }
 
     static let gitTimeout: TimeInterval = 3
 
-    private static func lastCommit(_ folder: URL) -> Date? {
-        // Read-only: no index lock that could get in the way of a running session, never a prompt.
+    /// Read-only git: no index lock that could get in the way of a running session, never a prompt,
+    /// never a fetch. Nil when the command fails.
+    private static func git(_ folder: URL, _ arguments: [String]) -> String? {
         var environment = ProcessInfo.processInfo.environment
         environment["GIT_OPTIONAL_LOCKS"] = "0"
         environment["GIT_TERMINAL_PROMPT"] = "0"
-        guard let text = output(
+        return output(
             of: URL(filePath: "/usr/bin/git"),
-            arguments: ["-C", folder.path(percentEncoded: false), "log", "-1", "--format=%ct"],
+            arguments: ["-C", folder.path(percentEncoded: false)] + arguments,
             environment: environment, timeout: gitTimeout
-        ), let seconds = TimeInterval(text) else { return nil }
-        return Date(timeIntervalSince1970: seconds)
+        )
+    }
+
+    /// Repos without a develop branch ship from where they work, so there is nothing to count.
+    private static func releaseBranch(_ folder: URL) -> String? {
+        guard git(folder, ["rev-parse", "--verify", "--quiet", "refs/heads/develop"]) != nil else { return nil }
+        return ["main", "master"].first { git(folder, ["rev-parse", "--verify", "--quiet", "refs/heads/\($0)"]) != nil }
+    }
+
+    private static func hasRemote(_ folder: URL) -> Bool {
+        guard let remotes = git(folder, ["remote"]) else { return false }
+        return !remotes.isEmpty
     }
 
     /// Runs a command with stdin closed and returns its trimmed output, or nil when it fails

@@ -21,7 +21,7 @@ struct AppHeader: View {
             }
             Spacer(minLength: 12)
             HStack(spacing: 30) {
-                figure(model.repo(card.id)?.version.map { "v" + $0 } ?? "–", "on develop")
+                developFigure
                 installedFigure
                 costFigure
             }
@@ -34,6 +34,23 @@ struct AppHeader: View {
             Text(value).font(Theme.rounded(20, .semibold)).foregroundStyle(valueColor)
             Text(caption).font(Theme.plain(11)).foregroundStyle(Theme.faint)
         }
+    }
+
+    /// The version in `project.yml`; "3 to ship" when develop has commits the release branch lacks.
+    private var developFigure: some View {
+        let repo = model.repo(card.id)
+        let unshipped = repo?.unshipped ?? 0
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(repo?.version.map { "v" + $0 } ?? "–").font(Theme.rounded(20, .semibold))
+            HStack(spacing: 4) {
+                Text("on develop").foregroundStyle(Theme.faint)
+                if unshipped > 0 {
+                    Text("· \(unshipped) to ship").foregroundStyle(Theme.amber)
+                }
+            }
+            .font(Theme.plain(11))
+        }
+        .help(repo.map(RepoWords.help) ?? "")
     }
 
     /// The newest install on the card's phones; a Mac app shows its Mac install instead.

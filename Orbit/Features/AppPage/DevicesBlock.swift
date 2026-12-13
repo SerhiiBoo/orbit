@@ -41,6 +41,12 @@ struct DevicesBlock: View {
             Spacer()
             if let install {
                 Text(DevicesBlock.when(device, install)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                if let status = BuildExpiry.status(device: device, install: install, now: Clock.now) {
+                    Text(ExpiryWords.text(status))
+                        .font(Theme.plain(11, ExpiryWords.isUrgent(status) ? .semibold : .regular))
+                        .foregroundStyle(ExpiryWords.color(status))
+                        .help("Free-team builds stop opening \(BuildExpiry.freeTeamDays) days after install.")
+                }
             }
         }
         // The highlight reaches a little past the row without moving it.

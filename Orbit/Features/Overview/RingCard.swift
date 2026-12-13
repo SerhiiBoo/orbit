@@ -7,6 +7,7 @@ struct RingCard: View {
     let updated: Bool
     let outdated: Bool
     let cost: AppCost
+    let flags: [HeadsUpFlag]
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     private let radius: CGFloat = 20
@@ -45,8 +46,16 @@ struct RingCard: View {
                 HStack {
                     LinkIcons(links: card.pinnedLinks, size: 18)
                         .frame(height: 18)
-                    Spacer()
-                    Text(overviewCostText(cost, period)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                    Spacer(minLength: 8)
+                    // Flags win over the cost when the row is short of room.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            HeadsUpLine(flags: flags, short: true)
+                            Text(overviewCostText(cost, period)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                        }
+                        HeadsUpLine(flags: flags, short: true)
+                        HeadsUpLine(flags: Array(flags.prefix(1)), short: true)
+                    }
                 }
                 .padding(.top, 6)
             }

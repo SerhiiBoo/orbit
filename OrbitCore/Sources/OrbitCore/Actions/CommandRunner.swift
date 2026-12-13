@@ -18,6 +18,8 @@ public final class CommandRunner {
     public private(set) var action: CardAction?
     /// The folder of the current or last run, expanded.
     public private(set) var folder: String?
+    /// Called once a started process has exited.
+    @ObservationIgnored public var onEnd: (@MainActor () -> Void)?
 
     private var process: Process?
     /// Each run gets a new number, so late callbacks from an earlier run are ignored.
@@ -149,6 +151,7 @@ public final class CommandRunner {
             output += "Ended by a signal.\n"
         }
         state = .finished(ok: ok, tail: Array(CommandRunner.lines(output).suffix(CommandRunner.tailCount)))
+        onEnd?()
     }
 
     private func finish(ok: Bool, message: String) {
