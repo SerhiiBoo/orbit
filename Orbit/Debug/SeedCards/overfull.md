@@ -66,6 +66,18 @@ devices: [iPhone Air, Mac]
 - [Google Cloud](https://console.cloud.google.com) #pin
 - [Anthropic Console](https://console.anthropic.com) #pin
 - [Example](https://example.com)
+- [Docs](https://example.com/docs)
+- [Status page](https://status.example.com)
+- [Design canvas](https://claude.ai/artifact/overfull-design)
+- [Roadmap page](https://claude.ai/artifact/overfull-roadmap)
+- [Privacy policy](https://overfull.app/privacy)
+- [Support page](https://overfull.app/support)
+- [Brain note](obsidian://open?vault=brain&file=projects%2Foverfull)
+- [Weather API](https://open-meteo.com)
+- [Search console](https://search.google.com/search-console)
+- [Site](https://overfull.app)
+- [Spec](https://example.com/spec)
+- [Checklist](https://example.com/checklist)
 
 ## Services
 - Mystery host · keeps something running · about 20 bucks

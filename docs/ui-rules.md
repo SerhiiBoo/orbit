@@ -23,7 +23,8 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 - Designs are drawn at 1440 × 900; wider windows grow columns in the drawn proportions, never one column taking all the extra space. Check parity at Serhii's window too (`-size 1726x987`). 2026-12-11.
 - Every edit writes the card file at once; no Save button, no unsaved state.
 - An action that runs a command shows the exact command the first time and whenever it changed.
-- Every "+N more" opens its items in place, never a plain menu or a dead label; links past the pinned six open as rows with their address under the icons; hovering a link shows its title and address (2026-12-13).
+- Every "+N more" opens its items, never a plain menu or a dead label (2026-12-13).
+- Links are rows with icon, title and address, two to a row, up to 18 on the page with pinned first; the rest open from "N more" in a popover of the same rows (2026-12-13).
 - Costs follow one Monthly/Yearly switch everywhere; a price entered in the other period says "as set" (2026-12-13).
 
 ## Copy

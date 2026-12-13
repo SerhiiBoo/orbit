@@ -40,6 +40,8 @@ enum Panel: Equatable {
     /// A step opened from its dot on the path line (a separate popover anchor from its row).
     case pathStep(String)
     case addLink
+    /// The links past the 18 on the page.
+    case moreLinks
     case cap(String)
     case notes
     /// The approval sheet for an action id of the current card.
@@ -60,6 +62,7 @@ enum Panel: Equatable {
         case "costs": self = .appCosts
         case "add-step": self = .addStep
         case "add-link": self = .addLink
+        case "more-links": self = .moreLinks
         case "notes": self = .notes
         case "step" where openSteps.count > 1: self = .step(openSteps[1])
         case "cap": self = .cap(LaunchOptions.current.draft ?? "")

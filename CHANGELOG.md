@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-13 (build 11)
+
+### Changed
+- Links show as rows with icon, title and address, two to a row, up to 18 on the page (pinned first). The rest open from "N more" in a popover of the same rows. Icon tiles and the hover tag are gone.
+
 ## [0.7.0] - 2026-12-13 (build 10)
 
 ### Added
