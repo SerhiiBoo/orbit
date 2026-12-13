@@ -44,7 +44,7 @@ enum OrbitMain {
                 let panel = MenuBarPanel()
                     .environment(model)
                     .preferredColorScheme(options.appearance ?? .dark)
-                Snapshot.render(panel, size: options.snapshotSize ?? CGSize(width: MenuBarPanel.width, height: 560), to: path)
+                Snapshot.render(panel, size: options.snapshotSize ?? CGSize(width: MenuBarPanel.width, height: 700), to: path)
             }
             let view = RootView()
                 .environment(model)
@@ -89,8 +89,7 @@ struct OrbitApp: App {
                 .environment(model)
                 .preferredColorScheme(LaunchOptions.current.appearance)
         } label: {
-            Image(systemName: model.cards.contains { card in model.headsUp(card).contains { $0.id.hasPrefix("expiry-") } }
-                  ? "exclamationmark.circle" : "smallcircle.filled.circle")
+            MenuBarLabel().environment(model)
         }
         .menuBarExtraStyle(.window)
     }

@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-13 (build 21)
+
+### Changed
+- Menu bar panel redesigned: "Today" header with an accent glow, a row of app rings (a dot marks an expiring build), the brief, a "Needs you" tile with each app's step, flag chips and round action buttons, and a "Moving along" tile for the rest.
+- Menu bar icon is Orbit's own ring with a small planet; a dot appears at its corner when a phone build expires soon or has expired.
+
 ## [0.11.0] - 2026-12-13 (build 20)
 
 ### Added
