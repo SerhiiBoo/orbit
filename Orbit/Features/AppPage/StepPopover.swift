@@ -1,7 +1,7 @@
 import OrbitCore
 import SwiftUI
 
-/// A step opened: owner switch, note, link, Mark done, Move to Now, delete.
+/// A step opened: owner switch, description, link, Mark done, Move to Now, delete.
 struct StepPopover: View {
     @Environment(AppModel.self) private var model
     let card: Card
@@ -31,8 +31,10 @@ struct StepPopover: View {
                         Text("set by you").font(Theme.plain(11)).foregroundStyle(Theme.sub)
                     }
                 }
-                Text(step.title).font(Theme.rounded(20, .semibold)).fixedSize(horizontal: false, vertical: true)
-                noteField
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(step.title).font(Theme.rounded(20, .semibold)).fixedSize(horizontal: false, vertical: true)
+                    descriptionField
+                }
                 linkField
                 HStack(spacing: 10) {
                     if step.done {
@@ -59,19 +61,15 @@ struct StepPopover: View {
         .onDisappear(perform: saveNote)
     }
 
-    private var noteField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("NOTE").font(Theme.plain(10, .bold)).tracking(1.4).foregroundStyle(Theme.faint)
-            TextField("Add a note", text: $note, axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(Theme.plain(13))
-                .foregroundStyle(Theme.strong)
-                .lineLimit(1...6)
-                .onSubmit(saveNote)
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.05)))
-        }
+    /// The step's description, edited in place under the title.
+    private var descriptionField: some View {
+        TextField("Add a description", text: $note, axis: .vertical)
+            .textFieldStyle(.plain)
+            .font(Theme.plain(13.5))
+            .foregroundStyle(Theme.sub)
+            .lineLimit(1...10)
+            .onSubmit(saveNote)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var linkField: some View {

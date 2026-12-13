@@ -10,6 +10,7 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 - Costs show Monthly or Yearly (switch in the costs popovers and on Shared). A price entered in the other period says "as set", e.g. "$8 / yr as set".
 - Step descriptions and sub-steps show on Now, Next and Later: `- [ ]` lines as checkboxes, `- ` lines as bullets, "+N more" past the space.
 - Hovering a link shows its full title and address.
+- An opened step shows its description as text under the title, edited in place (no "Note" box).
 - "N more" links open in place under the pinned icons, two to a row with their address.
 
 ### Fixed
