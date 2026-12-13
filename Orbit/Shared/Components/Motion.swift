@@ -5,7 +5,7 @@ import SwiftUI
 enum Motion {
     static let hover = Animation.spring(response: 0.28, dampingFraction: 0.78)
     static let settle = Animation.spring(response: 0.5, dampingFraction: 0.85)
-    static let draw = Animation.easeOut(duration: 0.9)
+    static let draw = Animation.easeOut(duration: 0.5)
 }
 
 /// A card that lifts toward the pointer: a little bigger, a brighter rim in its accent and a soft shadow.

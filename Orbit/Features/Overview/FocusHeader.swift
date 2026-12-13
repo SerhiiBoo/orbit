@@ -34,7 +34,13 @@ struct FocusHeader: View {
                 PathLine(card: card, accent: accent)
                     .frame(height: 130)
                     .padding(.horizontal, 50)
-                FocusNow(step: card.openSteps.first, accent: accent)
+                Group {
+                    if card.openSteps.isEmpty {
+                        AllDoneCard(card: card, accent: accent, compact: true)
+                    } else {
+                        FocusNow(step: card.openSteps.first, accent: accent)
+                    }
+                }
                     .frame(width: 250, height: 130)
                     .staggerIn(4, step: 0.08, rise: 12)
             }

@@ -20,7 +20,7 @@ struct ProgressRing: View {
                 .stroke(accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(Motion.settle, value: part)
-                .onAppear { withAnimation(Motion.draw.delay(0.1)) { shown = true } }
+                .onAppear { withAnimation(Motion.draw.delay(0.03)) { shown = true } }
             if showsLabel {
                 VStack(spacing: 0) {
                     Text("\(done)/\(total)").font(Theme.rounded(20, .bold))

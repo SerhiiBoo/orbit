@@ -4,6 +4,15 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13 (build 8)
+
+### Added
+- All done: when no step is open, the path shows the last five finished steps and ends on a glowing "All done" check, and the Now card becomes "All clear" with "Add the next step" (the whole card adds a step). The same on the Overview.
+- Debug sample card with every step done.
+
+### Changed
+- Rings and the path line draw in about twice as fast, and the path dots follow each other quicker.
+
 ## [0.4.1] - 2026-12-13 (build 7)
 
 ### Fixed

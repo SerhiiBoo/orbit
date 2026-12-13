@@ -14,16 +14,26 @@ struct PathLine: View {
         let done: Bool
         let current: Bool
         var group = false
+        /// The end of a finished roadmap: a glowing check.
+        var finish = false
     }
 
     /// Two or more done steps fold into one "N done" stop, then the open steps up to the cap.
+    /// With nothing open, the path shows what was finished and ends on "All done".
     private var stops: [Stop] {
+        if card.openSteps.isEmpty { return finishedStops }
         let done = card.doneSteps
         let doneStops: [Stop] = done.count >= 2
             ? [Stop(title: "\(done.count) done", done: true, current: false, group: true)]
             : done.map { Stop(title: $0.title, done: true, current: false) }
         return doneStops
             + card.openSteps.prefix(Card.maxOpenSteps).enumerated().map { Stop(title: $1.title, done: false, current: $0 == 0) }
+    }
+
+    private var finishedStops: [Stop] {
+        let finish = Stop(title: "All done", done: false, current: true, finish: true)
+        let recent = card.doneSteps.prefix(5).reversed().map { Stop(title: $0.title, done: true, current: false) }
+        return recent + [finish]
     }
 
     var body: some View {
@@ -48,7 +58,7 @@ struct PathLine: View {
                     let stop = stops[index]
                     dot(stop)
                         .hoverPop(scale: 1.25)
-                        .staggerIn(index + 2, step: 0.07, rise: 0, grow: 0.2)
+                        .staggerIn(index, step: 0.035, rise: 0, grow: 0.2)
                         .position(points[index])
                     Text(stop.title)
                         .font(Theme.plain(stop.current ? 12 : 10, stop.current ? .semibold : .regular))
@@ -59,7 +69,7 @@ struct PathLine: View {
                 }
             }
         }
-        .onAppear { withAnimation(Motion.draw.delay(0.15)) { drawn = 1 } }
+        .onAppear { withAnimation(Motion.draw.delay(0.05)) { drawn = 1 } }
     }
 
     private func curve(_ points: [CGPoint], from start: Int, to end: Int) -> Path {
@@ -80,7 +90,14 @@ struct PathLine: View {
 
     @ViewBuilder
     private func dot(_ stop: Stop) -> some View {
-        if stop.current {
+        if stop.finish {
+            ZStack {
+                Glow(color: accent, radius: 40).breathe()
+                Circle().fill(accent).frame(width: 24, height: 24)
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.black)
+            }
+            .frame(width: 28, height: 28)
+        } else if stop.current {
             ZStack {
                 Glow(color: accent, radius: 34).breathe()
                 Circle().fill(accent).frame(width: 20, height: 20)

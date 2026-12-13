@@ -16,10 +16,8 @@ struct NowCard: View {
             if let step = card.openSteps.first {
                 StepDrag(card: card, step: step) { content(step) }
             } else {
-                Text("No open steps")
-                    .font(Theme.plain(13)).foregroundStyle(Theme.faint)
+                AllDoneCard(card: card, accent: accent)
                     .frame(width: width, height: height)
-                    .background(RoundedRectangle(cornerRadius: 22).stroke(Theme.hair))
             }
         }
         .frame(width: width)
