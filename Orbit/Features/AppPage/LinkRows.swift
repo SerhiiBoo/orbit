@@ -46,7 +46,7 @@ private struct LinkRow: View {
                 Monogram(name: Monogram.key(link), size: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(link.title).font(Theme.plain(12, .semibold)).foregroundStyle(Theme.ink)
-                    Text(LinkRow.address(link.url)).font(Theme.plain(10.5)).foregroundStyle(Theme.faint)
+                    Text(SafeLink.address(link.url)).font(Theme.plain(10.5)).foregroundStyle(Theme.faint)
                         .truncationMode(.middle)
                 }
                 .lineLimit(1)
@@ -58,15 +58,5 @@ private struct LinkRow: View {
         }
         .buttonStyle(.plain)
         .help(link.url.absoluteString)
-    }
-
-    /// "https://www.example.com/a/b/" → "example.com/a/b".
-    static func address(_ url: URL) -> String {
-        var text = url.absoluteString
-        for prefix in ["https://", "http://", "www."] where text.hasPrefix(prefix) {
-            text.removeFirst(prefix.count)
-        }
-        if text.hasSuffix("/") { text.removeLast() }
-        return text
     }
 }

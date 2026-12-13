@@ -22,8 +22,8 @@ devices: [iPhone Air, iPhone Max, TestFlight]
   Paid Apps Agreement, bank account, tax forms. Apple checks for days, so it goes first.
   - [x] Paid Apps Agreement
   - [ ] Bank account
-  - [ ] Tax forms (W-8BEN)
-  - Trader status for the EU
+  - [ ] Tax forms (W-8BEN), [how to fill them](https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information)
+  - Trader status for the EU: https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements
   https://appstoreconnect.apple.com/business
 - [ ] Create the 3 Plus products @you 📌
   Plus monthly, Plus yearly and Early Paws; each needs price, en + uk text, review screenshot.

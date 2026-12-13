@@ -8,6 +8,10 @@ struct StepPopover: View {
     let step: Step
     @State private var note: String
     @State private var linkText = ""
+    @State private var editingNote = false
+    @State private var addingLink = false
+    @FocusState private var noteFocused: Bool
+    @FocusState private var linkFocused: Bool
 
     init(card: Card, step: Step) {
         self.card = card
@@ -61,15 +65,43 @@ struct StepPopover: View {
         .onDisappear(perform: saveNote)
     }
 
-    /// The step's description, edited in place under the title.
+    /// The step's description under the title: text with working links, edited after a click on the pencil.
+    /// Nothing is focused when the popover opens, so nothing gets selected.
+    @ViewBuilder
     private var descriptionField: some View {
-        TextField("Add a description", text: $note, axis: .vertical)
-            .textFieldStyle(.plain)
-            .font(Theme.plain(13.5))
-            .foregroundStyle(Theme.sub)
-            .lineLimit(1...10)
-            .onSubmit(saveNote)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        if editingNote {
+            TextField("Add a description", text: $note, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(Theme.plain(13.5))
+                .foregroundStyle(Theme.sub)
+                .lineLimit(1...12)
+                .focused($noteFocused)
+                .onSubmit(finishNote)
+                .onChange(of: noteFocused) { _, focused in if !focused { finishNote() } }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onAppear { noteFocused = true }
+        } else if note.isEmpty {
+            Button { editingNote = true } label: {
+                Text("Add a description").font(Theme.plain(13.5)).foregroundStyle(Theme.faint)
+            }
+            .buttonStyle(.pointer)
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                StepNote(note: note, maxLines: 40, size: 13.5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button { editingNote = true } label: {
+                    Image(systemName: "pencil").font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                }
+                .buttonStyle(.pointer)
+                .help("Edit the description")
+            }
+        }
+    }
+
+    private func finishNote() {
+        guard editingNote else { return }
+        editingNote = false
+        saveNote()
     }
 
     private var linkField: some View {
@@ -90,11 +122,18 @@ struct StepPopover: View {
                     .help("Remove the link")
                     Image(systemName: "arrow.up.right").font(Theme.plain(11)).foregroundStyle(Theme.faint)
                 }
+            } else if !addingLink {
+                Button { addingLink = true } label: {
+                    Text("+ Add link").font(Theme.plain(13)).foregroundStyle(Theme.faint)
+                }
+                .buttonStyle(.pointer)
             } else {
                 TextField("Paste a link", text: $linkText)
                     .textFieldStyle(.plain)
                     .font(Theme.plain(13))
+                    .focused($linkFocused)
                     .onSubmit(saveLink)
+                    .onAppear { linkFocused = true }
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.05)))
                 if let refusal = AddLinkPopover.refusal(for: linkText) {

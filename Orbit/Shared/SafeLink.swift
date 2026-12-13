@@ -15,6 +15,19 @@ enum SafeLink {
         guard isAllowed(url) else { return false }
         return NSWorkspace.shared.open(url)
     }
+
+    /// "https://www.example.com/a/b/" → "example.com/a/b".
+    static func address(_ url: URL) -> String {
+        var text = url.absoluteString
+        for prefix in ["https://", "http://", "www."] where text.hasPrefix(prefix) {
+            text.removeFirst(prefix.count)
+        }
+        if text.hasSuffix("/") { text.removeLast() }
+        return text
+    }
+
+    /// Text links (`[title](url)` and bare addresses) open through `open`, so their scheme is checked too.
+    @MainActor static let openAction = OpenURLAction { url in open(url) ? .handled : .discarded }
 }
 
 /// A button that opens the link, or the same label as plain text when the link isn't allowed.
