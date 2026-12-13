@@ -22,6 +22,10 @@ struct StepPopover: View {
                 HStack {
                     OwnerSwitch(owner: ownerBinding)
                     Spacer()
+                    if step.done {
+                        Label("Done", systemImage: "checkmark.circle.fill")
+                            .font(Theme.plain(11, .semibold)).foregroundStyle(accent)
+                    }
                     if step.pinned {
                         Image(systemName: "pin.fill").font(Theme.plain(11)).foregroundStyle(Theme.sub)
                         Text("set by you").font(Theme.plain(11)).foregroundStyle(Theme.sub)
@@ -31,9 +35,15 @@ struct StepPopover: View {
                 noteField
                 linkField
                 HStack(spacing: 10) {
-                    Button { done() } label: { Pill(title: "Mark done", icon: "checkmark", filled: true, accent: accent) }
-                        .buttonStyle(.pointer)
-                    if card.openSteps.first?.title != step.title {
+                    if step.done {
+                        // For a step ticked by mistake: it goes back to the open steps.
+                        Button { done() } label: { Pill(title: "Reopen", icon: "arrow.uturn.backward", filled: true, accent: accent) }
+                            .buttonStyle(.pointer)
+                    } else {
+                        Button { done() } label: { Pill(title: "Mark done", icon: "checkmark", filled: true, accent: accent) }
+                            .buttonStyle(.pointer)
+                    }
+                    if !step.done, card.openSteps.first?.title != step.title {
                         Button { moveToNow() } label: { Pill(title: "Move to Now", icon: "arrow.up") }
                             .buttonStyle(.pointer)
                     }
@@ -113,7 +123,7 @@ struct StepPopover: View {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let new: String? = trimmed.isEmpty ? nil : trimmed
         // Compare with the card as it is now: the popover may have saved already, or the step may be gone.
-        guard let current = model.card(card.id)?.openSteps.first(where: { $0.title == step.title }),
+        guard let current = model.card(card.id)?.steps.first(where: { $0.title == step.title && $0.done == step.done }),
               new != current.note else { return }
         await model.edit(card.id, .setStepNote(title: step.title, new))
     }

@@ -45,5 +45,11 @@ struct OrbitApp: App {
                 .preferredColorScheme(LaunchOptions.current.appearance)
                 .task { await AppSetup.prepare(model) }
         }
+        // A new window takes most of the screen, centred; a window Serhii resized keeps his size.
+        .defaultWindowPlacement { _, context in
+            let screen = context.defaultDisplay.visibleRect
+            let size = CGSize(width: max(1200, screen.width * 0.88), height: max(780, screen.height * 0.9))
+            return WindowPlacement(.center, size: size)
+        }
     }
 }

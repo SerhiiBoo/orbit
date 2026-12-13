@@ -4,6 +4,17 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13 (build 9)
+
+### Added
+- App icon: the path line with two done checks and the glowing Now dot, in layered Liquid Glass.
+- Clicking a dot on the path opens that step (note, link, owner) instead of ticking it. Done steps say "Done" and offer Reopen; the "N done" menu opens a step the same way.
+
+### Changed
+- A new window opens large and centred (most of the screen).
+- The all-done path climbs evenly to "All done" instead of waving.
+- The Debug build is named "Orbit Dev", so Spotlight and Launchpad can't open it by mistake.
+
 ## [0.5.0] - 2026-12-13 (build 8)
 
 ### Added

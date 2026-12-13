@@ -37,6 +37,8 @@ enum Panel: Equatable {
     case totals
     case addStep
     case step(String)
+    /// A step opened from its dot on the path line (a separate popover anchor from its row).
+    case pathStep(String)
     case addLink
     case cap(String)
     case notes
@@ -61,6 +63,8 @@ enum Panel: Equatable {
         case "notes": self = .notes
         case "step" where openSteps.count > 1: self = .step(openSteps[1])
         case "cap": self = .cap(LaunchOptions.current.draft ?? "")
+        // `-route app/<id>/path-step -draft "<step title>"`: that step opened from its path dot.
+        case "path-step": self = .pathStep(LaunchOptions.current.draft ?? "")
         case "approve" where parts.count >= 4: self = .approve(parts[3])
         case "output": self = .output
         default: return nil

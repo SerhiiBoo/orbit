@@ -39,6 +39,9 @@ struct SnapshotPanels: View {
         case .step(let title):
             guard let card, let step = card.openSteps.first(where: { $0.title == title }) else { return nil }
             return Placed(view: AnyView(StepPopover(card: card, step: step)), origin: CGPoint(x: 936, y: 300), radius: 22)
+        case .pathStep(let title):
+            guard let card, let step = card.steps.first(where: { $0.title == title }) else { return nil }
+            return Placed(view: AnyView(StepPopover(card: card, step: step)), origin: CGPoint(x: 300, y: 330), radius: 22)
         case .addLink:
             guard let card else { return nil }
             return Placed(view: AnyView(AddLinkPopover(card: card)), origin: CGPoint(x: 996, y: 596), radius: 22)

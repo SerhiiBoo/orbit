@@ -41,10 +41,14 @@ struct PathLine: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let middle = geometry.size.height / 2
+            let finished = card.openSteps.isEmpty
             let points = stops.indices.map { index in
-                CGPoint(
-                    x: width * 0.02 + CGFloat(index) * (width * 0.96) / CGFloat(max(stops.count - 1, 1)),
-                    y: middle + sin(CGFloat(index) * 0.85) * 22
+                let t = CGFloat(index) / CGFloat(max(stops.count - 1, 1))
+                // A finished roadmap climbs steadily to "All done"; an open one waves.
+                let rise = t * t * (3 - 2 * t)
+                return CGPoint(
+                    x: width * 0.02 + t * width * 0.96,
+                    y: finished ? middle + 26 - rise * 52 : middle + sin(CGFloat(index) * 0.85) * 22
                 )
             }
             let current = stops.firstIndex { $0.current } ?? max(stops.count - 1, 0)
@@ -106,10 +110,10 @@ struct PathLine: View {
             .frame(width: 24, height: 24)
             .modifier(TickTap(card: card, title: stop.title))
         } else if stop.group {
-            // The menu lists every done step; picking one reopens it.
+            // The menu lists every done step; picking one opens it, where it can be reopened.
             Menu {
                 ForEach(Array(card.doneSteps.enumerated()), id: \.offset) { _, step in
-                    Button("Reopen “\(step.title)”") { Task { await model.toggleStep(card.id, title: step.title) } }
+                    Button(step.title) { model.panel = .pathStep(step.title) }
                 }
             } label: {
                 ZStack {
@@ -122,6 +126,11 @@ struct PathLine: View {
             .menuIndicator(.hidden)
             .pointerStyle(.link)
             .fixedSize()
+            .background {
+                ForEach(Array(card.doneSteps.enumerated()), id: \.offset) { _, step in
+                    Color.clear.panelPopover(.pathStep(step.title)) { StepPopover(card: card, step: step) }
+                }
+            }
         } else if stop.done {
             ZStack {
                 Circle().fill(accent).frame(width: 13, height: 13)
@@ -136,7 +145,8 @@ struct PathLine: View {
     }
 }
 
-/// A click on a path dot ticks the step (or reopens a done one).
+/// A click on a path dot opens the step: its note and link, Mark done or Reopen.
+/// Nothing changes on a click alone, so a stray click can't tick or untick a step.
 struct TickTap: ViewModifier {
     @Environment(AppModel.self) private var model
     let card: Card
@@ -145,7 +155,13 @@ struct TickTap: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contentShape(Circle())
-            .onTapGesture { Task { await model.toggleStep(card.id, title: title) } }
+            .onTapGesture { model.panel = .pathStep(title) }
+            .pointerStyle(.link)
             .help(title)
+            .panelPopover(.pathStep(title)) {
+                if let step = card.steps.first(where: { $0.title == title }) {
+                    StepPopover(card: card, step: step)
+                }
+            }
     }
 }
