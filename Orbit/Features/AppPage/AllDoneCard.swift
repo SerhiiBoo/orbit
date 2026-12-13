@@ -19,10 +19,10 @@ struct AllDoneCard: View {
                     }
                     Spacer()
                     ZStack {
+                        PulseGlow(color: accent, radius: compact ? 20 : 28)
                         Circle().fill(accent).frame(width: compact ? 18 : 24, height: compact ? 18 : 24)
                         Image(systemName: "checkmark").font(.system(size: compact ? 8 : 11, weight: .heavy)).foregroundStyle(.black)
                     }
-                    .breathe()
                 }
                 Text("All clear").font(Theme.rounded(compact ? 19 : 26, .semibold))
                 if !compact {

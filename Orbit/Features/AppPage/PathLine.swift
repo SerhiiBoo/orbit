@@ -96,14 +96,14 @@ struct PathLine: View {
     private func dot(_ stop: Stop) -> some View {
         if stop.finish {
             ZStack {
-                Glow(color: accent, radius: 40).breathe()
+                PulseGlow(color: accent, radius: 40)
                 Circle().fill(accent).frame(width: 24, height: 24)
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.black)
             }
             .frame(width: 28, height: 28)
         } else if stop.current {
             ZStack {
-                Glow(color: accent, radius: 34).breathe()
+                PulseGlow(color: accent, radius: 34)
                 Circle().fill(accent).frame(width: 20, height: 20)
                 Circle().stroke(Color.white, lineWidth: 2.5).frame(width: 20, height: 20)
             }

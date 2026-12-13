@@ -1,11 +1,11 @@
 import OrbitCore
 import SwiftUI
 
-/// Up to 18 links as rows, pinned first; "+ add · N more" opens the rest in a popover.
+/// Up to 12 links as rows, pinned first; "+ add · N more" opens the rest in a popover.
 struct LinksRow: View {
     @Environment(AppModel.self) private var model
     let card: Card
-    private static let shownCount = 18
+    private static let shownCount = 12
 
     var body: some View {
         let pinned = card.pinnedLinks

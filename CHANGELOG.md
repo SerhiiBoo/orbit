@@ -4,6 +4,16 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-13 (build 12)
+
+### Fixed
+- Pages lagged: the breathing glows (Now dot, sidebar dots, all-done check) redrew the whole window every frame, ~25% CPU while idle. Core Animation runs them now; idle CPU is 0%.
+- Opening a step no longer selects its description.
+
+### Changed
+- Up to 12 links on the app page (was 18), so the page fits without scrolling.
+- Step descriptions show as text with clickable links (`[title](url)` or a bare address, shown short); the pencil edits. "+ Add link" opens the link field.
+
 ## [0.7.1] - 2026-12-13 (build 11)
 
 ### Changed

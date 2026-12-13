@@ -69,23 +69,6 @@ struct HoverPop: ViewModifier {
     }
 }
 
-/// A slow, steady pulse for the one thing that is happening now.
-struct Breathe: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        if reduceMotion {
-            content
-        } else {
-            content.phaseAnimator([false, true]) { view, up in
-                view.scaleEffect(up ? 1.18 : 0.9).opacity(up ? 1 : 0.6)
-            } animation: { _ in
-                .easeInOut(duration: 1.8)
-            }
-        }
-    }
-}
-
 /// The plain button look with a pointing-hand cursor; every clickable thing in Orbit uses it.
 struct PointerButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -151,9 +134,5 @@ extension View {
 
     func hoverPop(scale: CGFloat = 1.08) -> some View {
         modifier(HoverPop(scale: scale))
-    }
-
-    func breathe() -> some View {
-        modifier(Breathe())
     }
 }

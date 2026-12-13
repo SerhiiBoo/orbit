@@ -53,3 +53,4 @@ make ship                                  # main ← develop, export, Release b
 - Card links open only with `http`, `https` or `obsidian` (`SafeLink`); anything else shows as text.
 - `-seed` cards point `repo:` at `/private/tmp/claude-501/orbit-seed-repos/<id>` and their actions only `echo`; never point seed data at a real repo or deploy. Seed cards ship in Debug only.
 - No passwords, keys or tokens in cards, seed data, logs or screenshots.
+- No endless SwiftUI animation (`phaseAnimator`, `repeatForever`): it redraws the whole window every frame. Endless pulses use `PulseGlow` (Core Animation).
