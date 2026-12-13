@@ -38,6 +38,8 @@ struct SidebarView: View {
         .animation(Motion.settle, value: current)
         .animation(Motion.settle, value: cards.map(\.id))
         .safeAreaInset(edge: .bottom, spacing: 0) { TotalButton() }
+        // Rows keep their place once shown; new apps join at the end.
+        .task(id: Set(model.cards.map(\.id))) { model.settleSidebarOrder() }
     }
 
     /// App pages with a popover open keep their app selected.

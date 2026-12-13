@@ -19,12 +19,8 @@ struct ApprovalSheet: View {
                 field("Command", action.run)
                 field("In folder", folder)
             }
-            HStack {
-                Spacer()
-                Button("Cancel") { model.panel = nil }
-                    .keyboardShortcut(.cancelAction)
-                Button("Run") { model.approveAndRun(card.id, action) }
-                    .keyboardShortcut(.defaultAction)
+            SheetFooter(cancel: "Cancel", primary: "Run", accent: Theme.confirm, onCancel: { model.panel = nil }) {
+                model.approveAndRun(card.id, action)
             }
             .padding(.top, 4)
         }

@@ -21,16 +21,7 @@ struct CapSheet: View {
                     row(step)
                 }
             }
-            HStack {
-                Spacer()
-                Button {
-                    model.closeCap()
-                } label: {
-                    Pill(title: "Cancel")
-                }
-                .buttonStyle(.pointer)
-                .keyboardShortcut(.cancelAction)
-            }
+            SheetFooter(primary: "Cancel") { model.closeCap() }
         }
         .padding(20)
         .frame(width: 460)

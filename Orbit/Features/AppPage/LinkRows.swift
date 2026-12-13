@@ -59,14 +59,7 @@ struct AllLinksPopover: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(maxHeight: 520)
                 .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Text("Drag a link onto another to move it there").font(Theme.plain(11)).foregroundStyle(Theme.faint)
-                    Spacer()
-                    Button { model.panel = nil } label: { Pill(title: "Done", filled: true) }
-                        .buttonStyle(.pointer)
-                        .keyboardShortcut(.defaultAction)
-                    Button("") { model.panel = nil }.keyboardShortcut(.cancelAction).hidden()
-                }
+                SheetFooter(hint: "Drag a link onto another to move it there", primary: "Done") { model.panel = nil }
             }
         }
     }

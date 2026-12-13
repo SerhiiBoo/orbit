@@ -31,6 +31,15 @@ extension AppModel {
         return placed + fresh
     }
 
+    /// Saves the sidebar order as it is shown, so apps not dragged yet stop following activity:
+    /// opening an app counts as activity and would otherwise move its row.
+    func settleSidebarOrder() {
+        let shown = sidebarCards.map(\.id)
+        let missing = sidebarOrder.filter { !shown.contains($0) }
+        let order = shown + missing
+        if order != sidebarOrder { setSidebarOrder(order) }
+    }
+
     /// Moves rows within one sidebar section (active or resting) and saves the whole order.
     func moveInSidebar(_ status: CardStatus, from offsets: IndexSet, to destination: Int) {
         let all = sidebarCards

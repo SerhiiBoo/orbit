@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-13 (build 19)
+
+### Fixed
+- Sheet buttons (Done, Run, Cancel, Close) sit flush right in one shared footer, with an optional hint on the left.
+- Sidebar rows no longer jump when an app is opened: the order shown is saved, and new apps join at the end.
+
 ## [0.10.3] - 2026-12-13 (build 18)
 
 ### Changed

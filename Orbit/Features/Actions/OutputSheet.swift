@@ -29,11 +29,7 @@ struct OutputSheet: View {
             }
             .defaultScrollAnchor(.bottom)
             .background(RoundedRectangle(cornerRadius: 8).fill(Theme.ink.opacity(0.06)))
-            HStack {
-                Spacer()
-                Button("Close") { model.panel = nil }
-                    .keyboardShortcut(.defaultAction)
-            }
+            SheetFooter(primary: "Close") { model.panel = nil }
         }
         .padding(22)
         .frame(width: 680, height: 460)
