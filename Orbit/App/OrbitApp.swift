@@ -65,6 +65,10 @@ struct OrbitApp: App {
         _model = State(initialValue: model)
         // Started here, not by the window: the menu bar panel needs the cards with the window closed.
         Task { await AppSetup.prepare(model) }
+        // Also with the window closed, so the menu bar's flags stay current.
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await model.refreshRepos() }
+        }
     }
 
     var body: some Scene {
@@ -73,9 +77,6 @@ struct OrbitApp: App {
                 .environment(model)
                 .frame(minWidth: 1200, minHeight: 780)
                 .preferredColorScheme(LaunchOptions.current.appearance)
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                    Task { await model.refreshRepos() }
-                }
         }
         // A new window takes most of the screen, centred; a window Serhii resized keeps his size.
         .defaultWindowPlacement { _, context in

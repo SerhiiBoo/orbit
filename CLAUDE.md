@@ -48,7 +48,7 @@ make ship                                  # main ← develop, export, Release b
 - Only `CardStore` touches card files. Every write re-reads the file and replaces only the lines it owns; unknown sections and text are kept byte for byte.
 - Never write the `## Notes` section from code paths agents trigger; it is Serhii's. Never move a step marked 📌.
 - Caps: 8 open roadmap steps, 6 pinned links, 20 log lines, state sentence ≤ 120 characters. The UI refuses past a cap and asks what to drop.
-- Orbit never takes focus by itself: no `activate`, snapshot runs set `.prohibited` and pump the run loop instead of `NSApp.run()`, Debug runs open with `open -g`.
+- Orbit never takes focus by itself: no `activate` (except a click in the menu bar panel, which is Serhii asking for the window), snapshot runs set `.prohibited` and pump the run loop instead of `NSApp.run()`, Debug runs open with `open -g`.
 - Commands from a card run only after Serhii approved that exact `run` text in that exact repo folder (stored per card and action in UserDefaults); a changed text or folder asks again.
 - Card links open only with `http`, `https` or `obsidian` (`SafeLink`); anything else shows as text.
 - `-seed` cards point `repo:` at `/private/tmp/claude-501/orbit-seed-repos/<id>` and their actions only `echo`; never point seed data at a real repo or deploy. Seed cards ship in Debug only.
