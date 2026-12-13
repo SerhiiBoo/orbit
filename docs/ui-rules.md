@@ -13,6 +13,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 - A pinned app that is resting stays under Resting in the sidebar; pinning never moves it into Active. — Serhii, 2026-12-13
 - The sidebar never reorders itself: it keeps the order Serhii dragged; new apps join at the end. The Overview keeps the activity order above. — Serhii, 2026-12-13
 - All steps done: the path shows the last five done steps ending on a glowing "All done" check; the Now card is "All clear" and is itself the "Add the next step" action. — Serhii picked A, 2026-12-13
+- A click on a step (row or path dot) only opens it; ticking and reopening are explicit buttons, so a stray click changes nothing. App icon is the path (option B). — Serhii, 2026-12-13
 - Selected sidebar row: Orbit's own fill in the app's colour, kept inside the row; never the system blue selection. Every clickable element shows the pointing hand. — Serhii, 2026-12-13
 - Glass only on floating controls (sidebar, toolbar, buttons); content stays on plain cards.
 - With the sidebar hidden, the toolbar shows "‹ Projects"; never a custom back control inside the content.
