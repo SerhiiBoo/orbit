@@ -40,7 +40,7 @@ enum Panel: Equatable {
     /// A step opened from its dot on the path line (a separate popover anchor from its row).
     case pathStep(String)
     case addLink
-    /// The links past the 18 on the page.
+    /// Every link of the card, to open or reorder.
     case moreLinks
     case cap(String)
     case notes

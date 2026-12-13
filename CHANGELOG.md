@@ -4,6 +4,19 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-13 (build 13)
+
+### Added
+- Real app icons in the sidebar (inside the progress ring), on Overview cards, next to the app page title and on the Shared page. Found from the installed Mac app, else the repo's AppIcon set; blank placeholders and missing icons fall back to the accent dot.
+- Links popover ("N more" or "order"): every link, pinned first, drag to reorder; the order is written to the card.
+- Overview link icons show the link's title and address on hover.
+
+### Changed
+- Shared page: ring split by app share with the total inside, page glow, tinted service cards with app chips and "$x each", a Per app panel with share bars, links as rows, accounts in a card.
+
+### Fixed
+- The Now card title no longer shrinks to one line when the description is long.
+
 ## [0.7.2] - 2026-12-13 (build 12)
 
 ### Fixed

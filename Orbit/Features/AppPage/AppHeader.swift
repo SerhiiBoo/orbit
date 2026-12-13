@@ -13,7 +13,10 @@ struct AppHeader: View {
         HStack(alignment: .center, spacing: 22) {
             ProgressRing(done: card.doneSteps.count, total: card.steps.count, accent: accent)
             VStack(alignment: .leading, spacing: 4) {
-                Text(card.name).font(Theme.rounded(40, .bold)).lineLimit(1)
+                HStack(spacing: 12) {
+                    AppIconView(card: card, size: 44)
+                    Text(card.name).font(Theme.rounded(40, .bold)).lineLimit(1)
+                }
                 Text(card.state).font(Theme.plain(16)).foregroundStyle(Theme.state).lineLimit(2)
             }
             Spacer(minLength: 12)

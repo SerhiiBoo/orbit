@@ -131,8 +131,11 @@ struct SidebarAppRow: View {
     var body: some View {
         let accent = Color(cardAccent: card.accent)
         HStack(spacing: 10) {
-            ProgressRing(done: card.doneSteps.count, total: card.steps.count, accent: accent, size: 15, lineWidth: 2.5, showsLabel: false)
-                .frame(width: 18)
+            ZStack {
+                ProgressRing(done: card.doneSteps.count, total: card.steps.count, accent: accent, size: 28, lineWidth: 2, showsLabel: false)
+                AppIconView(card: card, size: 22)
+            }
+            .frame(width: 28)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(card.name).font(Theme.plain(13, .medium)).lineLimit(1)

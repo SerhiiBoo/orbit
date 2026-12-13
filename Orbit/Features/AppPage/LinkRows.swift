@@ -14,30 +14,65 @@ struct LinkRows: View {
     }
 }
 
-/// The links past the ones on the page.
-struct MoreLinksPopover: View {
-    let links: [CardLink]
+/// Every link of the card, pinned first, in the order the page shows them; drag a row to reorder.
+/// Each move writes the new order to the card at once.
+struct AllLinksPopover: View {
+    @Environment(AppModel.self) private var model
+    let card: Card
+    @State private var pinned: [CardLink]
+    @State private var rest: [CardLink]
+
+    init(card: Card) {
+        self.card = card
+        let pinned = card.pinnedLinks
+        _pinned = State(initialValue: pinned)
+        _rest = State(initialValue: card.links.filter { link in !pinned.contains { $0.url == link.url } })
+    }
 
     var body: some View {
-        PopoverContent(width: 500, padding: 18) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("More links").font(Theme.plain(15, .semibold))
+        PopoverContent(width: 440, padding: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Links").font(Theme.plain(15, .semibold))
+                    Text("\(pinned.count + rest.count)").font(Theme.plain(12)).foregroundStyle(Theme.faint)
                     Spacer()
-                    Text("\(links.count)").font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                    Text("Drag to reorder").font(Theme.plain(11)).foregroundStyle(Theme.faint)
                 }
-                ScrollView {
-                    LinkRows(links: links)
+                List {
+                    if !pinned.isEmpty {
+                        Section("Pinned") {
+                            ForEach(pinned, id: \.url) { LinkRow(link: $0) }
+                                .onMove { from, to in
+                                    pinned.move(fromOffsets: from, toOffset: to)
+                                    save()
+                                }
+                        }
+                    }
+                    if !rest.isEmpty {
+                        Section("More") {
+                            ForEach(rest, id: \.url) { LinkRow(link: $0) }
+                                .onMove { from, to in
+                                    rest.move(fromOffsets: from, toOffset: to)
+                                    save()
+                                }
+                        }
+                    }
                 }
-                .frame(maxHeight: 520)
-                .fixedSize(horizontal: false, vertical: true)
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .frame(height: min(CGFloat(pinned.count + rest.count) * 46 + 70, 560))
             }
         }
+    }
+
+    private func save() {
+        let order = (pinned + rest).map(\.url)
+        Task { await model.edit(card.id, .setLinkOrder(order)) }
     }
 }
 
 /// One link as an icon, its title and its address.
-private struct LinkRow: View {
+struct LinkRow: View {
     let link: CardLink
 
     var body: some View {

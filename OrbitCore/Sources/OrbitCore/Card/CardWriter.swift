@@ -30,6 +30,7 @@ public enum CardWriter {
         case .setStepLink(let title, let url): setStepLink(title, url, in: &lines)
         case .addLink(let link): append([CardSyntax.linkLine(link)], toSection: "Links", in: &lines)
         case .setPinned(let url, let pinned): setPinned(url, pinned, in: &lines)
+        case .setLinkOrder(let order): setLinkOrder(order, in: &lines)
         case .setPrice(let service, let price): setPrice(service, price, in: &lines)
         case .addService(let service): append([CardSyntax.serviceLine(service)], toSection: "Services", in: &lines)
         case .setNotes(let notes): setNotes(notes, in: &lines)
@@ -202,6 +203,24 @@ public enum CardWriter {
             while text.hasSuffix(" ") { text.removeLast() }
         }
         lines[index] = text
+    }
+
+    /// Refills the existing link lines in the new order; other lines in the section stay where they are.
+    private static func setLinkOrder(_ order: [URL], in lines: inout TextLines) {
+        guard let section = lines.section("Links") else { return }
+        let slots = section.body.filter { CardSyntax.link(lines[$0]) != nil }
+        let current = slots.compactMap { index in CardSyntax.link(lines[index]).map { (text: lines[index], url: $0.url) } }
+        var used = Set<Int>()
+        var ordered: [String] = []
+        for url in order {
+            guard let match = current.indices.first(where: { !used.contains($0) && current[$0].url == url }) else { continue }
+            used.insert(match)
+            ordered.append(current[match].text)
+        }
+        ordered += current.indices.filter { !used.contains($0) }.map { current[$0].text }
+        for (slot, text) in zip(slots, ordered) where lines[slot] != text {
+            lines[slot] = text
+        }
     }
 
     private static func setPrice(_ service: String, _ price: Price, in lines: inout TextLines) {

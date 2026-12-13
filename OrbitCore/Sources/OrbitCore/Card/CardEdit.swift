@@ -17,6 +17,8 @@ public enum CardEdit: Sendable, Equatable {
     case setStepLink(title: String, URL?)
     case addLink(CardLink)
     case setPinned(url: URL, Bool)
+    /// Link lines in this order; links not listed keep their order after the listed ones.
+    case setLinkOrder([URL])
     case setPrice(service: String, Price)
     case addService(ServiceLine)
     case setNotes([String])

@@ -195,7 +195,7 @@ public final class CardStore {
             return card.links.contains { $0.url == url } ? .unchanged : .notFound
         case .setPrice(service: let name, _):
             return card.services.contains { $0.name == name } ? .unchanged : .notFound
-        case .setNotes:
+        case .setNotes, .setLinkOrder:
             return .unchanged
         case .dropStep, .addLink, .addService:
             return .notFound

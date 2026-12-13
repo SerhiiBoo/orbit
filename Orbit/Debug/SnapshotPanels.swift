@@ -47,9 +47,7 @@ struct SnapshotPanels: View {
             return Placed(view: AnyView(AddLinkPopover(card: card)), origin: CGPoint(x: 996, y: 596), radius: 22)
         case .moreLinks:
             guard let card else { return nil }
-            let pinned = card.pinnedLinks
-            let all = pinned + card.links.filter { link in !pinned.contains { $0.url == link.url } }
-            return Placed(view: AnyView(MoreLinksPopover(links: Array(all.dropFirst(12)))), origin: CGPoint(x: 890, y: 400), radius: 22)
+            return Placed(view: AnyView(AllLinksPopover(card: card)), origin: CGPoint(x: 940, y: 120), radius: 22)
         case .notes:
             guard let card else { return nil }
             return Placed(view: AnyView(NotesEditor(card: card)), origin: CGPoint(x: 1016, y: 470))

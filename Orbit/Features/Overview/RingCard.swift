@@ -15,7 +15,10 @@ struct RingCard: View {
     var body: some View {
         let accent = Color(cardAccent: card.accent)
         HStack(alignment: .top, spacing: 14) {
-            ProgressRing(done: card.doneSteps.count, total: card.steps.count, accent: accent, size: 40, lineWidth: 4.5, showsLabel: false)
+            ZStack {
+                ProgressRing(done: card.doneSteps.count, total: card.steps.count, accent: accent, size: 44, lineWidth: 3, showsLabel: false)
+                AppIconView(card: card, size: 34)
+            }
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(card.name).font(Theme.rounded(19, .bold)).lineLimit(1)

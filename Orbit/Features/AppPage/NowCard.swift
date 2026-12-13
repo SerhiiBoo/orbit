@@ -33,6 +33,8 @@ struct NowCard: View {
                 TickCircle(color: Theme.ink.opacity(0.8)) { Task { await model.toggleStep(card.id, title: step.title) } }
             }
             Text(step.title).font(Theme.rounded(22, .semibold)).lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             if let note = step.note {
                 StepNote(note: note, maxLines: width > 330 ? 8 : 6)
             }

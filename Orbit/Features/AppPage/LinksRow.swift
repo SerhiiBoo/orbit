@@ -17,9 +17,9 @@ struct LinksRow: View {
             HStack(spacing: 0) {
                 SectionLabel(title: "Links")
                 addButton
-                if !more.isEmpty {
+                if !all.isEmpty {
                     Text(" · ").font(Theme.plain(11)).foregroundStyle(Theme.faint)
-                    moreButton(more)
+                    allButton(more: more.count)
                 }
             }
             LinkRows(links: shown)
@@ -38,13 +38,14 @@ struct LinksRow: View {
         .panelPopover(.addLink) { AddLinkPopover(card: card) }
     }
 
-    private func moreButton(_ more: [CardLink]) -> some View {
+    /// "N more" when some links don't fit, else "order"; both open every link, where they can be reordered.
+    private func allButton(more: Int) -> some View {
         Button {
             model.panel = .moreLinks
         } label: {
-            Text("\(more.count) more").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+            Text(more > 0 ? "\(more) more" : "order").font(Theme.plain(11)).foregroundStyle(Theme.faint)
         }
         .buttonStyle(.pointer)
-        .panelPopover(.moreLinks) { MoreLinksPopover(links: more) }
+        .panelPopover(.moreLinks) { AllLinksPopover(card: card) }
     }
 }

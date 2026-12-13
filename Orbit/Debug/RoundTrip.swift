@@ -97,6 +97,7 @@ enum RoundTrip {
             ("addLink", .addLink(CardLink(title: "TestFlight", url: URL(string: "https://appstoreconnect.apple.com/apps")!, pinned: false))),
             ("setPinned", .setPinned(url: resend, true)),
             ("setPinned-off", .setPinned(url: URL(string: "https://dash.cloudflare.com")!, false)),
+            ("setLinkOrder", .setLinkOrder([URL(string: "https://vivipets.app")!, URL(string: "https://appstoreconnect.apple.com")!])),
             ("setPrice", .setPrice(service: "Supabase", .monthly(25))),
             ("addService", .addService(ServiceLine(name: "Sentry", purpose: "crash reports", price: .free))),
             ("setNotes", .setNotes(["Ask Albina for a fresh Luna photo before the screenshot round.", "Second note."])),
