@@ -93,5 +93,33 @@ struct LinkRow: View {
         }
         .buttonStyle(.plain)
         .help(link.url.absoluteString)
+        .contextMenu { CategoryMenu(link: link) }
+    }
+}
+
+/// Right-click a link: move it to another group, or give it back to the automatic one.
+struct CategoryMenu: View {
+    let link: CardLink
+
+    var body: some View {
+        let categories = LinkCategories.shared
+        let current = categories.category(link)
+        Menu("Group") {
+            ForEach(LinkCategory.allCases, id: \.self) { category in
+                Button {
+                    categories.choose(category, for: link)
+                } label: {
+                    if category == current {
+                        Label(category.title, systemImage: "checkmark")
+                    } else {
+                        Text(category.title)
+                    }
+                }
+            }
+            if categories.isChosen(link) {
+                Divider()
+                Button("Automatic") { categories.choose(nil, for: link) }
+            }
+        }
     }
 }

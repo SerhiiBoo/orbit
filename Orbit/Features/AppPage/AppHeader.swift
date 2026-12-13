@@ -68,6 +68,17 @@ struct AppHeader: View {
             if since.isEmpty {
                 Text("Nothing new").font(Theme.plain(12)).foregroundStyle(Theme.faint)
             }
+            // Apple's on-device model sums the lines up; marked so it never reads as Serhii's own text.
+            if let summary = SinceSummaries.shared.summary(app: card.name, lines: since) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Image(systemName: "sparkles").font(Theme.plain(10)).foregroundStyle(accent)
+                    Text(summary).font(Theme.plain(12.5, .semibold)).foregroundStyle(Theme.strong)
+                        .lineLimit(1)
+                }
+                .help(summary + "\nSummary by Apple Intelligence on this Mac")
+                .transition(.opacity)
+                .padding(.bottom, 2)
+            }
             ForEach(Array(since.prefix(3).enumerated()), id: \.offset) { index, line in
                 Text(line.text).font(Theme.plain(12)).foregroundStyle(Theme.sub).lineLimit(1)
                     .staggerIn(index + 3, step: 0.12, rise: 0, grow: 1)

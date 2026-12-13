@@ -21,9 +21,21 @@ enum OrbitMain {
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
             ActionCheck.run(model)
         }
+        if CommandLine.arguments.contains("-aiCheck"), options.seed {
+            let model = AppSetup.makeModel()
+            Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
+            AICheck.run(model)
+        }
         if let path = options.snapshotPath {
             let model = AppSetup.makeModel()
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
+            // The page draws once, so the on-device model's answers are fetched first.
+            if let card = model.route.cardID.flatMap(model.card) {
+                Snapshot.pump(timeout: 40) {
+                    await LinkCategories.shared.sort(card.links)
+                    await SinceSummaries.shared.prepare(app: card.name, lines: model.store.sinceLooked(card.id))
+                }
+            }
             let view = RootView()
                 .environment(model)
                 .preferredColorScheme(options.appearance ?? .dark)

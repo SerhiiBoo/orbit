@@ -4,6 +4,13 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-13 (build 14)
+
+### Added
+- Link groups (Store, Backend, Design, Docs, Analytics, Site, Code, Other) as chips above the links; a chip filters them. Known services are grouped by address; Apple's on-device model sorts the rest. Right-click a link → Group to move it; kept on this Mac only, cards are never written.
+- "Since you looked" gets a one-line headline (✦) from Apple's on-device model when there are two or more new lines. Cached per set of lines; hidden on a Mac without Apple Intelligence.
+- Debug: `-seed -aiCheck` prints the model's groups and headline for the Vivi seed card.
+
 ## [0.8.0] - 2026-12-13 (build 13)
 
 ### Added
