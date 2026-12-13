@@ -94,9 +94,12 @@ struct SidebarRow<Content: View>: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8).padding(.vertical, 3)
+            .padding(.vertical, 3)
+            // The fill reaches past the row's edges without making the row wider: a wider row
+            // makes the list scroll sideways and cuts the sidebar off.
             .background {
-                if selected {
+                Group {
+                    if selected {
                     RoundedRectangle(cornerRadius: 10)
                         .fill(Theme.ink.opacity(0.08))
                         .overlay(alignment: .leading) {
@@ -105,11 +108,12 @@ struct SidebarRow<Content: View>: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(accent.opacity(0.25)))
                         .matchedGeometryEffect(id: "selected", in: space)
-                } else if hovering {
-                    RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.04))
+                    } else if hovering {
+                        RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.04))
+                    }
                 }
+                .padding(.horizontal, -8)
             }
-            .padding(.horizontal, -8)
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
             .pointerStyle(.link)

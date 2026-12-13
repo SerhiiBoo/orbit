@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-13 (build 7)
+
+### Fixed
+- Selecting an app could push the sidebar sideways and cut it off: the selected fill made the row wider than the sidebar. It now reaches past the row without widening it.
+
 ## [0.4.0] - 2026-12-13 (build 6)
 
 ### Added
