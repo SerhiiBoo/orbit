@@ -56,6 +56,35 @@ actor OnDeviceAI {
         }
     }
 
+    /// One line for the Overview: what waits on Serhii first, then what got done lately.
+    func brief(needsYou: [String], done: [String]) async -> String? {
+        guard !needsYou.isEmpty || !done.isEmpty, Self.isAvailable else { return nil }
+        let session = LanguageModelSession(instructions: Self.briefInstructions)
+        let prompt = "Waiting on you:\n" + (needsYou.isEmpty ? "- nothing" : needsYou.map { "- \($0)" }.joined(separator: "\n"))
+            + "\nDone lately:\n" + (done.isEmpty ? "- nothing" : done.map { "- \($0)" }.joined(separator: "\n"))
+        do {
+            let answer = try await session.respond(to: prompt, generating: BriefLine.self)
+            let waiting = needsYou.isEmpty ? nil : Self.cleanSentence(answer.content.waiting, limit: 60)
+            let done = done.isEmpty ? nil : Self.cleanSentence(answer.content.done, limit: 50)
+            let parts = [waiting, done.map { "done: " + $0 }].compactMap { $0 }
+            #if DEBUG
+            if parts.isEmpty { print("OnDeviceAI brief discarded: \(answer.content)") }
+            #endif
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        } catch {
+            #if DEBUG
+            print("OnDeviceAI brief failed: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    private static let briefInstructions = """
+        You write a very short morning brief for a developer who runs several side-project apps.
+        Summarize; never copy the lines. Keep app names and version numbers exactly as written.
+        Never add facts. No quotes, no lists, no full stop at the end.
+        """
+
     private static let categoryInstructions = """
         You sort the links of a software side project into groups.
         Groups: \(LinkCategory.allCases.map(\.title).joined(separator: ", ")).
@@ -80,15 +109,23 @@ actor OnDeviceAI {
 
     /// The model's answer is not trusted to be one sentence: take the first line, drop quotes and
     /// bullets, and throw away anything too long rather than cut it in half.
-    private static func cleanSentence(_ raw: String) -> String? {
+    private static func cleanSentence(_ raw: String, limit: Int = 70) -> String? {
         let firstLine = raw.split(whereSeparator: \.isNewline).first.map(String.init) ?? raw
         var text = firstLine.trimmingCharacters(in: .whitespaces)
             .trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”«»-•* "))
         if text.hasPrefix("Summary:") { text = String(text.dropFirst(8)).trimmingCharacters(in: .whitespaces) }
         while text.hasSuffix(".") { text.removeLast() }
-        guard !text.isEmpty, text.count <= 70 else { return nil }
+        guard !text.isEmpty, text.count <= limit else { return nil }
         return text
     }
+}
+
+@Generable
+struct BriefLine {
+    @Guide(description: "At most 7 words: the most important thing waiting on the developer, with its app name, e.g. 'Vivi needs the Business setup'")
+    var waiting: String
+    @Guide(description: "At most 6 words: what was done lately, e.g. 'Orbit 0.4.0 and Vivi 0.102.1 shipped'")
+    var done: String
 }
 
 @Generable

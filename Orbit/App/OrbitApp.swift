@@ -30,6 +30,9 @@ enum OrbitMain {
             let model = AppSetup.makeModel()
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
             // The page draws once, so the on-device model's answers are fetched first.
+            if model.route == .overview {
+                Snapshot.pump(timeout: 40) { await TodayBrief.shared.prepare(model.orderedCards) }
+            }
             if let card = model.route.cardID.flatMap(model.card) {
                 Snapshot.pump(timeout: 40) {
                     await LinkCategories.shared.sort(card.links)

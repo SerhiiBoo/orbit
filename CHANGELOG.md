@@ -4,6 +4,16 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-13 (build 15)
+
+### Added
+- Overview brief (✦) under "Projects": what waits on you first, then what got done lately, from Apple's on-device model. Built from the first @you step of up to three active apps and the four newest log lines of the last three days; cached until those change.
+
+### Changed
+- Shared page header: tagline, icon stack of the sharing apps, services count, "without a price" in amber, "each app" share, and the period switch behind a hairline.
+- Monthly/Yearly switch is a quiet capsule in Orbit's own look (was the blue system control), everywhere it shows.
+- Every screen fits a 1726 × 987 window without scrolling: Shared has three columns (services, per app, links and accounts); the app page has tighter top and column spacing.
+
 ## [0.9.0] - 2026-12-13 (build 14)
 
 ### Added

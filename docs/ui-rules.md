@@ -25,6 +25,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 - An action that runs a command shows the exact command the first time and whenever it changed.
 - Every "+N more" opens its items, never a plain menu or a dead label (2026-12-13).
 - Links are rows with icon, title and address, two to a row, up to 12 on the page with pinned first; the rest open from "N more" in a popover of the same rows (2026-12-13).
+- Every screen fits Serhii's window (1726 × 987, saved `NSWindow Frame`) without scrolling; check each changed screen with `-size 1726x987` (2026-12-13).
 - AI output (Apple on-device) is marked with ✦ and kept on the Mac; it never writes a card, and anything Serhii picks by hand beats it (2026-12-13).
 - Costs follow one Monthly/Yearly switch everywhere; a price entered in the other period says "as set" (2026-12-13).
 

@@ -4,9 +4,10 @@ import SwiftUI
 /// Links two to a row, each with its icon, title and address.
 struct LinkRows: View {
     let links: [CardLink]
+    var columns = 2
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 2) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 2) {
             ForEach(Array(links.enumerated()), id: \.offset) { index, link in
                 LinkRow(link: link).staggerIn(index + 4, step: 0.025, rise: 4, grow: 0.98)
             }

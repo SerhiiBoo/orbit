@@ -29,6 +29,13 @@ enum AICheck {
             print(String(format: "== Since you looked (%.1f s)", Date().timeIntervalSince(summaryStart)))
             lines.forEach { print("  - \($0)") }
             print("  summary: \(summary ?? "nil")")
+            let today = TodayBrief.input(model.orderedCards)
+            let briefStart = Date()
+            let brief = await OnDeviceAI.shared.brief(needsYou: today.needsYou, done: today.done)
+            print(String(format: "== Today's brief (%.1f s)", Date().timeIntervalSince(briefStart)))
+            today.needsYou.forEach { print("  you: \($0)") }
+            today.done.forEach { print("  done: \($0)") }
+            print("  brief: \(brief ?? "nil")")
         }
         print("AICHECK DONE")
         exit(0)

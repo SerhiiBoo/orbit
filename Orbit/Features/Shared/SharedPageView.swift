@@ -38,16 +38,47 @@ struct SharedPageView: View {
         let total = model.total.shared
         let priced = total.compactMap(\.perMonth).reduce(0, +)
         let missing = total.filter { $0.perMonth == nil }.count
+        let apps = sharingApps(shared)
+        let each = apps.isEmpty ? Decimal(0) : priced / Decimal(apps.count)
         return HStack(alignment: .center, spacing: 26) {
             SplitRing(parts: splitParts, total: Money.text(priced, period), suffix: period.words)
                 .animation(Motion.settle, value: period)
             VStack(alignment: .leading, spacing: 6) {
                 Text(shared.name).font(Theme.rounded(40, .bold))
-                Text(summary(shared, missing: missing)).font(Theme.plain(16)).foregroundStyle(Theme.state)
+                Text("Services and accounts your apps share").font(Theme.plain(16)).foregroundStyle(Theme.state)
             }
-            Spacer()
-            PeriodSwitch()
+            Spacer(minLength: 12)
+            HStack(alignment: .bottom, spacing: 30) {
+                VStack(alignment: .leading, spacing: 4) {
+                    IconStack(cards: apps)
+                    Text("\(apps.count) \(apps.count == 1 ? "app" : "apps")").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                }
+                figure("\(shared.services.count)", shared.services.count == 1 ? "service" : "services")
+                if missing > 0 {
+                    figure("\(missing)", "without a price", color: Theme.amber)
+                }
+                figure(Money.text(each, period), "each app, \(period.words)")
+                    .animation(Motion.settle, value: period)
+            }
+            VStack(alignment: .trailing, spacing: 6) {
+                PeriodSwitch()
+            }
+            .padding(.leading, 22)
+            .overlay(alignment: .leading) { Rectangle().fill(Theme.hair).frame(width: 1, height: 56) }
         }
+    }
+
+    private func figure(_ value: String, _ caption: String, color: Color = Theme.text) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(Theme.rounded(22, .semibold)).foregroundStyle(color).contentTransition(.numericText())
+            Text(caption).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+        }
+    }
+
+    /// Apps that use at least one listed shared service, in sidebar order.
+    private func sharingApps(_ shared: Card) -> [Card] {
+        let ids = Set(shared.services.flatMap(users).map(\.id))
+        return model.cards.filter { ids.contains($0.id) }
     }
 
     /// Each app's share of the priced shared services, for the header ring.
@@ -78,18 +109,10 @@ struct SharedPageView: View {
         .allowsHitTesting(false)
     }
 
-    /// "2 services · 5 apps share them · 1 without a price"
-    private func summary(_ shared: Card, missing: Int) -> String {
-        let apps = Set(shared.services.flatMap(users).map(\.id)).count
-        var parts = ["\(shared.services.count) \(shared.services.count == 1 ? "service" : "services")",
-                     "\(apps) \(apps == 1 ? "app shares" : "apps share") them"]
-        if missing > 0 { parts.append("\(missing) without a price") }
-        return parts.joined(separator: " · ")
-    }
-
-    /// Service cards on the left; what each app pays, links and accounts on the right.
+    /// Three columns so the page fits the window without scrolling: services, what each app pays,
+    /// then links and accounts.
     private func columns(_ shared: Card) -> some View {
-        HStack(alignment: .top, spacing: 44) {
+        HStack(alignment: .top, spacing: 36) {
             VStack(alignment: .leading, spacing: 12) {
                 SectionLabel(title: "Services")
                 ForEach(Array(shared.services.enumerated()), id: \.offset) { index, service in
@@ -98,12 +121,13 @@ struct SharedPageView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            VStack(alignment: .leading, spacing: 40) {
-                SharedSplit()
+            SharedSplit()
+                .frame(width: 360, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 32) {
                 links(shared)
                 accounts(shared)
             }
-            .frame(width: 440, alignment: .topLeading)
+            .frame(width: 340, alignment: .topLeading)
         }
     }
 
@@ -132,7 +156,7 @@ struct SharedPageView: View {
     private func links(_ shared: Card) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel(title: "Links")
-            LinkRows(links: shared.links).padding(.horizontal, -6)
+            LinkRows(links: shared.links, columns: 1).padding(.horizontal, -6)
         }
     }
 

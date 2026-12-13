@@ -91,7 +91,7 @@ struct AppPageView: View {
             PathLine(card: card, accent: accent)
                 .frame(height: 140)
                 .padding(.horizontal, 40)
-                .padding(.top, 28)
+                .padding(.top, 16)
             HStack(alignment: .top, spacing: 28 * scale) {
                 NowCard(card: card, accent: accent, width: (290 * scale).rounded())
                 VStack(alignment: .leading, spacing: 14) {
@@ -99,7 +99,7 @@ struct AppPageView: View {
                     LaterList(card: card)
                 }
                 .frame(width: (330 * scale).rounded(), alignment: .topLeading)
-                VStack(alignment: .leading, spacing: 44) {
+                VStack(alignment: .leading, spacing: 30) {
                     DevicesBlock(
                         card: card, accent: accent, installs: model.installs(card), actions: card.actions,
                         runner: model.runner(card.id), version: version(card),
@@ -114,11 +114,11 @@ struct AppPageView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                 if abs(width - columnsWidth) > 1 { columnsWidth = width }
             }
-            .padding(.top, 34)
+            .padding(.top, 28)
         }
         .padding(.horizontal, 44)
-        .padding(.top, 92)
-        .padding(.bottom, 40)
+        .padding(.top, 76)
+        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 

@@ -71,6 +71,24 @@ struct AppChip: View {
     }
 }
 
+/// App icons overlapping a little, each with a dark rim so they stay apart.
+struct IconStack: View {
+    let cards: [Card]
+    var size: CGFloat = 30
+
+    var body: some View {
+        HStack(spacing: -size * 0.3) {
+            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                AppIconView(card: card, size: size)
+                    .background(Circle().fill(Color.black.opacity(0.35)).frame(width: size * 0.9, height: size * 0.9))
+                    .zIndex(Double(cards.count - index))
+                    .help(card.name)
+                    .staggerIn(index, step: 0.04, rise: 0, grow: 0.7)
+            }
+        }
+    }
+}
+
 /// What each app pays of the shared services, as a bar in its accent.
 struct SharedSplit: View {
     @Environment(AppModel.self) private var model
@@ -84,7 +102,7 @@ struct SharedSplit: View {
         let largest = max(rows.map(\.1).max() ?? 0, 0.01)
         VStack(alignment: .leading, spacing: 12) {
             SectionLabel(title: "Per app")
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     let (card, value, count) = row
                     VStack(alignment: .leading, spacing: 6) {

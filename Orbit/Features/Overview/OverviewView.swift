@@ -41,11 +41,24 @@ struct OverviewView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Projects").font(Theme.rounded(28, .semibold))
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(Theme.plain(14))
-                .foregroundStyle(Theme.faint)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Projects").font(Theme.rounded(28, .semibold))
+                    Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .font(Theme.plain(14))
+                        .foregroundStyle(Theme.faint)
+                }
+                // Apple's on-device model writes it; marked so it never reads as Serhii's own text.
+                if let brief = TodayBrief.shared.brief(model.orderedCards) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "sparkles").font(Theme.plain(11)).foregroundStyle(Theme.sub)
+                        Text(brief).font(Theme.plain(14)).foregroundStyle(Theme.state).lineLimit(1)
+                    }
+                    .help(brief + "\nBrief by Apple Intelligence on this Mac")
+                    .transition(.opacity)
+                }
+            }
             Spacer()
             SearchField()
         }
