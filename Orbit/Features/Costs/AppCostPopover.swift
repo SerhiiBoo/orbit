@@ -9,6 +9,7 @@ struct AppCostPopover: View {
     @State private var adding = false
     @State private var newName = ""
     @State private var newPurpose = ""
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
         let cost = model.cost(card)
@@ -16,9 +17,16 @@ struct AppCostPopover: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(card.name) costs").font(Theme.plain(16, .semibold))
                 Spacer()
-                Text(Money.text(cost.perMonth)).font(Theme.rounded(20, .bold))
-                Text("/ mo known").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                Text(Money.text(cost.perMonth, period)).font(Theme.rounded(20, .bold))
+                    .contentTransition(.numericText())
+                Text("\(period.suffix) known").font(Theme.plain(11)).foregroundStyle(Theme.faint)
             }
+            .animation(Motion.settle, value: period)
+            HStack {
+                Spacer()
+                PeriodSwitch()
+            }
+            .padding(.top, 6)
             let missing = cost.own.filter { $0.perMonth == nil }.count
             CostSectionTitle(title: "Own", trailing: missing > 0 ? "\(missing) without a price" : nil)
             if card.services.isEmpty {
@@ -71,7 +79,7 @@ struct AppCostPopover: View {
                 editing = nil
             }
         } else {
-            Button { editing = service.name } label: { PriceLabel(perMonth: service.price.perMonth) }
+            Button { editing = service.name } label: { PriceLabel(perMonth: service.price.perMonth, set: service.price) }
                 .buttonStyle(.pointer)
                 .help("Set the price")
         }

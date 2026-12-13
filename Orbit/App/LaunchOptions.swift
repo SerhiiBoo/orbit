@@ -32,6 +32,8 @@ struct LaunchOptions: Sendable {
     let pin: String?
     /// `-size 1726x987`: snapshot window size in points (default 1440 × 900).
     let snapshotSize: CGSize?
+    /// `-hoverLink <title>`: draw that link tile as hovered, with its address.
+    let hoverLink: String?
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -63,6 +65,7 @@ struct LaunchOptions: Sendable {
         pin = value(after: "-pin")
         let sides = value(after: "-size")?.split(separator: "x").compactMap { Double($0) } ?? []
         snapshotSize = sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
+        hoverLink = value(after: "-hoverLink")
         #else
         seed = false
         seedFolder = nil
@@ -79,6 +82,7 @@ struct LaunchOptions: Sendable {
         hideSidebar = false
         pin = nil
         snapshotSize = nil
+        hoverLink = nil
         #endif
     }
 }

@@ -6,6 +6,7 @@ import SwiftUI
 struct SharedPageView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: String?
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
         if let shared = model.store.shared {
@@ -24,10 +25,13 @@ struct SharedPageView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
                     Text(shared.name).font(Theme.rounded(40, .bold))
                     Spacer()
+                    PeriodSwitch()
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(Money.text(total.compactMap(\.perMonth).reduce(0, +))).font(Theme.rounded(20, .semibold))
-                        Text("per month").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                        Text(Money.text(total.compactMap(\.perMonth).reduce(0, +), period)).font(Theme.rounded(20, .semibold))
+                            .contentTransition(.numericText())
+                        Text(period.words).font(Theme.plain(11)).foregroundStyle(Theme.faint)
                     }
+                    .animation(Motion.settle, value: period)
                 }
                 HStack(alignment: .top, spacing: 44) {
                     services(shared)
@@ -77,13 +81,7 @@ struct SharedPageView: View {
             }
         } else {
             Button { editing = service.name } label: {
-                HStack(spacing: 6) {
-                    if let label = Money.label(service.price) {
-                        Text(label).font(Theme.rounded(13, .semibold))
-                    } else {
-                        PriceLabel(perMonth: nil)
-                    }
-                }
+                PriceLabel(perMonth: service.price.perMonth, set: service.price)
             }
             .buttonStyle(.pointer)
             .help("Set the price")

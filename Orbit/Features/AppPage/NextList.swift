@@ -23,9 +23,16 @@ struct NextList: View {
             TickCircle(size: 18) { Task { await model.toggleStep(card.id, title: step.title) } }
             VStack(alignment: .leading, spacing: 3) {
                 Text(step.title).font(Theme.plain(14, .medium)).lineLimit(1)
+                if let note = step.note {
+                    StepNote(note: note, maxLines: 2, size: 12)
+                        .padding(.vertical, 2)
+                }
                 HStack(spacing: 6) {
                     OwnerGlyph(owner: step.owner, size: 10)
                     if step.pinned { PinMark() }
+                    if step.link != nil {
+                        Image(systemName: "link").font(Theme.plain(9)).foregroundStyle(Theme.faint)
+                    }
                 }
             }
             Spacer(minLength: 0)

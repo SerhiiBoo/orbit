@@ -4,6 +4,7 @@ import SwiftUI
 /// Every app's costs: shared services once, then each app's own services.
 struct AllCostPopover: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
         let total = model.total
@@ -15,9 +16,16 @@ struct AllCostPopover: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("All apps").font(Theme.plain(16, .semibold))
                 Spacer()
-                Text(Money.text(total.perMonth)).font(Theme.rounded(20, .bold))
-                Text("/ mo").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                Text(Money.text(total.perMonth, period)).font(Theme.rounded(20, .bold))
+                    .contentTransition(.numericText())
+                Text(period.suffix).font(Theme.plain(11)).foregroundStyle(Theme.faint)
             }
+            .animation(Motion.settle, value: period)
+            HStack {
+                Spacer()
+                PeriodSwitch()
+            }
+            .padding(.top, 6)
             if total.missing > 0 {
                 Text("\(total.missing) \(total.missing == 1 ? "service has" : "services have") no price yet")
                     .font(Theme.plain(11)).foregroundStyle(Theme.amber).padding(.top, 2)
@@ -26,7 +34,7 @@ struct AllCostPopover: View {
                 CostSectionTitle(title: "Shared")
                 ForEach(Array(priced.enumerated()), id: \.offset) { _, item in
                     bar(item.name, value: item.perMonth ?? 0, largest: largest, color: Color(hex: 0xA0A8B8),
-                        label: item.perMonth.map(Money.text), detail: sharedDetail(item))
+                        label: item.perMonth.map { Money.text($0, period) + " " + period.suffix }, detail: sharedDetail(item))
                 }
                 if !unpriced.isEmpty {
                     bar(unpriced.map(\.name).joined(separator: " · "), value: 0, largest: largest, color: .gray,
@@ -54,7 +62,7 @@ struct AllCostPopover: View {
     private func ownLabel(_ card: Card, own: Decimal, missing: Int) -> String? {
         if own == 0, missing > 0 { return nil }
         if card.services.isEmpty { return "—" }
-        return Money.text(own)
+        return Money.text(own, period) + " " + period.suffix
     }
 
     private func bar(_ name: String, value: Decimal, largest: Decimal, color: Color, label: String?, detail: String) -> some View {

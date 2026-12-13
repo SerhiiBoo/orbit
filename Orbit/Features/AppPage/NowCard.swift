@@ -34,7 +34,7 @@ struct NowCard: View {
             }
             Text(step.title).font(Theme.rounded(22, .semibold)).lineLimit(3)
             if let note = step.note {
-                Text(note).font(Theme.plain(13)).foregroundStyle(Theme.sub).lineLimit(4)
+                StepNote(note: note, maxLines: width > 330 ? 8 : 6)
             }
             Spacer(minLength: 0)
             if let link = step.link {

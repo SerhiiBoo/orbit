@@ -38,7 +38,7 @@ extension RoundTrip {
         let ids = store.cards.map(\.id)
         print("   cards: \(ids.joined(separator: ", ")); shared: \(store.shared?.name ?? "none")")
         check(!ids.contains("vivi 2") && !ids.contains("loose-note"), "'vivi 2.md' and a note without name: are not cards")
-        check(ids.count == 8 && store.shared != nil, "8 cards + shared loaded")
+        check(ids.count == 9 && store.shared != nil, "9 cards + shared loaded")
 
         store.markOpened("vivi")
         check(!store.isUpdated("vivi"), "isUpdated(vivi) false right after markOpened")

@@ -1,10 +1,11 @@
 import OrbitCore
 import SwiftUI
 
-/// The six pinned links as icons with a short label; "+ add · N more".
+/// The six pinned links as icons with a short label; "+ add · N more" opens the rest below them.
 struct LinksRow: View {
     @Environment(AppModel.self) private var model
     let card: Card
+    @State private var expanded = LinksRow.startsExpanded
 
     var body: some View {
         let pinned = card.pinnedLinks
@@ -14,23 +15,18 @@ struct LinksRow: View {
                 SectionLabel(title: "Links")
                 addButton
                 Text(" · ").font(Theme.plain(11)).foregroundStyle(Theme.faint)
-                moreMenu(more)
+                moreButton(more)
             }
             HStack(spacing: 10) {
                 ForEach(Array(pinned.enumerated()), id: \.offset) { index, link in
-                    SafeLinkButton(url: link.url) {
-                        VStack(spacing: 5) {
-                            Monogram(name: Monogram.key(link), size: 34)
-                                .hoverPop(scale: 1.12)
-                            Text(shortTitle(link.title).components(separatedBy: " ").first ?? "")
-                                .font(Theme.plain(10)).foregroundStyle(Theme.sub).lineLimit(1)
-                        }
-                        .frame(width: 56)
-                    }
-                    .buttonStyle(.plain)
-                    .help(link.title)
-                    .staggerIn(index + 4, step: 0.04, rise: 4, grow: 0.6)
+                    LinkTile(link: link)
+                        .staggerIn(index + 4, step: 0.04, rise: 4, grow: 0.6)
                 }
+            }
+            if expanded, !more.isEmpty {
+                MoreLinks(links: more)
+                    .padding(.top, 4)
+                    .transition(.opacity.combined(with: .offset(y: -6)))
             }
         }
     }
@@ -42,24 +38,27 @@ struct LinksRow: View {
         } label: {
             Text("+ add").font(Theme.plain(11)).foregroundStyle(Theme.faint)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pointer)
         .panelPopover(.addLink) { AddLinkPopover(card: card) }
     }
 
-    private func moreMenu(_ more: [CardLink]) -> some View {
-        Menu {
-            ForEach(Array(more.enumerated()), id: \.offset) { _, link in
-                Button(link.title) { SafeLink.open(link.url) }
-                    .disabled(!SafeLink.isAllowed(link.url))
-            }
+    private func moreButton(_ more: [CardLink]) -> some View {
+        Button {
+            withAnimation(Motion.settle) { expanded.toggle() }
         } label: {
-            Text("\(more.count) more").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+            Text(expanded ? "show less" : "\(more.count) more")
+                .font(Theme.plain(11)).foregroundStyle(Theme.faint)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .pointerStyle(.link)
-        .fixedSize()
+        .buttonStyle(.pointer)
         .disabled(more.isEmpty)
+    }
+
+    /// `-route app/<id>/more-links` starts with the rest open.
+    private static var startsExpanded: Bool {
+        #if DEBUG
+        LaunchOptions.current.route?.hasSuffix("/more-links") ?? false
+        #else
+        false
+        #endif
     }
 }

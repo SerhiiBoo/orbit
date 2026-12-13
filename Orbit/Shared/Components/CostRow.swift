@@ -1,3 +1,4 @@
+import OrbitCore
 import SwiftUI
 
 /// A service with its icon, what it is for, and a trailing price (or a price field).
@@ -22,13 +23,27 @@ struct CostRow<Trailing: View>: View {
     }
 }
 
-/// "$1.65", or "set price" in amber when the price is unknown.
+/// "$0.67 / mo" in the chosen period, with "$8 / yr as set" under it when the price was set in
+/// the other period; "set price" in amber when the price is unknown.
 struct PriceLabel: View {
     let perMonth: Decimal?
+    /// The price as written on the card, for the "as set" line.
+    var set: Price?
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
         if let perMonth {
-            Text(Money.text(perMonth)).font(Theme.rounded(13, .semibold))
+            VStack(alignment: .trailing, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(Money.text(perMonth, period)).font(Theme.rounded(13, .semibold))
+                        .contentTransition(.numericText())
+                    Text(period.suffix).font(Theme.plain(10)).foregroundStyle(Theme.faint)
+                }
+                if let set, let note = Money.asSet(set, shown: period) {
+                    Text(note).font(Theme.plain(10)).foregroundStyle(Theme.faint)
+                }
+            }
+            .animation(Motion.settle, value: period)
         } else {
             Text("set price").font(Theme.plain(12, .semibold)).foregroundStyle(Theme.amber)
         }

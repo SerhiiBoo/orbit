@@ -20,6 +20,10 @@ devices: [iPhone Air, iPhone Max, TestFlight]
 ## Roadmap
 - [ ] Finish App Store Connect Business setup @you
   Paid Apps Agreement, bank account, tax forms. Apple checks for days, so it goes first.
+  - [x] Paid Apps Agreement
+  - [ ] Bank account
+  - [ ] Tax forms (W-8BEN)
+  - Trader status for the EU
   https://appstoreconnect.apple.com/business
 - [ ] Create the 3 Plus products @you 📌
   Plus monthly, Plus yearly and Early Paws; each needs price, en + uk text, review screenshot.

@@ -7,6 +7,7 @@ struct RingCard: View {
     let updated: Bool
     let outdated: Bool
     let cost: AppCost
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     private let radius: CGFloat = 20
     private let glow: CGFloat = 120
@@ -42,7 +43,7 @@ struct RingCard: View {
                     LinkIcons(links: card.pinnedLinks, size: 18)
                         .frame(height: 18)
                     Spacer()
-                    Text(overviewCostText(cost)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                    Text(overviewCostText(cost, period)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
                 }
                 .padding(.top, 6)
             }

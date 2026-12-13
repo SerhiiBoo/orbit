@@ -79,6 +79,7 @@ struct RootView: View {
                 Image(systemName: "magnifyingglass")
                 Text("⌘K").font(Theme.rounded(11, .semibold))
             }
+            .padding(.horizontal, 6)
         }
         .keyboardShortcut("k", modifiers: .command)
         .help("Find an app or link")

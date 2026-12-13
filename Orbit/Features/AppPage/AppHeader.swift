@@ -7,6 +7,7 @@ struct AppHeader: View {
     let card: Card
     let accent: Color
     let since: [LogLine]
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
         HStack(alignment: .center, spacing: 22) {
@@ -48,7 +49,7 @@ struct AppHeader: View {
         return Button {
             model.panel = .appCosts
         } label: {
-            figure(unknown ? "set price" : Money.text(cost.perMonth), "per month", valueColor: unknown ? Theme.amber : Theme.text)
+            figure(unknown ? "set price" : Money.text(cost.perMonth, period), period.words, valueColor: unknown ? Theme.amber : Theme.text)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pointer)

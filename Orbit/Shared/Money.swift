@@ -1,11 +1,37 @@
 import Foundation
 import OrbitCore
+import SwiftUI
+
+/// How costs are shown everywhere: per month or per year. Serhii's view choice, never written to cards.
+enum CostPeriod: String, CaseIterable {
+    case month
+    case year
+
+    static let key = "orbit.costPeriod"
+
+    /// "/ mo", "/ yr".
+    var suffix: String { self == .month ? "/ mo" : "/ yr" }
+    /// "per month", "per year".
+    var words: String { self == .month ? "per month" : "per year" }
+    /// "Monthly", "Yearly".
+    var title: String { self == .month ? "Monthly" : "Yearly" }
+
+    /// A monthly figure in this period.
+    func value(_ perMonth: Decimal) -> Decimal {
+        self == .month ? perMonth : perMonth * 12
+    }
+}
 
 enum Money {
     /// "$8", "$1.65".
     static func text(_ value: Decimal) -> String {
         let number = NSDecimalNumber(decimal: value).doubleValue
         return number == number.rounded() ? "$\(Int(number))" : String(format: "$%.2f", number)
+    }
+
+    /// A monthly figure shown in the chosen period: "$0.67" or "$8".
+    static func text(_ perMonth: Decimal, _ period: CostPeriod) -> String {
+        text(period.value(perMonth))
     }
 
     /// What a price adds per month, or nil for "set price".
@@ -21,5 +47,30 @@ enum Money {
         case .free: "$0"
         case .unknown: nil
         }
+    }
+
+    /// "$8 / yr as set" when the price was set in the other period than the one shown; nil otherwise.
+    static func asSet(_ price: Price, shown period: CostPeriod) -> String? {
+        switch (price, period) {
+        case (.yearly(let amount), .month): "\(text(amount)) / yr as set"
+        case (.monthly(let amount), .year): "\(text(amount)) / mo as set"
+        default: nil
+        }
+    }
+}
+
+/// Monthly | Yearly; switches every cost figure in Orbit.
+struct PeriodSwitch: View {
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
+
+    var body: some View {
+        Picker("Show costs", selection: $period) {
+            ForEach(CostPeriod.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.small)
+        .fixedSize()
+        .pointerStyle(.link)
     }
 }

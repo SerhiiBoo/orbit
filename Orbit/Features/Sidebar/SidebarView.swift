@@ -159,9 +159,10 @@ struct SidebarAppRow: View {
     }
 }
 
-/// "$8.25 / month"; hover or click opens the breakdown of all apps.
+/// "$8.25 / month" (or per year); hover or click opens the breakdown of all apps.
 struct TotalButton: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
         Button {
@@ -169,7 +170,7 @@ struct TotalButton: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "creditcard")
-                Text(Money.text(model.total.perMonth) + " / month")
+                Text(Money.text(model.total.perMonth, period) + (period == .month ? " / month" : " / year"))
             }
             .font(Theme.plain(12, .medium))
             .foregroundStyle(Theme.sub)

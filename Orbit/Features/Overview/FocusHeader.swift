@@ -4,6 +4,7 @@ import SwiftUI
 /// The first app on the Overview: ring, name and state, the path line and the Now card.
 struct FocusHeader: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
     let card: Card
     let updated: Bool
     let outdated: Bool
@@ -24,7 +25,7 @@ struct FocusHeader: View {
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 8) {
                     LinkIcons(links: card.pinnedLinks, size: 26)
-                    Text(overviewCostText(cost)).font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                    Text(overviewCostText(cost, period)).font(Theme.plain(12)).foregroundStyle(Theme.faint)
                 }
             }
             .contentShape(Rectangle())
@@ -92,6 +93,6 @@ struct ChangeWords: View {
     }
 }
 
-func overviewCostText(_ cost: AppCost) -> String {
-    cost.perMonth > 0 ? Money.text(cost.perMonth) + " / mo" : "no cost yet"
+func overviewCostText(_ cost: AppCost, _ period: CostPeriod) -> String {
+    cost.perMonth > 0 ? Money.text(cost.perMonth, period) + " " + period.suffix : "no cost yet"
 }
