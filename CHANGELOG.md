@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-13 (build 22)
+
+### Changed
+- Menu bar icon is a bold O with the planet cut into its stroke; the alert dot stays at its top right.
+
 ## [0.11.1] - 2026-12-13 (build 21)
 
 ### Changed
