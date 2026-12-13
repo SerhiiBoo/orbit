@@ -36,6 +36,7 @@ struct OverviewView: View {
             .padding(.bottom, 40)
         }
         .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
         // The approved layout measures from the window top; the toolbar floats over it.
         .ignoresSafeArea(.container, edges: .top)
     }

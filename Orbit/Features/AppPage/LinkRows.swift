@@ -62,6 +62,13 @@ struct AllLinksPopover: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .frame(height: min(CGFloat(pinned.count + rest.count) * 46 + 70, 560))
+                HStack {
+                    Spacer()
+                    Button { model.panel = nil } label: { Pill(title: "Done", filled: true) }
+                        .buttonStyle(.pointer)
+                        .keyboardShortcut(.defaultAction)
+                    Button("") { model.panel = nil }.keyboardShortcut(.cancelAction).hidden()
+                }
             }
         }
     }

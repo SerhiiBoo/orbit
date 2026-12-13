@@ -57,6 +57,7 @@ struct LinksRow: View {
                     .padding(.vertical, 1)
                 }
                 .scrollIndicators(.never)
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
     }
@@ -94,6 +95,5 @@ struct LinksRow: View {
             Text(more > 0 ? "\(more) more" : "order").font(Theme.plain(11)).foregroundStyle(Theme.faint)
         }
         .buttonStyle(.pointer)
-        .panelPopover(.moreLinks) { AllLinksPopover(card: card) }
     }
 }

@@ -28,6 +28,7 @@ struct AppPageView: View {
                 content(card)
             }
             .scrollIndicators(.never)
+            .scrollBounceBehavior(.basedOnSize)
             .ignoresSafeArea(.container, edges: .top)
             // The add-step field opens at the bottom of a long column; keep it in view.
             .task(id: model.panel == .addStep) {
@@ -54,6 +55,8 @@ struct AppPageView: View {
             ApprovalSheet(card: current, action: action)
         } else if model.panel == .output {
             OutputSheet(runner: model.runner(cardID))
+        } else if model.panel == .moreLinks, let current = model.card(cardID) {
+            AllLinksPopover(card: current)
         }
     }
 
@@ -69,14 +72,14 @@ struct AppPageView: View {
             get: {
                 guard !model.isSnapshot else { return false }
                 switch model.panel {
-                case .approve, .output: return true
+                case .approve, .output, .moreLinks: return true
                 default: return false
                 }
             },
             set: { shown in
                 guard !shown else { return }
                 switch model.panel {
-                case .approve, .output: model.panel = nil
+                case .approve, .output, .moreLinks: model.panel = nil
                 default: break
                 }
             }

@@ -4,6 +4,13 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-13 (build 17)
+
+### Changed
+- "N more" / "order" in Links opens a centred sheet with every link (drag to reorder, Done or Esc closes) instead of a small popover by the button.
+- Shared: Monthly/Yearly sits in the toolbar row next to search.
+- Pages don't scroll or bounce when everything fits.
+
 ## [0.10.1] - 2026-12-13 (build 16)
 
 ### Changed

@@ -47,7 +47,7 @@ struct SnapshotPanels: View {
             return Placed(view: AnyView(AddLinkPopover(card: card)), origin: CGPoint(x: 996, y: 596), radius: 22)
         case .moreLinks:
             guard let card else { return nil }
-            return Placed(view: AnyView(AllLinksPopover(card: card)), origin: CGPoint(x: 940, y: 120), radius: 22)
+            return Placed(view: AnyView(AllLinksPopover(card: card)), origin: CGPoint(x: 620, y: 140), radius: 16)
         case .notes:
             guard let card else { return nil }
             return Placed(view: AnyView(NotesEditor(card: card)), origin: CGPoint(x: 1016, y: 470))
@@ -69,7 +69,7 @@ struct SnapshotPanels: View {
 private extension Panel {
     var isSheet: Bool {
         switch self {
-        case .cap, .approve, .output: true
+        case .cap, .approve, .output, .moreLinks: true
         default: false
         }
     }

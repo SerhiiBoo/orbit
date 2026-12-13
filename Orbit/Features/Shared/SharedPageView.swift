@@ -31,6 +31,12 @@ struct SharedPageView: View {
             .background(alignment: .topLeading) { glow }
         }
         .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+        // Sits in the toolbar row next to search, without a glass capsule of its own.
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { PeriodSwitch() }
+                .sharedBackgroundVisibility(.hidden)
+        }
         .ignoresSafeArea(.container, edges: .top)
     }
 
@@ -56,11 +62,6 @@ struct SharedPageView: View {
                 figure(Money.text(each, period), "each app, \(period.words)")
                     .animation(Motion.settle, value: period)
             }
-            VStack(alignment: .trailing, spacing: 6) {
-                PeriodSwitch()
-            }
-            .padding(.leading, 22)
-            .overlay(alignment: .leading) { Rectangle().fill(Theme.hair).frame(width: 1, height: 56) }
         }
     }
 
