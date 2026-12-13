@@ -49,10 +49,6 @@ struct SharedPageView: View {
             }
             Spacer(minLength: 12)
             HStack(alignment: .bottom, spacing: 30) {
-                VStack(alignment: .leading, spacing: 4) {
-                    IconStack(cards: apps)
-                    Text("\(apps.count) \(apps.count == 1 ? "app" : "apps")").font(Theme.plain(11)).foregroundStyle(Theme.faint)
-                }
                 figure("\(shared.services.count)", shared.services.count == 1 ? "service" : "services")
                 if missing > 0 {
                     figure("\(missing)", "without a price", color: Theme.amber)

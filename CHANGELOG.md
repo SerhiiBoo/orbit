@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-13 (build 16)
+
+### Changed
+- Shared header drops the app icon stack; "Per app" shows how many apps share.
+
 ## [0.10.0] - 2026-12-13 (build 15)
 
 ### Added
