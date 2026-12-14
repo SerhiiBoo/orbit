@@ -8,6 +8,21 @@ enum OrbitMain {
     static func main() {
         #if DEBUG
         let options = LaunchOptions.current
+        // `-quitAfter <seconds>`: test runs end on their own, even with a hung main thread.
+        if let index = CommandLine.arguments.firstIndex(of: "-quitAfter"),
+           index + 1 < CommandLine.arguments.count,
+           let seconds = Double(CommandLine.arguments[index + 1]) {
+            Thread.detachNewThread {
+                Thread.sleep(forTimeInterval: seconds)
+                exit(0)
+            }
+        }
+        // `-openSettings`: open the Settings window shortly after launch.
+        if CommandLine.arguments.contains("-openSettings") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            }
+        }
         if options.roundTrip {
             RoundTrip.run()
         }
@@ -63,7 +78,7 @@ enum OrbitMain {
 struct OrbitApp: App {
     static let mainWindow = "main"
     @State private var model: AppModel
-    @AppStorage(MenuBarSetting.key) private var showMenuBar = true
+    @Bindable private var menuBar = MenuBarSetting.shared
 
     init() {
         let model = AppSetup.makeModel()
@@ -89,7 +104,7 @@ struct OrbitApp: App {
             let size = CGSize(width: max(1200, screen.width * 0.88), height: max(780, screen.height * 0.9))
             return WindowPlacement(.center, size: size)
         }
-        MenuBarExtra(isInserted: $showMenuBar) {
+        MenuBarExtra(isInserted: $menuBar.isShown) {
             MenuBarPanel()
                 .environment(model)
                 .preferredColorScheme(LaunchOptions.current.appearance)
@@ -99,7 +114,6 @@ struct OrbitApp: App {
         .menuBarExtraStyle(.window)
         Settings {
             SettingsView()
-                .preferredColorScheme(LaunchOptions.current.appearance)
         }
     }
 }

@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-14 (build 25)
+
+### Fixed
+- Opening Settings froze Orbit at 100% CPU, and it froze again on every launch after that. The menu bar switch no longer binds `MenuBarExtra(isInserted:)` to `@AppStorage`.
+
 ## [0.12.0] - 2026-12-14 (build 24)
 
 ### Added
