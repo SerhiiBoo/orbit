@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-14 (build 24)
+
+### Added
+- Settings window (⌘,) with a switch to show or hide Orbit in the menu bar, and the version.
+- Gear button in the menu bar panel footer that opens Settings.
+
 ## [0.11.3] - 2026-12-13 (build 23)
 
 ### Fixed

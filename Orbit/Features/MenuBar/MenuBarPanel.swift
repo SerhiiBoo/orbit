@@ -7,6 +7,7 @@ import SwiftUI
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     static let width: CGFloat = 380
 
@@ -176,6 +177,17 @@ struct MenuBarPanel: View {
         HStack {
             Text("Orbit " + AppInfo.version).font(Theme.plain(10)).foregroundStyle(Theme.faint)
             Spacer()
+            Button {
+                openSettings()
+                NSApp.activate()
+            } label: {
+                Image(systemName: "gearshape")
+            }
+            .buttonStyle(.pointer)
+            .font(Theme.plain(11, .medium))
+            .foregroundStyle(Theme.sub)
+            .help("Settings")
+            .padding(.trailing, 8)
             Button("Quit") { NSApp.terminate(nil) }
                 .buttonStyle(.pointer)
                 .font(Theme.plain(11, .medium))

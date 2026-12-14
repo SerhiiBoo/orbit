@@ -39,6 +39,10 @@ enum OrbitMain {
                     await SinceSummaries.shared.prepare(app: card.name, lines: model.store.sinceLooked(card.id))
                 }
             }
+            if options.route == "settings" {
+                let settings = SettingsView().preferredColorScheme(options.appearance ?? .dark)
+                Snapshot.render(settings, size: options.snapshotSize ?? CGSize(width: 420, height: 220), to: path)
+            }
             if options.route == "menubar" {
                 Snapshot.pump(timeout: 10) { await model.refreshRepos() }
                 let panel = MenuBarPanel()
@@ -59,6 +63,7 @@ enum OrbitMain {
 struct OrbitApp: App {
     static let mainWindow = "main"
     @State private var model: AppModel
+    @AppStorage(MenuBarSetting.key) private var showMenuBar = true
 
     init() {
         let model = AppSetup.makeModel()
@@ -84,7 +89,7 @@ struct OrbitApp: App {
             let size = CGSize(width: max(1200, screen.width * 0.88), height: max(780, screen.height * 0.9))
             return WindowPlacement(.center, size: size)
         }
-        MenuBarExtra {
+        MenuBarExtra(isInserted: $showMenuBar) {
             MenuBarPanel()
                 .environment(model)
                 .preferredColorScheme(LaunchOptions.current.appearance)
@@ -92,5 +97,9 @@ struct OrbitApp: App {
             MenuBarLabel().environment(model)
         }
         .menuBarExtraStyle(.window)
+        Settings {
+            SettingsView()
+                .preferredColorScheme(LaunchOptions.current.appearance)
+        }
     }
 }
