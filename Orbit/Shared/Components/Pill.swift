@@ -46,6 +46,10 @@ struct TickCircle: View {
     @State private var hovering = false
     @State private var ticked = false
 
+    private static let reach: CGFloat = 8
+    private static let target: CGFloat = 32
+    private var verticalReach: CGFloat { max(0, (Self.target - size) / 2) }
+
     var body: some View {
         Button {
             // The circle fills and pops first, then the step moves to done.
@@ -67,7 +71,13 @@ struct TickCircle: View {
             }
             .frame(width: size, height: size)
             .scaleEffect(ticked ? 1.2 : 1)
-            .contentShape(Circle())
+            // The click area reaches past the small circle without moving the row's layout.
+            // It stays inside the row padding and the gap before the title.
+            .padding(.horizontal, Self.reach)
+            .padding(.vertical, verticalReach)
+            .contentShape(Rectangle())
+            .padding(.horizontal, -Self.reach)
+            .padding(.vertical, -verticalReach)
         }
         .buttonStyle(.pointer)
         .onHover { inside in withAnimation(Motion.hover) { hovering = inside } }
