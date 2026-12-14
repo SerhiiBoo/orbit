@@ -124,7 +124,9 @@ Rules of the format:
   **Later**. Done steps (`- [x]`) are listed after the open ones, newest done first, shown collapsed
   ("2 done"). `@you` / `@agents` is the owner. `📌` = Serhii moved this step; agents never move a pinned
   step, they place new steps around it. Indented lines under a step: first non-URL lines = the step note,
-  a URL line = the step link (shown as the step's button, e.g. "Open Business"). **Cap: 12 open steps.**
+  a URL line = the step link (shown as the step's button, e.g. "Open Business"), indented `- [ ]` / `- [x]`
+  lines = sub-steps (a tickable checklist), `[text](url)` = an inline link. An open `@you` step always
+  has its how-to: a why line, then sub-steps Serhii can follow without asking. **Cap: 12 open steps.**
 - **Log:** newest first, one line each, dated. Feeds "Since you looked". **Cap: 20 lines** (writers drop
   the oldest).
 - **Links:** `#pin` marks the ones shown on the page and the overview tile. **Cap: 6 pinned**; the rest
