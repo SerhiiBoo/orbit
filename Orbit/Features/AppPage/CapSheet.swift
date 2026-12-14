@@ -1,7 +1,7 @@
 import OrbitCore
 import SwiftUI
 
-/// The 9th open step: pick a step to drop, or one to merge the new step into as a note line.
+/// The 13th open step: pick a step to drop, or one to merge the new step into as a note line.
 struct CapSheet: View {
     @Environment(AppModel.self) private var model
     let card: Card
@@ -9,7 +9,7 @@ struct CapSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("8 open steps is the limit").font(Theme.plain(17, .semibold))
+            Text("\(Card.maxOpenSteps) open steps is the limit").font(Theme.plain(17, .semibold))
             Text(model.capReopens
                  ? "“\(newTitle)” reopens once one step is dropped."
                  : "“\(newTitle)” goes in once one step is dropped, or merge it into a step as a note.")

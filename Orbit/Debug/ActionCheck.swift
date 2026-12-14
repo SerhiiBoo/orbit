@@ -109,7 +109,7 @@ enum ActionCheck {
 
         await model.toggleStep(cardID, title: "Old step done")
         results.append((model.panel == .cap("Old step done") && model.capReopens && RoundTrip.read(file) == before,
-                        "reopening a done step at 11 open opens the cap sheet, nothing written"))
+                        "reopening a done step at 15 open opens the cap sheet, nothing written"))
         await model.resolveCap(cardID, newTitle: "Old step done", choice: .drop("Step eleven"))
         let reopened = model.card(cardID)
         results.append((model.panel == nil && reopened?.openSteps.contains { $0.title == "Old step done" } == true

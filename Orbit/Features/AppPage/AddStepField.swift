@@ -2,7 +2,7 @@ import OrbitCore
 import SwiftUI
 
 /// "+ Add step", which opens an inline field with the you/agents switch. Enter adds the step;
-/// at 8 open steps it asks which step to drop or merge first.
+/// at 12 open steps it asks which step to drop or merge first.
 struct AddStepField: View {
     @Environment(AppModel.self) private var model
     let card: Card
@@ -48,7 +48,7 @@ struct AddStepField: View {
                 Text("↩ add").font(Theme.plain(11, .semibold)).foregroundStyle(Theme.faint)
             }
             if atCap {
-                Text("8 open is the limit: adding this asks you which step to drop or merge.")
+                Text("\(Card.maxOpenSteps) open is the limit: adding this asks you which step to drop or merge.")
                     .font(Theme.plain(11))
                     .foregroundStyle(Theme.notice)
                     .fixedSize(horizontal: false, vertical: true)

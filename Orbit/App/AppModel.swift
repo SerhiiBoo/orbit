@@ -137,7 +137,7 @@ final class AppModel {
         return false
     }
 
-    /// Adds a step, or opens the cap sheet when the card already has 8 open steps.
+    /// Adds a step, or opens the cap sheet when the card already has 12 open steps.
     func addStep(_ cardID: String, title: String, owner: Owner) async {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let card = card(cardID) else { return }
@@ -156,7 +156,7 @@ final class AppModel {
         draft = ""
     }
 
-    /// Ticks an open step, or reopens a done one; a reopen past 8 open steps opens the cap sheet.
+    /// Ticks an open step, or reopens a done one; a reopen past 12 open steps opens the cap sheet.
     func toggleStep(_ cardID: String, title: String) async {
         guard let card = card(cardID) else { return }
         let isOpen = card.openSteps.contains { $0.title == title }

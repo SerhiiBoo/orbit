@@ -4,6 +4,14 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-14 (build 26)
+
+### Changed
+- A card holds up to 12 open roadmap steps (was 8); the 13th asks which step to drop or merge.
+
+### Fixed
+- The done circle on steps (Now, Next, Later) takes clicks in a 32 pt area around it, not only on the small circle.
+
 ## [0.12.1] - 2026-12-14 (build 25)
 
 ### Fixed

@@ -39,6 +39,8 @@ devices: [iPhone Air, iPhone Max, TestFlight]
   After the store build, screenshots and products are in; version 1.0.0, manual release.
   https://appstoreconnect.apple.com
 - [ ] Apple approves Plus products, then plus_enforced on @agents
+- [ ] Release 1.0.0 to the App Store @you
+- [ ] Watch first-week crash and review reports @agents
 - [x] Server retention sweep live @agents
 - [x] App Store Connect listing filled (9 languages, age rating, privacy, review notes) @agents
 

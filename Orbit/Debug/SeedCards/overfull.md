@@ -26,6 +26,10 @@ devices: [iPhone Air, Mac]
 - [ ] Step nine @you
 - [ ] Step ten @agents
 - [ ] Step eleven @you
+- [ ] Step twelve @agents
+- [ ] Step thirteen @you
+- [ ] Step fourteen @agents
+- [ ] Step fifteen @you
 - [x] Old step done @agents
 
 ## Log

@@ -1,7 +1,7 @@
 import OrbitCore
 import SwiftUI
 
-/// Open steps 4–8 as a list, "+N more" past the cap, and "Add step".
+/// Open steps 4–12 as a list, "+N more" past the cap, and "Add step".
 struct LaterList: View {
     @Environment(AppModel.self) private var model
     let card: Card

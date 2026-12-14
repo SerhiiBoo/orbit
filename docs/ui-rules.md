@@ -4,7 +4,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 
 ## Calm
 - No counts, red badges, "blocking" tags or stats bars. Attention comes from change: an accent "updated" dot or outline, a grey "outdated" word. — Serhii rejected the busy versions as information overload (2026-12-11).
-- Every list on screen has a cap (8 open steps, 6 pinned links, 3 "since you looked" lines); the rest sits one click away. — Agents write the cards; caps stop them flooding it.
+- Every list on screen has a cap (12 open steps, 6 pinned links, 3 "since you looked" lines); the rest sits one click away. — Agents write the cards; caps stop them flooding it.
 - A missing value says what to do ("set price" in amber), never shows a fake one.
 
 ## Native first

@@ -124,7 +124,7 @@ Rules of the format:
   **Later**. Done steps (`- [x]`) are listed after the open ones, newest done first, shown collapsed
   ("2 done"). `@you` / `@agents` is the owner. `📌` = Serhii moved this step; agents never move a pinned
   step, they place new steps around it. Indented lines under a step: first non-URL lines = the step note,
-  a URL line = the step link (shown as the step's button, e.g. "Open Business"). **Cap: 8 open steps.**
+  a URL line = the step link (shown as the step's button, e.g. "Open Business"). **Cap: 12 open steps.**
 - **Log:** newest first, one line each, dated. Feeds "Since you looked". **Cap: 20 lines** (writers drop
   the oldest).
 - **Links:** `#pin` marks the ones shown on the page and the overview tile. **Cap: 6 pinned**; the rest
@@ -210,7 +210,7 @@ Same page shell, no roadmap: shared services with prices and which apps use each
 Every edit is written to the card file immediately:
 
 - Tick a step (circle on the card, dot on the path) → `- [x]`, moved to the done group.
-- "+ Add step" → inline field with you/agents switch; at 8 open it asks which step to drop or merge.
+- "+ Add step" → inline field with you/agents switch; at 12 open it asks which step to drop or merge.
 - Drag steps between Now / Next / Later → reorders lines; the moved step gets `📌`.
 - Click a step → popover (5c): owner switch, note, link, Mark done, Move to Now, delete.
 - "+ add" link → popover (5d): paste URL, title and icon filled, "Pin on the card" switch; a 7th pin
@@ -280,10 +280,10 @@ sentence, tick done steps, add new steps within the cap, one Log line, links/ser
   agent didn't refresh the card". The "updated" dot means "changed by someone else since Serhii last
   opened the app": after each of its own writes Orbit stores the file's content hash; a load whose hash
   differs from both that and the hash seen at last open lights the dot.
-- **Files past the caps:** Orbit shows the capped view (first 8 open steps with "+N more" under Later,
+- **Files past the caps:** Orbit shows the capped view (first 12 open steps with "+N more" under Later,
   first 6 `#pin` links, newest 3 log lines) and never trims lines it didn't write. Unknown price text
   shows "set price". Writers (agents) are told the caps by the rule line.
-- **9th open step:** the sheet lists the open steps; Serhii picks **Drop** (the step is deleted) or
+- **13th open step:** the sheet lists the open steps; Serhii picks **Drop** (the step is deleted) or
   **Merge into** (the new title is added as a note line under the chosen step). Then the new step is added.
 - **Sidebar:** the spec wins over 8c/8d: Overview, Shared, Active, Resting (Shared appears in 9a/9b).
 - **iCloud:** resolve `~/brain` to its real path before watching; a card that is not downloaded yet is
