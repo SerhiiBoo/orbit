@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-15 (build 39)
+
+### Changed
+- Keys look (picked 4f): a ring with "N of M keys in place", then one glowing card per place you get keys (Apple Developer, Resend, Supabase, Made by Orbit, Fixed in secrets.yml) with an Open link. Each key shows an icon per destination tinted by what it holds; missing keys show their paste field or file drop on the card. Push is a quiet button on the keys that need it, and Replace / Make New Value moved into a ⋯ menu. The sheet is taller.
+
 ## [0.18.1] - 2026-12-15 (build 38)
 
 ### Fixed

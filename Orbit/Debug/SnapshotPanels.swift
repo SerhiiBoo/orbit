@@ -68,7 +68,7 @@ struct SnapshotPanels: View {
             return Placed(view: AnyView(sheet), origin: CGPoint(x: 260, y: 110), radius: 16)
         case .keys:
             guard let card else { return nil }
-            return Placed(view: AnyView(KeysSheet(card: card)), origin: CGPoint(x: 290, y: 130), radius: 16)
+            return Placed(view: AnyView(KeysSheet(card: card)), origin: CGPoint(x: 290, y: 90), radius: 16)
         case .addStep:
             return nil
         }

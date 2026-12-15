@@ -19,7 +19,8 @@ enum KeysCheck {
         results += flow(model, repo: repo)
         let vivi = URL(filePath: NSHomeDirectory()).appending(path: "code/Workspace/AI-projects/Vivi")
         if case .success(let manifest)? = KeyBook.manifest(repo: vivi.path(percentEncoded: false)) {
-            results.append(("Vivi secrets.yml parses, \(manifest.keys.count) keys", manifest.keys.count == 8))
+            // Agents add keys to it, so only check that it parses and isn't empty.
+            results.append(("Vivi secrets.yml parses, \(manifest.keys.count) keys", !manifest.keys.isEmpty))
         } else {
             results.append(("Vivi secrets.yml parses", false))
         }

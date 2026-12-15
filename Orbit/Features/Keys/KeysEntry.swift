@@ -55,7 +55,7 @@ struct KeysSheet: View {
         }
         .padding(22)
         .foregroundStyle(Theme.text)
-        .frame(width: 860, height: 640, alignment: .top)
+        .frame(width: 860, height: 800, alignment: .top)
     }
 }
 
@@ -80,7 +80,7 @@ struct KeysPageView: View {
                             }
                         }
                         .buttonStyle(.pointer)
-                        KeysList(card: card, showsTitle: false, compact: true)
+                        KeysList(card: card, showsTitle: false)
                     }
                 }
                 if !without.isEmpty {
