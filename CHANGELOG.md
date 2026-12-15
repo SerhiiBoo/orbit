@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-12-15 (build 34)
+
+### Fixed
+- Copying a media image pasted it twice in apps that take both files and pictures. Copy now puts one clipboard item that holds the file and the picture.
+
 ## [0.15.3] - 2026-12-15 (build 33)
 
 ### Changed

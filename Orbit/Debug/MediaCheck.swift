@@ -42,6 +42,16 @@ enum MediaCheck {
         check(MediaFolder.scan(root: root, cardID: "wimmo").count == 8, "scan sees all 8")
         check((try? MediaFolder.add(loose, category: "../x", root: root, cardID: "wimmo")) == nil, "a category with a slash is refused")
 
+        // Copy writes one clipboard item with the file and the picture, on a private board.
+        if let image = MediaFolder.scan(root: root, cardID: "vivi").first(where: { $0.url.pathExtension == "jpg" }) {
+            let board = NSPasteboard(name: NSPasteboard.Name("app.orbit.mediaCheck"))
+            MediaActions.copy(image, to: board)
+            let types = board.pasteboardItems?.first?.types ?? []
+            check(board.pasteboardItems?.count == 1, "copy puts one item on the clipboard (got \(board.pasteboardItems?.count ?? 0))")
+            check(types.contains(.fileURL) && types.contains(.png), "the item holds the file and a PNG")
+            board.releaseGlobally()
+        }
+
         // Trash and Undo on one throwaway image, in `-trashRoot <folder>` (e.g. iCloud Drive) or the seed folder.
         let trashBase = UserDefaults.standard.string(forKey: "trashRoot").map { URL(filePath: $0) } ?? root
         let probe = trashBase.appending(path: ".orbit-check")

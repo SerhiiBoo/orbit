@@ -6,13 +6,21 @@ import UniformTypeIdentifiers
 /// What can be done to an image: copy, show, trash, and bringing new images in.
 @MainActor
 enum MediaActions {
-    /// Puts the file and its image on the clipboard, so both Finder and chat apps can paste it.
-    static func copy(_ item: MediaItem) {
-        let board = NSPasteboard.general
+    /// Puts the image on the clipboard as one item holding both the file and its picture data, so Finder
+    /// and chat apps can each paste it. Two separate items made apps that accept both paste it twice.
+    static func copy(_ item: MediaItem, to board: NSPasteboard = .general) {
+        let entry = NSPasteboardItem()
+        entry.setString(item.url.absoluteString, forType: .fileURL)
+        if let data = try? Data(contentsOf: item.url) {
+            let type = UTType(filenameExtension: item.url.pathExtension) ?? .png
+            entry.setData(data, forType: NSPasteboard.PasteboardType(type.identifier))
+            // Apps that only read TIFF or PNG still get the picture.
+            if type != .png, let png = NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) {
+                entry.setData(png, forType: .png)
+            }
+        }
         board.clearContents()
-        var objects: [NSPasteboardWriting] = [item.url as NSURL]
-        if let image = NSImage(contentsOf: item.url) { objects.append(image) }
-        board.writeObjects(objects)
+        board.writeObjects([entry])
     }
 
     static func reveal(_ item: MediaItem) {
