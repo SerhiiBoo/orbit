@@ -42,13 +42,27 @@ enum MediaCheck {
         check(MediaFolder.scan(root: root, cardID: "wimmo").count == 8, "scan sees all 8")
         check((try? MediaFolder.add(loose, category: "../x", root: root, cardID: "wimmo")) == nil, "a category with a slash is refused")
 
-        // Trash and Undo, on a seed copy only.
-        if let first = MediaFolder.scan(root: root, cardID: "wimmo").first {
-            let trashed = try? MediaActions.trash(first)
-            check(trashed != nil && !files.fileExists(atPath: first.url.path(percentEncoded: false)), "trash moves the image out")
-            if let trashed { try? MediaActions.putBack(trashed, to: first.url) }
-            check(files.fileExists(atPath: first.url.path(percentEncoded: false)), "undo puts it back")
+        // Trash and Undo on one throwaway image, in `-trashRoot <folder>` (e.g. iCloud Drive) or the seed folder.
+        let trashBase = UserDefaults.standard.string(forKey: "trashRoot").map { URL(filePath: $0) } ?? root
+        let probe = trashBase.appending(path: ".orbit-check")
+        try? files.createDirectory(at: probe, withIntermediateDirectories: true)
+        try? png.write(to: probe.appending(path: "trash-me.png"))
+        if let first = MediaFolder.scan(root: trashBase, cardID: ".orbit-check").first {
+            var copy: URL?
+            var failure: Error?
+            var done = false
+            Snapshot.pump(timeout: 10) {
+                do { copy = try await MediaActions.trash(first) } catch { failure = error }
+                done = true
+            }
+            let path = first.url.path(percentEncoded: false)
+            check(done && copy != nil && !files.fileExists(atPath: path), "trash moves the image out of \(trashBase.path()) \(failure.map { "(\($0.localizedDescription))" } ?? "")")
+            if let copy { try? MediaActions.putBack(copy, to: first.url) }
+            check(files.fileExists(atPath: path), "undo puts it back")
+        } else {
+            check(false, "no throwaway image in \(probe.path())")
         }
+        try? files.removeItem(at: probe)
 
         try? files.removeItem(at: source)
         print(ok ? "== Media check passed" : "== Media check FAILED")

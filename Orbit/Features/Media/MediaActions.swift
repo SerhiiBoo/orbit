@@ -19,16 +19,28 @@ enum MediaActions {
         NSWorkspace.shared.activateFileViewerSelecting([item.url])
     }
 
-    /// Moves the file to the Trash, so it can be put back from Finder.
-    /// Returns where the file now is in the Trash, for Undo.
-    static func trash(_ item: MediaItem) throws -> URL? {
-        var moved: NSURL?
-        try FileManager.default.trashItem(at: item.url, resultingItemURL: &moved)
-        return moved as URL?
+    /// Undo copies live here; iCloud Drive's Trash can't be read back by Orbit.
+    static let undoFolder = FileManager.default.temporaryDirectory.appending(path: "media-undo", directoryHint: .isDirectory)
+
+    /// Moves the file to the Trash the way Finder does. `FileManager.trashItem` is refused for files in
+    /// iCloud Drive (the vault), whose Trash Orbit may not touch. Returns a copy kept for Undo.
+    static func trash(_ item: MediaItem) async throws -> URL {
+        let files = FileManager.default
+        try files.createDirectory(at: undoFolder, withIntermediateDirectories: true)
+        let copy = undoFolder.appending(path: UUID().uuidString + "-" + item.name)
+        try files.copyItem(at: item.url, to: copy)
+        do {
+            try await NSWorkspace.shared.recycle([item.url])
+        } catch {
+            try? files.removeItem(at: copy)
+            throw error
+        }
+        return copy
     }
 
-    static func putBack(_ trashed: URL, to original: URL) throws {
-        try FileManager.default.moveItem(at: trashed, to: original)
+    /// Writes the kept copy back to where the image was.
+    static func putBack(_ copy: URL, to original: URL) throws {
+        try FileManager.default.moveItem(at: copy, to: original)
     }
 
     /// Asks for images in an open panel and copies them into the category.

@@ -282,15 +282,17 @@ struct MediaSheet: View {
         let next = list.firstIndex(of: item).flatMap { index in
             list.indices.contains(index + 1) ? list[index + 1] : (index > 0 ? list[index - 1] : nil)
         }
-        do {
-            let trashed = try MediaActions.trash(item)
-            error = nil
-            notice = "Moved \(item.name) to the Trash"
-            undo = trashed.map { Undo(trashed: $0, original: item.url) }
-            if preview != nil { previewName = next?.name }
-            changed()
-        } catch {
-            self.error = error.localizedDescription
+        Task {
+            do {
+                let copy = try await MediaActions.trash(item)
+                error = nil
+                notice = "Moved \(item.name) to the Trash"
+                undo = Undo(trashed: copy, original: item.url)
+                if preview != nil { previewName = next?.name }
+                changed()
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 

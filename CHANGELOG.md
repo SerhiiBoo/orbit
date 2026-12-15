@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-15 (build 32)
+
+### Fixed
+- Deleting a media image failed with "you don't have permission to access it": the vault is in iCloud Drive, whose Trash Orbit may not touch directly. Images now go to the Trash the way Finder sends them, and Undo restores a copy Orbit keeps.
+
 ## [0.15.1] - 2026-12-15 (build 31)
 
 ### Changed
