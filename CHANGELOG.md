@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-15 (build 33)
+
+### Changed
+- Back from a large image, the media grid scrolls to that image and rims it, instead of starting at the top.
+
 ## [0.15.2] - 2026-12-15 (build 32)
 
 ### Fixed

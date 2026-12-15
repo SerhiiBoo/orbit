@@ -23,6 +23,8 @@ struct MediaSheet: View {
     @State private var undo: Undo?
     /// The tile under the pointer shows its Trash button.
     @State private var hovered: URL?
+    /// The last image shown large; the grid scrolls to it and rims it on the way back.
+    @State private var lastViewed: URL?
 
     private struct Undo {
         let trashed: URL
@@ -84,6 +86,7 @@ struct MediaSheet: View {
             receive(providers, into: dropCategory)
         }
         .task(id: model.mediaVersion) { await reload() }
+        .onChange(of: preview?.url, initial: true) { _, url in if let url { lastViewed = url } }
         .alert("New category", isPresented: $naming) {
             TextField("Name", text: $newCategory)
             Button("Cancel", role: .cancel) {}
@@ -116,13 +119,21 @@ struct MediaSheet: View {
             if shown.isEmpty {
                 empty
             } else {
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 16) {
-                        ForEach(shown) { item in tile(item) }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 16) {
+                            ForEach(shown) { item in tile(item) }
+                        }
+                        .padding(.vertical, 2)
                     }
-                    .padding(.vertical, 2)
+                    .scrollBounceBehavior(.basedOnSize)
+                    // Back from the large view, the grid opens where that image is.
+                    .onAppear {
+                        if let lastViewed, shown.contains(where: { $0.url == lastViewed }) {
+                            proxy.scrollTo(lastViewed, anchor: .center)
+                        }
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -158,7 +169,7 @@ struct MediaSheet: View {
                 .padding(8)
                 .frame(height: 150)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Theme.tileFill))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.tileStroke))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(lastViewed == item.url ? Theme.ink.opacity(0.45) : Theme.tileStroke))
                 .overlay(alignment: .topTrailing) {
                     if hovered == item.url {
                         Button { trash(item) } label: {
