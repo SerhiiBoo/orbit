@@ -154,6 +154,11 @@ private struct KeySourceLine: View {
                 Text(failure).font(Theme.plain(11)).foregroundStyle(Theme.alert).lineLimit(2).padding(.leading, 17)
             }
             if spec.kind == .manual, row.status == .missing || replacing {
+                if let how = spec.how {
+                    Text(how).font(Theme.plain(11)).foregroundStyle(Theme.sub)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 17)
+                }
                 KeyValueField(card: card, spec: spec, onDone: replacing ? { replacing = false } : nil)
                     .padding(.leading, 17)
             }

@@ -95,6 +95,16 @@ final class KeysCenter {
         writeStatus(id)
     }
 
+    /// When the Keys open: checks again if the last check is older than 10 minutes, had errors, or
+    /// doesn't cover a key secrets.yml lists now, so the page never shows an old answer.
+    func checkIfStale(_ card: Card) async {
+        guard online, let keys = apps[card.id], keys.manifest != nil else { return }
+        let cached = KeyApproval.cachedRemote(app: card.id, defaults: defaults)
+        let old = (cached?.checked).map { Date().timeIntervalSince($0) > 10 * 60 } ?? true
+        let unknown = keys.rows.contains { row in row.targets.contains { $0.state == .unknown } }
+        if old || cached?.errors.isEmpty == false || unknown { await check(card) }
+    }
+
     /// Asks every target what it holds (Supabase, Vault, repo files).
     func check(_ card: Card) async {
         guard let book = book(card), apps[card.id]?.busy == nil else { return }

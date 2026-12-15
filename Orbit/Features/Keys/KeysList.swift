@@ -24,7 +24,10 @@ struct KeysList: View {
                 KeysBySource(card: card, rows: keys?.rows ?? [])
             }
         }
-        .task(id: card.id) { await model.keys.load(card) }
+        .task(id: card.id) {
+            await model.keys.load(card)
+            await model.keys.checkIfStale(card)
+        }
     }
 
     private var header: some View {

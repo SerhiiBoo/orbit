@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-12-15 (build 40)
+
+### Fixed
+- Keys kept showing keys as "ready to push" after they were pushed: the page showed the last check, made by an older build that misread Vault. Opening Keys now checks again when that check is older than 10 minutes, had an error, or doesn't cover every key.
+- The how-to under a missing key (or one being replaced) is back on the website cards.
+
 ## [0.18.2] - 2026-12-15 (build 39)
 
 ### Changed
