@@ -189,6 +189,69 @@ extension RoundTrip {
         checks.check(2, histories.map(\.cardID) == ["a", "b", "c"]
                      && historyA.sum(month("2026-02")...month("2026-03")) == decimal("89.50"),
                      "all() lists every app that spent; sum(2026-02...2026-03) for A is 89.50")
+        checkStoppedApps(through: through, checks)
+        return checks.ok
+    }
+
+    private static func checkStoppedApps(through: Month, _ checks: Checks) {
+        let d = historyCard(id: "d", ["- Old · z · from 2025-11 · stopped 2026-01 · $10/mo"])
+        let outside = CostHistory.app(d, shared: nil, all: [d], bills: ["d": [bill("2026-02", "Old", "4")]], through: through)
+        checkMonths(outside, ["2025-11": "10", "2025-12": "10", "2026-02": "4"], total: "24", "D (bill for Old after its stop month)", checks)
+
+        var e = historyCard(id: "e", ["- Old · z · from 2025-11 · stopped 2026-02 · $10/mo"])
+        e.shared = ["host"]
+        var f = historyCard(id: "f", ["- K · k · from 2026-01 · $5/mo"])
+        f.shared = ["host"]
+        let shared = historyCard(id: "shared", ["- `host` Hosting · h · from 2026-01 · $10/mo"])
+        let historyE = CostHistory.app(e, shared: shared, all: [e, f], bills: [:], through: through)
+        checkMonths(historyE, ["2025-11": "10", "2025-12": "10", "2026-01": "15"], total: "35", "E (all own services stopped 2026-02: no share from then)", checks)
+        let historyF = CostHistory.app(f, shared: shared, all: [e, f], bills: [:], through: through)
+        checkMonths(historyF, ["2026-01": "10", "2026-02": "15", "2026-03": "15", "2026-04": "15"], total: "55", "F (whole share once E stopped)", checks)
+    }
+
+    // MARK: Edits
+
+    static func checkHistoryEdits(seed: URL) -> Bool {
+        print("== Price history edits on \(storeFolder.path())")
+        let checks = Checks()
+        let lines = [
+            "- Supabase · x · from 2025-10 · $0",
+            "- A · a · from 2025-10 · $10/mo",
+            "- Dom · y · $8/yr",
+            "- Expo · b · from 2025-10 · $19/mo",
+        ]
+        let head = "---\nname: Edits\nstatus: active\n---\n\n# Edits\n\n## Roadmap\n\n- [ ] Keep me\n\n## Services\n\n"
+        let tail = "\n## Ideas\n\n- stays as is\n"
+        let url = storeFolder.appending(path: "edits.md")
+        guard let defaults = UserDefaults(suiteName: defaultsSuite) else { return false }
+        do {
+            try (head + lines.joined(separator: "\n") + "\n" + tail).write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            print("FAIL write edits.md: \(error.localizedDescription)")
+            return false
+        }
+        let store = CardStore(folder: storeFolder, defaults: defaults)
+        waitLoaded(store)
+        let steps: [(CardEdit, Int, String)] = [
+            (.changePrice(service: "Supabase", .monthly(25), from: month("2026-05")), 0, "- Supabase · x · from 2025-10 · $0 to 2026-05 · $25/mo"),
+            (.changePrice(service: "Supabase", .monthly(30), from: month("2026-05")), 0, "- Supabase · x · from 2025-10 · $0 to 2026-05 · $30/mo"),
+            (.changePrice(service: "A", .monthly(20), from: month("2025-10")), 1, "- A · a · from 2025-10 · $20/mo"),
+            (.setStart(service: "Dom", month("2026-02")), 2, "- Dom · y · from 2026-02 · $8/yr"),
+            (.stopService(service: "Expo", month("2026-01")), 3, "- Expo · b · from 2025-10 · stopped 2026-01 · $19/mo"),
+        ]
+        var expected = lines
+        for (number, (edit, index, line)) in steps.enumerated() {
+            do {
+                try store.edit("edits", edit)
+            } catch {
+                checks.check(number + 1, false, "\(edit): \(error.localizedDescription)")
+                continue
+            }
+            expected[index] = line
+            let written = read(url).components(separatedBy: "\n").first { $0.hasPrefix(String(line.prefix(while: { $0 != "·" }))) } ?? "none"
+            checks.check(number + 1, written == line, "\(written)")
+        }
+        checks.check(6, read(url) == head + expected.joined(separator: "\n") + "\n" + tail, "every other line in edits.md byte-identical")
         return checks.ok
     }
 

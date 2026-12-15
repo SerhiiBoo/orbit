@@ -32,6 +32,12 @@ public enum CardWriter {
         case .setPinned(let url, let pinned): setPinned(url, pinned, in: &lines)
         case .setLinkOrder(let order): setLinkOrder(order, in: &lines)
         case .setPrice(let service, let price): setPrice(service, price, in: &lines)
+        case .changePrice(let service, let price, let from):
+            editService(service, in: &lines) { changePrice($0, to: price, from: from) }
+        case .setStart(let service, let month):
+            editService(service, in: &lines) { var line = $0; line.start = month; return line }
+        case .stopService(let service, let month):
+            editService(service, in: &lines) { var line = $0; line.stopped = month; return line }
         case .addService(let service): append([CardSyntax.serviceLine(service)], toSection: "Services", in: &lines)
         case .setNotes(let notes): setNotes(notes, in: &lines)
         }
@@ -234,6 +240,31 @@ public enum CardWriter {
         } else {
             lines[index] = text + CardSyntax.separator + price.text
         }
+    }
+
+    /// Rewrites the first service line with this name; a change that leaves the service the same writes nothing.
+    private static func editService(_ name: String, in lines: inout TextLines, _ change: (ServiceLine) -> ServiceLine) {
+        guard let section = lines.section("Services"),
+              let index = section.body.first(where: { CardSyntax.service(lines[$0])?.name == name }),
+              let service = CardSyntax.service(lines[index]) else { return }
+        let changed = change(service)
+        if changed != service { lines[index] = CardSyntax.serviceLine(changed) }
+    }
+
+    /// A `from` on or before the current price's own start corrects that price (so a second change
+    /// in one month replaces the first). An unknown old price is never kept as history.
+    private static func changePrice(_ service: ServiceLine, to price: Price, from: Month) -> ServiceLine {
+        var line = service
+        line.price = price
+        line.hasPricePart = true
+        guard let priceStart = service.earlier.last?.until ?? service.start else {
+            line.start = from
+            return line
+        }
+        if from > priceStart, service.price != .unknown {
+            line.earlier.append(PricePeriod(price: service.price, until: from))
+        }
+        return line
     }
 
     /// Matches the old top-level `- ` bullets to the new notes by text. Between two matches, old and
