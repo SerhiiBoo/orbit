@@ -64,12 +64,34 @@ public struct ServiceLine: Sendable, Equatable {
     public var name: String
     public var purpose: String
     public var price: Price
+    /// The month the service started; nil when no start is known.
+    public var start: Month?
+    /// Prices before the current one, oldest first.
+    public var earlier: [PricePeriod]
+    /// No charge from this month on.
+    public var stopped: Month?
+    /// False for an old line with no price part (`- Resend · sign-in emails`), so it is written back without `?`.
+    public var hasPricePart: Bool
 
-    public init(sharedID: String? = nil, name: String, purpose: String, price: Price) {
+    public init(
+        sharedID: String? = nil, name: String, purpose: String, price: Price,
+        start: Month? = nil, earlier: [PricePeriod] = [], stopped: Month? = nil, hasPricePart: Bool = true
+    ) {
         self.sharedID = sharedID
         self.name = name
         self.purpose = purpose
         self.price = price
+        self.start = start
+        self.earlier = earlier
+        self.stopped = stopped
+        self.hasPricePart = hasPricePart
+    }
+
+    /// The price charged in `month`: nil with no start, before the start, or from the stop month on.
+    public func price(in month: Month) -> Price? {
+        guard let start, month >= start else { return nil }
+        if let stopped, month >= stopped { return nil }
+        return earlier.first { month < $0.until }?.price ?? price
     }
 }
 

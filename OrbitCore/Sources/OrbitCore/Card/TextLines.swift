@@ -204,7 +204,8 @@ enum CardSyntax {
         return "- [\(title)](\(link.url.absoluteString))" + (link.pinned ? " " + linkPin : "")
     }
 
-    /// `- Name · purpose · price`, or in shared.md ``- `id` Name · purpose · price``.
+    /// `- Name · purpose · from 2025-10 · $0 to 2026-05 · stopped 2026-08 · $25/mo`, or in shared.md
+    /// ``- `id` Name · …``. History parts and the price part are optional.
     static func service(_ line: String) -> ServiceLine? {
         guard line.hasPrefix("- ") else { return nil }
         var rest = line.dropFirst(2).trimmingCharacters(in: .whitespaces)
@@ -213,13 +214,41 @@ enum CardSyntax {
             sharedID = String(rest[rest.index(after: rest.startIndex)..<close])
             rest = rest[rest.index(after: close)...].trimmingCharacters(in: .whitespaces)
         }
-        let parts = rest.components(separatedBy: separator).map { $0.trimmingCharacters(in: .whitespaces) }
+        var parts = rest.components(separatedBy: separator).map { $0.trimmingCharacters(in: .whitespaces) }
         guard let name = parts.first, !name.isEmpty else { return nil }
+        parts.removeFirst()
         // `- Resend · sign-in emails` has no price part: the last part is the purpose.
-        let hasPrice = parts.count > 1 && isPriceText(parts[parts.count - 1])
-        let price = hasPrice ? Price(text: parts[parts.count - 1]) : .unknown
-        let purpose = parts.dropFirst().dropLast(hasPrice ? 1 : 0).joined(separator: separator)
-        return ServiceLine(sharedID: sharedID, name: name, purpose: purpose, price: price)
+        let hasPrice = parts.count > 0 && isPriceText(parts[parts.count - 1])
+        let price = hasPrice ? Price(text: parts.removeLast()) : .unknown
+        var service = ServiceLine(sharedID: sharedID, name: name, purpose: "", price: price, hasPricePart: hasPrice)
+        // Walk back from the end; the first part that isn't history ends it, the rest is the purpose.
+        var earlier: [PricePeriod] = []
+        while let last = parts.last, let part = historyPart(last) {
+            switch part {
+            case .start(let month): service.start = month
+            case .stopped(let month): service.stopped = month
+            case .earlier(let period): earlier.insert(period, at: 0)
+            }
+            parts.removeLast()
+        }
+        service.earlier = earlier
+        service.purpose = parts.joined(separator: separator)
+        return service
+    }
+
+    private enum HistoryPart {
+        case start(Month), stopped(Month), earlier(PricePeriod)
+    }
+
+    /// A whole part that reads exactly `from YYYY-MM`, `stopped YYYY-MM` or `<price> to YYYY-MM`.
+    private static func historyPart(_ part: String) -> HistoryPart? {
+        if part.hasPrefix("from "), let month = Month(text: String(part.dropFirst(5))) { return .start(month) }
+        if part.hasPrefix("stopped "), let month = Month(text: String(part.dropFirst(8))) { return .stopped(month) }
+        guard let range = part.range(of: " to ", options: .backwards),
+              let month = Month(text: String(part[range.upperBound...])) else { return nil }
+        let priceText = String(part[..<range.lowerBound])
+        guard isPriceText(priceText) else { return nil }
+        return .earlier(PricePeriod(price: Price(text: priceText), until: month))
     }
 
     /// A service line's price part: a price Orbit reads, or `?`.
@@ -229,7 +258,13 @@ enum CardSyntax {
 
     static func serviceLine(_ service: ServiceLine) -> String {
         let id = service.sharedID.map { "`\($0)` " } ?? ""
-        return "- " + id + [oneLine(service.name), oneLine(service.purpose), service.price.text].joined(separator: separator)
+        let history = [service.start.map { "from \($0.text)" }]
+            + service.earlier.map { "\($0.price.text) to \($0.until.text)" }
+            + [service.stopped.map { "stopped \($0.text)" }]
+        let parts = [oneLine(service.name), oneLine(service.purpose)]
+            + history.compactMap { $0 }
+            + (service.hasPricePart || service.price != .unknown ? [service.price.text] : [])
+        return "- " + id + parts.filter { !$0.isEmpty }.joined(separator: separator)
     }
 
     /// `yyyy-MM-dd` as the start of that day in the current time zone.
