@@ -8,7 +8,7 @@ struct LaunchOptions: Sendable {
     let seedFolder: String?
     /// `-seedSkip odd,overfull`: with `-seed`, leave these cards out of the copy.
     let seedSkip: [String]
-    /// `-route overview|shared|totals|app/<id>|app/<id>/costs|app/<id>/add-step|step|add-link|cap|notes|palette`.
+    /// `-route overview|shared|totals|app/<id>|app/<id>/costs[/edit|bill|stopped]|app/<id>/add-step|step|add-link|cap|notes|palette`.
     let route: String?
     /// `-draft <text>`: text already typed in the add-step or add-link field of a route.
     let draft: String?

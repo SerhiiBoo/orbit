@@ -11,6 +11,16 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 - Bills: "+ bill" logs what a month really cost, in `costs/<app>.log` (`costs/shared.log` for shared services). A bill replaces the planned price for its month.
 - Costs popover shows spending so far and month by month on a glow line, with "set start" for a service that has no start month.
 - Cost history page (sidebar, under Shared): totals since the first cost, the last 12 months and the monthly average; a month-by-month line with the selected month split by app; one card per app. Each app's figures include its part of the shared services and match its costs popover.
+- Shared services take a start month ("set start"), bills ("+ bill", by shared id) and a stop month (right-click "Stopped") on the Shared page; the costs popover's shared rows take a start month and bills too.
+- Add service in the costs popover takes a price.
+
+### Fixed
+- The monthly average (Cost history header, costs popover) divided by 12 for apps younger than a year; it now divides by the months they ran.
+- "So far" and the chart now update right after an edit or a bill, and again when the month turns.
+- Bills save off the main thread, and a failed bill shows a plain message.
+- "+ bill" shows when a row is hovered, and on stopped services too.
+- The month chip reads "started" when a service has no start month yet; the chart caption says "billed" once this month has a bill.
+- Shared costs from months with no active app no longer leave empty months behind on the Cost history page.
 
 ## [0.14.1] - 2026-12-15 (build 29)
 
