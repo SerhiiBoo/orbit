@@ -4,4 +4,5 @@ import Foundation
 public enum OrbitFiles {
     public static let sharedID = "shared"
     public static let installsFolder = "installs"
+    public static let costsFolder = "costs"
 }

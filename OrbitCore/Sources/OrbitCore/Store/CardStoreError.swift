@@ -7,4 +7,6 @@ public enum CardStoreError: Error, Equatable {
     case unchanged
     /// The new step title is already an open step's title.
     case duplicateTitle
+    /// A bill key that is empty, padded with spaces, or holds a tab or line break.
+    case invalidBillKey
 }

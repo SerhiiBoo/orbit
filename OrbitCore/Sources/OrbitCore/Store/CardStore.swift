@@ -13,6 +13,8 @@ public final class CardStore {
     public private(set) var isLoaded = false
     /// The newest install per device for each card, read from `installs/` with the cards.
     public private(set) var installs: [String: [String: DeviceInstall]] = [:]
+    /// Logged bills for each card and for `shared`, read from `costs/` with the cards.
+    public private(set) var bills: [String: [Bill]] = [:]
     /// When each card file last changed on disk.
     public private(set) var changed: [String: Date] = [:]
     /// When Serhii last opened each card in Orbit.
@@ -63,6 +65,7 @@ public final class CardStore {
         hashes = snapshot.hashes
         loading = snapshot.waiting
         installs = snapshot.installs
+        bills = snapshot.bills
         changed = snapshot.changed
         opened = Dictionary(uniqueKeysWithValues: snapshot.cards.compactMap { card in
             state.opened(card.id).map { (card.id, $0.date) }
@@ -89,6 +92,7 @@ public final class CardStore {
         var hashes: [String: String] = [:]
         var waiting: Set<String> = []
         var installs: [String: [String: DeviceInstall]] = [:]
+        var bills: [String: [Bill]] = [:]
         var changed: [String: Date] = [:]
     }
 
@@ -121,6 +125,10 @@ public final class CardStore {
         snapshot.cards = loaded.sorted(by: order)
         for card in loaded where !card.devices.isEmpty {
             snapshot.installs[card.id] = InstallLog.latest(folder: folder, cardID: card.id, devices: card.devices)
+        }
+        for id in loaded.map(\.id) + [OrbitFiles.sharedID] {
+            let bills = BillLog.read(folder: folder, cardID: id)
+            if !bills.isEmpty { snapshot.bills[id] = bills }
         }
         return snapshot
     }
@@ -213,6 +221,32 @@ public final class CardStore {
         } else {
             cards = (cards.filter { $0.id != cardID } + [card]).sorted(by: Self.order)
         }
+    }
+
+    // MARK: Bills
+
+    /// Adds one line to `costs/<cardID>.log`, creating the folder and file when needed.
+    public func logBill(_ cardID: String, _ bill: Bill) throws {
+        guard BillLog.isValidKey(bill.key) else { throw CardStoreError.invalidBillKey }
+        let url = BillLog.url(folder: folder, cardID: cardID)
+        let change = try CoordinatedFile.update(url, createMissing: true) { BillLog.appending(bill, to: $0) }
+        publishBills(change.after, for: cardID)
+    }
+
+    /// Changes the key on the lines logged for `old` only; a card with no log is left alone.
+    public func renameBills(_ cardID: String, from old: String, to new: String) throws {
+        guard BillLog.isValidKey(new) else { throw CardStoreError.invalidBillKey }
+        let url = BillLog.url(folder: folder, cardID: cardID)
+        guard old != new, FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
+        let change = try CoordinatedFile.update(url) { BillLog.renaming($0, from: old, to: new) }
+        publishBills(change.after, for: cardID)
+    }
+
+    private func publishBills(_ text: String, for cardID: String) {
+        generation += 1
+        let parsed = BillLog.parse(text)
+        bills[cardID] = parsed.isEmpty ? nil : parsed
+        reload()
     }
 
     // MARK: Updated and since you looked

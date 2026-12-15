@@ -2,7 +2,7 @@
 import Foundation
 import OrbitCore
 
-/// Checks for cost history: dated service lines. Prints `OK …` or `FAIL …`.
+/// Checks for cost history: dated service lines and bill logs. Prints `OK …` or `FAIL …`.
 @MainActor
 extension RoundTrip {
     private static let servicesCard = "# X\n\n## Services\n"
@@ -76,7 +76,100 @@ extension RoundTrip {
     }
 
     private static func month(_ text: String) -> Month {
-        Month(text: text) ?? Month.current()
+        guard let month = Month(text: text) else { fatalError("bad month in a roundtrip check: \(text)") }
+        return month
+    }
+
+    // MARK: Bill logs
+
+    private static let handLog = "2026-06\tResend\t4.00\n2026-06\tX\t12abc\n2026-13\tY\t1\ngarbage"
+
+    static func checkBills(seed: URL) -> Bool {
+        print("== Bill logs on a copy of the seed cards in \(storeFolder.path())")
+        let checks = Checks()
+        let log = storeFolder.appending(path: "costs/vivi.log")
+        guard setUpBillStore(seed: seed, log: log), let defaults = UserDefaults(suiteName: defaultsSuite) else {
+            print("FAIL could not set up the bill store copy")
+            return false
+        }
+        defaults.removePersistentDomain(forName: defaultsSuite)
+        let store = CardStore(folder: storeFolder, defaults: defaults)
+        waitLoaded(store)
+        checks.check(1, store.bills["vivi"] == [bill("2026-06", "Resend", "4")],
+                     "hand-written log read; bad amount, bad month and garbage lines skipped")
+
+        do {
+            try store.logBill("vivi", bill("2026-07", "Supabase", "31.40"))
+            try store.logBill("vivi", bill("2026-07", "Supabase", "2.00"))
+        } catch {
+            checks.check(2, false, "logBill: \(error.localizedDescription)")
+        }
+        let supabase = store.bills["vivi"]?.filter { $0.key == "Supabase" && $0.month == month("2026-07") } ?? []
+        checks.check(2, supabase.map(\.amount) == [Decimal(string: "31.40"), Decimal(string: "2")],
+                     "two bills for Supabase 2026-07 in the store right after logBill")
+        let appended = handLog + "\n2026-07\tSupabase\t31.40\n2026-07\tSupabase\t2\n"
+        checks.check(2, read(log) == appended, "logBill appends one line each, after a last line with no newline")
+
+        let fresh = CardStore(folder: storeFolder, defaults: defaults)
+        waitLoaded(fresh)
+        checks.check(2, fresh.bills["vivi"]?.count == 3 && fresh.bills["vivi"] == store.bills["vivi"],
+                     "a new store reads the same 3 bills from disk")
+
+        do {
+            try store.renameBills("vivi", from: "Supabase", to: "Supabase EU")
+        } catch {
+            checks.check(3, false, "renameBills: \(error.localizedDescription)")
+        }
+        let renamed = handLog + "\n2026-07\tSupabase EU\t31.40\n2026-07\tSupabase EU\t2\n"
+        checks.check(3, read(log) == renamed, "renameBills changes only the Supabase lines; other lines byte-identical")
+        checks.check(3, store.bills["vivi"]?.map(\.key) == ["Resend", "Supabase EU", "Supabase EU"], "renamed keys in the store")
+
+        checkSharedAndBadKey(store, defaults, checks)
+        return checks.ok
+    }
+
+    private static func checkSharedAndBadKey(_ store: CardStore, _ defaults: UserDefaults, _ checks: Checks) {
+        let sharedLog = storeFolder.appending(path: "costs/shared.log")
+        do {
+            try store.logBill("shared", bill("2026-03", "apple-developer", "99"))
+        } catch {
+            checks.check(4, false, "logBill shared: \(error.localizedDescription)")
+        }
+        let fresh = CardStore(folder: storeFolder, defaults: defaults)
+        waitLoaded(fresh)
+        checks.check(4, read(sharedLog) == "2026-03\tapple-developer\t99\n"
+                     && fresh.bills["shared"] == [bill("2026-03", "apple-developer", "99")],
+                     "shared bill goes to costs/shared.log, created on the first bill, and loads under \"shared\"")
+
+        let before = read(sharedLog)
+        var refused = false
+        do {
+            try store.logBill("shared", bill("2026-03", "a\tb", "1"))
+        } catch CardStoreError.invalidBillKey {
+            refused = true
+        } catch {
+            refused = false
+        }
+        checks.check(4, refused && read(sharedLog) == before, "a key with a tab throws invalidBillKey; nothing written")
+    }
+
+    private static func setUpBillStore(seed: URL, log: URL) -> Bool {
+        let files = FileManager.default
+        do {
+            if files.fileExists(atPath: storeFolder.path()) { try files.removeItem(at: storeFolder) }
+            try files.copyItem(at: seed, to: storeFolder)
+            try files.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try handLog.write(to: log, atomically: true, encoding: .utf8)
+            return true
+        } catch {
+            print("FAIL bill store copy: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    private static func bill(_ month: String, _ key: String, _ amount: String) -> Bill {
+        guard let value = Decimal(string: amount) else { fatalError("bad amount in a roundtrip check: \(amount)") }
+        return Bill(month: self.month(month), key: key, amount: value)
     }
 }
 #endif
