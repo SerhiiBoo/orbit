@@ -62,6 +62,8 @@ build-release: ## Release build from the export
 install: ## Replace /Applications/Orbit.app with the exported build and open it in the background
 	@# Quit by Apple Events, so the app ends cleanly.
 	-osascript -e 'tell application "$(INSTALLED)" to quit' 2>/dev/null
+	@# Open right after quit hands the launch to the quitting app, and nothing runs.
+	@for i in $$(seq 50); do pgrep -qf "$(INSTALLED)/Contents/MacOS" || break; sleep 0.2; done
 	rm -rf "$(INSTALLED)"
 	ditto "$(RELEASE_APP)" "$(INSTALLED)"
 	codesign --verify --deep --strict "$(INSTALLED)"
