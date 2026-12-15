@@ -96,6 +96,7 @@ final class AppModel {
     /// Reads every repo again: git state changes outside Orbit (commits, ships), so this runs
     /// when Orbit comes to the front, when an action ends and when the menu bar panel opens.
     func refreshRepos() async {
+        if Month.current() != historyMonth { refreshHistories() }
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
@@ -124,7 +125,7 @@ final class AppModel {
     }
 
     /// Month costs, worked out once per store read or write: a page reads them many times per draw.
-    /// The cache holds through `historyMonth`; once the month turns, reads compute fresh until the next refresh.
+    /// The cache holds through `historyMonth`; a new month refreshes it when Orbit comes to the front.
     private var historyByCard: [String: AppHistory] = [:]
     private var cachedSharedHistory: AppHistory?
     private var historyMonth = Month.current()
