@@ -7,8 +7,9 @@ struct MediaPreview: View {
     @Environment(AppModel.self) private var model
     let item: MediaItem
     let items: [MediaItem]
-    let open: (MediaItem) -> Void
-    let delete: (MediaItem) -> Void
+    /// Both act on the image open when pressed: a keyboard shortcut keeps the action it was first given.
+    let move: (Int) -> Void
+    let delete: () -> Void
     @State private var copied = false
 
     var body: some View {
@@ -55,7 +56,7 @@ struct MediaPreview: View {
             ShareLink(item: item.url) {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
-            Button { delete(item) } label: {
+            Button(action: delete) {
                 Label("Delete", systemImage: "trash")
             }
             .keyboardShortcut(.delete, modifiers: [])
@@ -73,7 +74,7 @@ struct MediaPreview: View {
     @ViewBuilder
     private func step(_ offset: Int, from index: Int?) -> some View {
         let target = index.map { $0 + offset }.flatMap { items.indices.contains($0) ? items[$0] : nil }
-        Button { if let target { open(target) } } label: {
+        Button { move(offset) } label: {
             Image(systemName: offset < 0 ? "chevron.left" : "chevron.right")
                 .font(Theme.plain(16, .semibold))
                 .frame(width: 32, height: 64)

@@ -40,7 +40,7 @@ struct MediaSheet: View {
         PopoverContent(width: 920, padding: 22) {
             VStack(alignment: .leading, spacing: 16) {
                 if let preview {
-                    MediaPreview(item: preview, items: shown.contains(preview) ? shown : items, open: open, delete: trash)
+                    MediaPreview(item: preview, items: shown.contains(preview) ? shown : items, move: step, delete: trashOpen)
                 } else {
                     grid
                 }
@@ -228,6 +228,18 @@ struct MediaSheet: View {
 
     private func open(_ item: MediaItem) {
         model.panel = .media(preview: item.name)
+    }
+
+    /// Steps from the image open now; read at press time, since the arrow shortcuts keep their first action.
+    private func step(_ offset: Int) {
+        guard let current = preview else { return }
+        let list = shown.contains(current) ? shown : items
+        guard let index = list.firstIndex(of: current), list.indices.contains(index + offset) else { return }
+        open(list[index + offset])
+    }
+
+    private func trashOpen() {
+        if let current = preview { trash(current) }
     }
 
     private func add(into category: String) {

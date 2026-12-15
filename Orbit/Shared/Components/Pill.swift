@@ -43,6 +43,7 @@ struct TickCircle: View {
     var lineWidth: CGFloat = 2
     var color: Color = Theme.ink.opacity(0.35)
     let action: () -> Void
+    @Environment(\.pageScrolling) private var scrolling
     @State private var hovering = false
     @State private var ticked = false
 
@@ -80,7 +81,7 @@ struct TickCircle: View {
             .padding(.vertical, -verticalReach)
         }
         .buttonStyle(.pointer)
-        .onHover { inside in withAnimation(Motion.hover) { hovering = inside } }
+        .onHover { inside in hoverChange(inside, scrolling: scrolling) { hovering = $0 } }
         .help("Mark done")
     }
 }

@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-15 (build 29)
+
+### Fixed
+- A quick scroll on an app page stuttered when the Mac was busy: every card and row sliding under the pointer started its hover animation (shadows, scale, highlight). Hover effects now wait until the page stops scrolling.
+- Media large view: → and ← moved only one image, then kept reopening it; ⌫ after moving could trash the image first opened. The keys now act on the image open when pressed.
+
 ## [0.14.0] - 2026-12-15 (build 28)
 
 ### Added

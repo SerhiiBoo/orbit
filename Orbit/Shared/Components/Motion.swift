@@ -8,12 +8,43 @@ enum Motion {
     static let draw = Animation.easeOut(duration: 0.5)
 }
 
+extension EnvironmentValues {
+    /// True while the page scrolls. A quick scroll slides many rows under a still pointer, and each
+    /// would start its hover animation, so hover effects wait until the scroll stops.
+    @Entry var pageScrolling = false
+}
+
+/// Sets `pageScrolling` for a scroll view's content from its scroll phase. Kept in its own modifier,
+/// so a scroll starting or stopping doesn't rebuild the page.
+struct PauseHoverWhileScrolling: ViewModifier {
+    @State private var scrolling = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.pageScrolling, scrolling)
+            .onScrollPhaseChange { _, phase in
+                let moving = phase != .idle
+                if moving != scrolling { scrolling = moving }
+            }
+    }
+}
+
+/// Hover changes for the effects below: while the page scrolls only "pointer left" counts, without animation.
+func hoverChange(_ inside: Bool, scrolling: Bool, _ set: (Bool) -> Void) {
+    if scrolling {
+        if !inside { set(false) }
+    } else {
+        withAnimation(Motion.hover) { set(inside) }
+    }
+}
+
 /// A card that lifts toward the pointer: a little bigger, a brighter rim in its accent and a soft shadow.
 struct HoverLift: ViewModifier {
     var accent: Color = Theme.ink
     var cornerRadius: CGFloat = 20
     var scale: CGFloat = 1.015
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageScrolling) private var scrolling
     @State private var hovering = false
 
     func body(content: Content) -> some View {
@@ -28,7 +59,7 @@ struct HoverLift: ViewModifier {
             .scaleEffect(hovering && !reduceMotion ? scale : 1)
             .pointerStyle(.link)
             .onHover { inside in
-                withAnimation(Motion.hover) { hovering = inside }
+                hoverChange(inside, scrolling: scrolling) { hovering = $0 }
             }
     }
 }
@@ -37,6 +68,7 @@ struct HoverLift: ViewModifier {
 struct HoverHighlight: ViewModifier {
     var cornerRadius: CGFloat = 10
     var strength: Double = 0.06
+    @Environment(\.pageScrolling) private var scrolling
     @State private var hovering = false
 
     func body(content: Content) -> some View {
@@ -47,7 +79,7 @@ struct HoverHighlight: ViewModifier {
             )
             .pointerStyle(.link)
             .onHover { inside in
-                withAnimation(Motion.hover) { hovering = inside }
+                hoverChange(inside, scrolling: scrolling) { hovering = $0 }
             }
     }
 }
@@ -56,6 +88,7 @@ struct HoverHighlight: ViewModifier {
 struct HoverPop: ViewModifier {
     var scale: CGFloat = 1.08
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageScrolling) private var scrolling
     @State private var hovering = false
 
     func body(content: Content) -> some View {
@@ -64,7 +97,7 @@ struct HoverPop: ViewModifier {
             .brightness(hovering ? 0.08 : 0)
             .pointerStyle(.link)
             .onHover { inside in
-                withAnimation(Motion.hover) { hovering = inside }
+                hoverChange(inside, scrolling: scrolling) { hovering = $0 }
             }
     }
 }

@@ -29,6 +29,7 @@ struct AppPageView: View {
             }
             .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize)
+            .modifier(PauseHoverWhileScrolling())
             .ignoresSafeArea(.container, edges: .top)
             // The add-step field opens at the bottom of a long column; keep it in view.
             .task(id: model.panel == .addStep) {
