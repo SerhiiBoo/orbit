@@ -19,8 +19,10 @@ struct MediaSheet: View {
     @State private var error: String?
     /// "Added 4 images to Screenshots" after a drop or a pick.
     @State private var notice: String?
-    /// The last image moved to the Trash, so Undo can put it back.
-    @State private var undo: Undo?
+    /// The images last moved to the Trash, so Undo can put them back.
+    @State private var undo: [Undo] = []
+    /// Images picked to copy, share or trash together.
+    @State private var selection = MediaSelection()
     /// The tile under the pointer shows its Trash button.
     @State private var hovered: URL?
     /// The last image shown large; the grid scrolls to it and rims it on the way back.
@@ -54,7 +56,7 @@ struct MediaSheet: View {
                 } else if let notice {
                     HStack(spacing: 10) {
                         Text(notice).font(Theme.plain(11)).foregroundStyle(Theme.sub)
-                        if undo != nil {
+                        if !undo.isEmpty {
                             Button("Undo", action: putBack)
                                 .font(Theme.plain(11, .semibold))
                                 .buttonStyle(.pointer)
@@ -87,6 +89,7 @@ struct MediaSheet: View {
         }
         .task(id: model.mediaVersion) { await reload() }
         .onChange(of: preview?.url, initial: true) { _, url in if let url { lastViewed = url } }
+        .onChange(of: filter) { selection = MediaSelection() }
         .alert("New category", isPresented: $naming) {
             TextField("Name", text: $newCategory)
             Button("Cancel", role: .cancel) {}
@@ -109,11 +112,22 @@ struct MediaSheet: View {
 
     private var grid: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Media").font(Theme.rounded(20, .semibold))
-                Text("\(items.count)").font(Theme.plain(14)).foregroundStyle(Theme.faint)
-                Spacer()
-                addMenu
+            if selection.isEmpty {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Media").font(Theme.rounded(20, .semibold))
+                    Text("\(items.count)").font(Theme.plain(14)).foregroundStyle(Theme.faint)
+                    Spacer()
+                    addMenu
+                }
+            } else {
+                MediaSelectionBar(
+                    picked: selection.items(in: shown), total: shown.count,
+                    copy: { MediaActions.copy(selection.items(in: shown)) },
+                    trash: { trash(selection.items(in: shown)) },
+                    selectAll: { selection = selection.all(shown) },
+                    clear: { selection = MediaSelection() }
+                )
+                .frame(minHeight: 28)
             }
             chips
             if shown.isEmpty {
@@ -169,9 +183,14 @@ struct MediaSheet: View {
                 .padding(8)
                 .frame(height: 150)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Theme.tileFill))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(lastViewed == item.url ? Theme.ink.opacity(0.45) : Theme.tileStroke))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(rim(item), lineWidth: selection.contains(item) ? 2 : 1))
+                .overlay(alignment: .topLeading) {
+                    if hovered == item.url || !selection.isEmpty {
+                        tick(item)
+                    }
+                }
                 .overlay(alignment: .topTrailing) {
-                    if hovered == item.url {
+                    if hovered == item.url && selection.isEmpty {
                         Button { trash(item) } label: {
                             Image(systemName: "trash")
                                 .font(Theme.plain(11, .semibold)).foregroundStyle(Theme.text)
@@ -188,21 +207,63 @@ struct MediaSheet: View {
             Text(item.sizeText).font(Theme.plain(10)).foregroundStyle(Theme.faint).lineLimit(1)
         }
         .contentShape(Rectangle())
-        .onTapGesture { open(item) }
+        .onTapGesture { click(item) }
         .pointerStyle(.link)
         .onHover { inside in hovered = inside ? item.url : (hovered == item.url ? nil : hovered) }
         .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
         .contextMenu { menu(item) }
     }
 
+    /// The accent rim of a picked image, the faint one of the last image seen large, else the plain edge.
+    private func rim(_ item: MediaItem) -> Color {
+        if selection.contains(item) { return .accentColor }
+        return lastViewed == item.url ? Theme.ink.opacity(0.45) : Theme.tileStroke
+    }
+
+    /// The round tick in a tile's corner: picks or unpicks the image with the mouse alone.
+    private func tick(_ item: MediaItem) -> some View {
+        let picked = selection.contains(item)
+        return Button { selection = selection.toggling(item) } label: {
+            Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                .font(Theme.plain(18, .semibold))
+                .foregroundStyle(picked ? Color.accentColor : Theme.text)
+                .background(Circle().fill(Theme.popover.opacity(picked ? 1 : 0.7)).padding(2))
+        }
+        .buttonStyle(.pointer)
+        .help(picked ? "Unselect" : "Select")
+        .padding(6)
+    }
+
+    /// ⇧-click picks a range, ⌘-click one more; while images are picked a click picks or unpicks.
+    /// Otherwise a click opens the image large.
+    private func click(_ item: MediaItem) {
+        let keys = NSEvent.modifierFlags
+        if keys.contains(.shift) {
+            selection = selection.extending(to: item, in: shown)
+        } else if keys.contains(.command) || !selection.isEmpty {
+            selection = selection.toggling(item)
+        } else {
+            open(item)
+        }
+    }
+
+    /// Acts on all picked images when the right-clicked one is among them, else on that one.
     @ViewBuilder
     private func menu(_ item: MediaItem) -> some View {
-        Button("Open Large") { open(item) }
-        Button("Copy") { MediaActions.copy(item) }
-        ShareLink(item: item.url) { Text("Share…") }
-        Button("Show in Finder") { MediaActions.reveal(item) }
-        Divider()
-        Button("Move to Trash") { trash(item) }
+        let group = selection.contains(item) ? selection.items(in: shown) : [item]
+        if group.count > 1 {
+            Button("Copy \(group.count) Images") { MediaActions.copy(group) }
+            ShareLink(items: group.map(\.url)) { Text("Share \(group.count) Images…") }
+            Divider()
+            Button("Move \(group.count) Images to Trash") { trash(group) }
+        } else {
+            Button("Open Large") { open(item) }
+            Button("Copy") { MediaActions.copy(item) }
+            ShareLink(item: item.url) { Text("Share…") }
+            Button("Show in Finder") { MediaActions.reveal(item) }
+            Divider()
+            Button("Move to Trash") { trash(item) }
+        }
     }
 
     /// The empty category (or app) is itself the add action.
@@ -281,7 +342,7 @@ struct MediaSheet: View {
     private func added(_ count: Int, to category: String) {
         error = nil
         notice = count == 1 ? "Added 1 image to \(category)" : "Added \(count) images to \(category)"
-        undo = nil
+        undo = []
         filter = category
         previewName = nil
         changed()
@@ -293,30 +354,48 @@ struct MediaSheet: View {
         let next = list.firstIndex(of: item).flatMap { index in
             list.indices.contains(index + 1) ? list[index + 1] : (index > 0 ? list[index - 1] : nil)
         }
+        trash([item]) {
+            if preview != nil { previewName = next?.name }
+        }
+    }
+
+    /// Moves the images to the Trash one by one; Undo puts back every one that went.
+    private func trash(_ picked: [MediaItem], then done: @escaping () -> Void = {}) {
+        guard !picked.isEmpty else { return }
         Task {
-            do {
-                let copy = try await MediaActions.trash(item)
-                error = nil
-                notice = "Moved \(item.name) to the Trash"
-                undo = Undo(trashed: copy, original: item.url)
-                if preview != nil { previewName = next?.name }
-                changed()
-            } catch {
-                self.error = error.localizedDescription
+            var gone: [Undo] = []
+            var failure: Error?
+            for item in picked {
+                do {
+                    gone.append(Undo(trashed: try await MediaActions.trash(item), original: item.url))
+                } catch {
+                    failure = error
+                }
             }
+            error = failure?.localizedDescription
+            if !gone.isEmpty {
+                notice = gone.count == 1 ? "Moved \(gone[0].original.lastPathComponent) to the Trash" : "Moved \(gone.count) images to the Trash"
+                undo = gone
+            }
+            done()
+            changed()
         }
     }
 
     private func putBack() {
-        guard let undo else { return }
-        do {
-            try MediaActions.putBack(undo.trashed, to: undo.original)
-            notice = "Put back \(undo.original.lastPathComponent)"
-            self.undo = nil
-            changed()
-        } catch {
-            self.error = error.localizedDescription
+        var left: [Undo] = []
+        for entry in undo {
+            do {
+                try MediaActions.putBack(entry.trashed, to: entry.original)
+            } catch {
+                left.append(entry)
+                self.error = error.localizedDescription
+            }
         }
+        let back = undo.count - left.count
+        notice = back == 1 ? "Put back 1 image" : "Put back \(back) images"
+        undo = left
+        changed()
     }
 
     private func changed() {
@@ -331,5 +410,12 @@ struct MediaSheet: View {
         }.value
         items = found.0
         folders = found.1
+        selection = selection.keeping(items)
+        #if DEBUG
+        // `-pickMedia`: the first three images picked, for shots of the selection bar.
+        if CommandLine.arguments.contains("-pickMedia"), selection.isEmpty, items.count >= 3 {
+            selection = selection.toggling(items[0]).extending(to: items[2], in: items)
+        }
+        #endif
     }
 }

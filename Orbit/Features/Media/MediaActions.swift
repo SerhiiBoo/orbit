@@ -9,6 +9,16 @@ enum MediaActions {
     /// Puts the image on the clipboard as one item holding both the file and its picture data, so Finder
     /// and chat apps can each paste it. Two separate items made apps that accept both paste it twice.
     static func copy(_ item: MediaItem, to board: NSPasteboard = .general) {
+        copy([item], to: board)
+    }
+
+    /// One clipboard item per image, so pasting several gives each image once.
+    static func copy(_ items: [MediaItem], to board: NSPasteboard = .general) {
+        board.clearContents()
+        board.writeObjects(items.map(entry))
+    }
+
+    private static func entry(_ item: MediaItem) -> NSPasteboardItem {
         let entry = NSPasteboardItem()
         entry.setString(item.url.absoluteString, forType: .fileURL)
         if let data = try? Data(contentsOf: item.url) {
@@ -19,8 +29,7 @@ enum MediaActions {
                 entry.setData(png, forType: .png)
             }
         }
-        board.clearContents()
-        board.writeObjects([entry])
+        return entry
     }
 
     static func reveal(_ item: MediaItem) {

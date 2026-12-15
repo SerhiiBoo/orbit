@@ -52,6 +52,20 @@ enum MediaCheck {
             board.releaseGlobally()
         }
 
+        // Selection: ⇧ range, ⌘ toggle, gone images dropped; copying several puts one item each.
+        let list = MediaFolder.scan(root: root, cardID: "vivi")
+        if list.count >= 5 {
+            let ranged = MediaSelection().toggling(list[1]).extending(to: list[4], in: list)
+            check(ranged.items(in: list) == Array(list[1...4]), "⇧ picks the range 2…5")
+            let toggled = ranged.toggling(list[2])
+            check(toggled.count == 3 && !toggled.contains(list[2]), "⌘ unpicks one")
+            check(toggled.keeping(Array(list.prefix(3))).count == 1, "images gone from the folder leave the selection")
+            let board = NSPasteboard(name: NSPasteboard.Name("app.orbit.mediaCheck"))
+            MediaActions.copy(ranged.items(in: list), to: board)
+            check(board.pasteboardItems?.count == 4, "copying 4 picked images puts 4 items (got \(board.pasteboardItems?.count ?? 0))")
+            board.releaseGlobally()
+        }
+
         // Trash and Undo on one throwaway image, in `-trashRoot <folder>` (e.g. iCloud Drive) or the seed folder.
         let trashBase = UserDefaults.standard.string(forKey: "trashRoot").map { URL(filePath: $0) } ?? root
         let probe = trashBase.appending(path: ".orbit-check")

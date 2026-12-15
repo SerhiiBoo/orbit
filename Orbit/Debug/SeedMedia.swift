@@ -30,12 +30,13 @@ enum SeedMedia {
         Sample(category: "Video", name: "preview-poster.jpg", width: 1920, height: 1080, hue: 0.02),
     ]
 
-    /// A fresh folder with Vivi's samples; other seed apps have none, so their empty state shows.
+    /// A fresh folder with the samples for Vivi and Postboard (Postboard opens fast enough for snapshots);
+    /// other seed apps have none, so their empty state shows.
     static func prepare() -> URL {
         let files = FileManager.default
         try? files.removeItem(at: folder)
-        for sample in vivi {
-            let target = MediaFolder.folder(root: folder, cardID: "vivi").appending(path: sample.category)
+        for (id, sample) in ["vivi", "postboard"].flatMap({ id in vivi.map { (id, $0) } }) {
+            let target = MediaFolder.folder(root: folder, cardID: id).appending(path: sample.category)
             try? files.createDirectory(at: target, withIntermediateDirectories: true)
             write(sample, to: target.appending(path: sample.name))
         }

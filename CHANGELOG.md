@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-15 (build 37)
+
+### Added
+- Media multi-select: ⇧-click picks a range, ⌘-click one more, or the round tick on a tile under the pointer. While images are picked a click picks or unpicks; with none picked a click still opens the image large.
+- A bar over the grid acts on all picked images: Copy (⌘C, one clipboard item per image), Share, Delete (⌫, Undo puts all back), Select All (⌘A) and clear (Esc). Right-click a picked image for the same.
+
 ## [0.17.0] - 2026-12-15 (build 36)
 
 ### Added
