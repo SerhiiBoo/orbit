@@ -38,7 +38,7 @@ make ship                                  # main ← develop, export, Release b
 ```
 
 - `-seed` reads the bundled sample cards (`Orbit/Debug/SeedCards/`), never `~/brain/cards/`. Agents always use `-seed`.
-- `-route overview|shared|app/<id>|app/<id>/costs|palette`, `-snapshot <png>` (off screen, then quits), `-dark`/`-light`.
+- `-route overview|shared|history|app/<id>|app/<id>/costs|palette`, `-snapshot <png>` (off screen, then quits), `-dark`/`-light`.
 - Snapshots never build the scenes (`MenuBarExtra`, `Settings`, commands). A scene change needs a live run: `open -g -n <Debug Orbit.app> --args -seed -openSettings -quitAfter 25`, then `ps -o %cpu -p <pid>`. `-quitAfter` exits even with a hung main thread.
 - Branches: new work on `develop`; `main` is what is installed. Remote `origin` = `github.com/SerhiiBoo/orbit` (private).
 - Signing: team `7SVX3S6K79`, bundle `app.orbit.mac`, no App Sandbox, hardened runtime.

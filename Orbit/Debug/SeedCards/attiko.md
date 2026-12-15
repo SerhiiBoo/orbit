@@ -39,5 +39,6 @@ devices: [Mac]
 - GitHub: SerhiiBoo/attiko
 
 ## Services
+- GitHub Releases · notarized downloads · from 2026-01 · $0
 
 ## Notes

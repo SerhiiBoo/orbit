@@ -28,6 +28,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 - Every screen fits Serhii's window (1726 × 987, saved `NSWindow Frame`) without scrolling; check each changed screen with `-size 1726x987` (2026-12-13).
 - AI output (Apple on-device) is marked with ✦ and kept on the Mac; it never writes a card, and anything Serhii picks by hand beats it (2026-12-13).
 - Costs follow one Monthly/Yearly switch everywhere; a price entered in the other period says "as set" (2026-12-13).
+- Charts use the shared glow line (`GlowLineChart`): no grid, no axis numbers, key figure large above (2026-12-15).
 - Heads-up flags: an iPhone build from Xcode (`local`/`debug`) expires 7 days after install, amber on its last two days, red once expired; "N to ship" = commits on develop not on main. Shown on the device row, app header, Overview card and menu bar; Overview cards drop the cost before a flag (2026-12-13).
 - Repo reads never take git locks or fetch; they run again when Orbit comes to the front, an action ends or the menu bar opens. No polling (2026-12-13).
 - The menu bar runs only actions already approved; anything else opens the app page so the approval sheet asks (2026-12-13).

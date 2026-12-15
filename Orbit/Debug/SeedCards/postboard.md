@@ -40,6 +40,6 @@ devices: [iPhone Air, Mac]
 - Social: Threads, X, Instagram
 
 ## Services
-- iCloud / CloudKit · SwiftData mirroring, no server · $0
+- iCloud / CloudKit · SwiftData mirroring, no server · from 2025-11 · $0
 
 ## Notes

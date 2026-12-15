@@ -4,6 +4,14 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-15 (build 30)
+
+### Added
+- Price history: a service line keeps its earlier prices and start month (`from 2025-10 · $0 to 2026-05 · $25/mo`), and a stopped service keeps its stop month. Older lines read and write back unchanged.
+- Bills: "+ bill" logs what a month really cost, in `costs/<app>.log` (`costs/shared.log` for shared services). A bill replaces the planned price for its month.
+- Costs popover shows spending so far and month by month on a glow line, with "set start" for a service that has no start month.
+- Cost history page (sidebar, under Shared): totals since the first cost, the last 12 months and the monthly average; a month-by-month line with the selected month split by app; one card per app. Each app's figures include its part of the shared services and match its costs popover.
+
 ## [0.14.1] - 2026-12-15 (build 29)
 
 ### Fixed

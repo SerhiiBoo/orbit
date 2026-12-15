@@ -36,6 +36,6 @@ devices: [Mac]
 
 ## Services
 - Google Cloud OAuth · Gmail send and Drive upload · ?
-- NBU exchange rates · income report rates · $0
+- NBU exchange rates · income report rates · from 2025-12 · $0
 
 ## Notes

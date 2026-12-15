@@ -34,8 +34,8 @@ devices: [iPhone Air]
 - GitHub: SerhiiBoo/mandry
 
 ## Services
-- Anthropic API · AI trip planner · ?
+- Anthropic API · AI trip planner · from 2026-02 · stopped 2026-10 · $12/mo
 - Google Maps Platform · maps and places · ?
-- Open-Meteo · weather · $0
+- Open-Meteo · weather · from 2026-02 · $0
 
 ## Notes

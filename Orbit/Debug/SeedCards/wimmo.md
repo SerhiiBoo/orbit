@@ -36,7 +36,7 @@ devices: [iPhone Air]
 - GitHub: SerhiiBoo/wimmo
 
 ## Services
-- Supabase · Postgres, auth, edge functions · ?
+- Supabase · Postgres, auth, edge functions · from 2025-09 · ?
 - RevenueCat · premium purchases (planned) · ?
 - Domain wimmo.io · invite links · ?
 

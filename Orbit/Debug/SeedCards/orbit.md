@@ -29,4 +29,7 @@ devices: [Mac]
 ## Links
 - [orbit (GitHub)](https://github.com/example/orbit) #pin
 
+## Services
+- GitHub · repo and releases · from 2026-12 · $0
+
 ## Notes
