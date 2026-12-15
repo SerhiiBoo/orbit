@@ -4,6 +4,7 @@ import SwiftUI
 /// Native split view: sidebar on the left, the page for the current route on the right.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
     @State private var columns: NavigationSplitViewVisibility = LaunchOptions.current.hideSidebar ? .detailOnly : .all
 
     var body: some View {
@@ -30,11 +31,20 @@ struct RootView: View {
         .overlay {
             if model.paletteShown { PaletteView() }
         }
+        .onChange(of: model.panel, initial: true) { _, panel in openMedia(panel) }
         .alert("Not saved", isPresented: errorShown) {
             Button("OK") { model.editError = nil }
         } message: {
             Text(model.editError ?? "")
         }
+    }
+
+    /// The media panel opens as its own window; snapshots draw it inline instead.
+    private func openMedia(_ panel: Panel?) {
+        guard !model.isSnapshot, case .media(let name) = panel, let id = model.route.cardID else { return }
+        model.panel = nil
+        model.mediaRequest = MediaRequest(cardID: id, preview: name)
+        openWindow(id: MediaWindow.id, value: id)
     }
 
     @ViewBuilder

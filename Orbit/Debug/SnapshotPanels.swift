@@ -62,7 +62,10 @@ struct SnapshotPanels: View {
             return Placed(view: AnyView(OutputSheet(runner: model.runner(card.id))), origin: CGPoint(x: 500, y: 200), radius: 16)
         case .media:
             guard let card else { return nil }
-            return Placed(view: AnyView(MediaSheet(card: card)), origin: CGPoint(x: 260, y: 110), radius: 16)
+            guard case .media(let name) = panel else { return nil }
+            let sheet = MediaSheet(card: card, previewName: .constant(name)) {}
+                .frame(width: 920, height: 680)
+            return Placed(view: AnyView(sheet), origin: CGPoint(x: 260, y: 110), radius: 16)
         case .addStep:
             return nil
         }

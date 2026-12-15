@@ -7,6 +7,9 @@ import SwiftUI
 struct MediaSheet: View {
     @Environment(AppModel.self) private var model
     let card: Card
+    /// The file name of the image shown large; nil shows the grid.
+    @Binding var previewName: String?
+    let close: () -> Void
     @State private var items: [MediaItem] = []
     @State private var folders: [String] = []
     @State private var filter: String?
@@ -32,15 +35,15 @@ struct MediaSheet: View {
     private var dropCategory: String { filter ?? MediaFolder.unsorted }
 
     private var preview: MediaItem? {
-        guard case .media(let name?) = model.panel else { return nil }
+        guard let name = previewName else { return nil }
         return items.first { $0.name == name } ?? items.first { $0.url.path(percentEncoded: false).hasSuffix("/" + name) }
     }
 
     var body: some View {
-        PopoverContent(width: 920, padding: 22) {
+        Group {
             VStack(alignment: .leading, spacing: 16) {
                 if let preview {
-                    MediaPreview(item: preview, items: shown.contains(preview) ? shown : items, move: step, delete: trashOpen)
+                    MediaPreview(item: preview, items: shown.contains(preview) ? shown : items, move: step, delete: trashOpen, back: { previewName = nil })
                 } else {
                     grid
                 }
@@ -57,10 +60,12 @@ struct MediaSheet: View {
                         }
                     }
                 }
-                SheetFooter(hint: hint, primary: "Done") { model.panel = nil }
+                SheetFooter(hint: hint, primary: "Done", onPrimary: close)
             }
         }
-        .frame(height: 680, alignment: .top)
+        .padding(22)
+        .foregroundStyle(Theme.text)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay {
             if dropping && chipTarget == nil {
                 ZStack(alignment: .bottom) {
@@ -227,7 +232,7 @@ struct MediaSheet: View {
     // MARK: Changes
 
     private func open(_ item: MediaItem) {
-        model.panel = .media(preview: item.name)
+        previewName = item.name
     }
 
     /// Steps from the image open now; read at press time, since the arrow shortcuts keep their first action.
@@ -267,7 +272,7 @@ struct MediaSheet: View {
         notice = count == 1 ? "Added 1 image to \(category)" : "Added \(count) images to \(category)"
         undo = nil
         filter = category
-        model.panel = .media(preview: nil)
+        previewName = nil
         changed()
     }
 
@@ -282,7 +287,7 @@ struct MediaSheet: View {
             error = nil
             notice = "Moved \(item.name) to the Trash"
             undo = trashed.map { Undo(trashed: $0, original: item.url) }
-            if preview != nil { model.panel = .media(preview: next?.name) }
+            if preview != nil { previewName = next?.name }
             changed()
         } catch {
             self.error = error.localizedDescription

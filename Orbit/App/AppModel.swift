@@ -42,6 +42,8 @@ final class AppModel {
     let mediaRoot: URL
     /// Bumped when media may have changed (added here, or by an agent while Orbit was in the back).
     var mediaVersion = 0
+    /// A media window to open or point at an image; RootView opens the window, the window takes it.
+    var mediaRequest: MediaRequest?
 
     init(store: CardStore, defaults: UserDefaults, mediaRoot: URL, route: Route = .overview, isSnapshot: Bool = false) {
         self.store = store

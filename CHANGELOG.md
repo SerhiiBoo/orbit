@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-15 (build 31)
+
+### Changed
+- Media opens in its own window, one per app, instead of a sheet over the page. The main window stays usable while it is open, and Orbit can quit (an open sheet refused it).
+
 ## [0.15.0] - 2026-12-15 (build 30)
 
 ### Added

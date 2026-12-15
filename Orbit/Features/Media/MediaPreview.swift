@@ -4,12 +4,12 @@ import SwiftUI
 /// One image large, with its size and the share actions. ← and → (or the side buttons) step through the list,
 /// ⌫ moves it to the Trash, Esc goes back.
 struct MediaPreview: View {
-    @Environment(AppModel.self) private var model
     let item: MediaItem
     let items: [MediaItem]
     /// Both act on the image open when pressed: a keyboard shortcut keeps the action it was first given.
     let move: (Int) -> Void
     let delete: () -> Void
+    let back: () -> Void
     @State private var copied = false
 
     var body: some View {
@@ -30,7 +30,7 @@ struct MediaPreview: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Button { model.panel = .media(preview: nil) } label: {
+            Button(action: back) {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
                     Text("Media")

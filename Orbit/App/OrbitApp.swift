@@ -112,6 +112,14 @@ struct OrbitApp: App {
             let size = CGSize(width: max(1200, screen.width * 0.88), height: max(780, screen.height * 0.9))
             return WindowPlacement(.center, size: size)
         }
+        WindowGroup("Media", id: MediaWindow.id, for: String.self) { $cardID in
+            if let cardID {
+                MediaWindow(cardID: cardID)
+                    .environment(model)
+                    .preferredColorScheme(LaunchOptions.current.appearance)
+            }
+        }
+        .defaultSize(width: 980, height: 760)
         MenuBarExtra(isInserted: $menuBar.isShown) {
             MenuBarPanel()
                 .environment(model)
