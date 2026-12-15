@@ -1,0 +1,251 @@
+import OrbitCore
+import SwiftUI
+
+/// Every image of the app: category chips over a grid of previews with their sizes, or one image
+/// large. Images come in by the Add menu, by dropping them on the sheet, or by agents copying files
+/// into `~/brain/media/<app>/<category>/`.
+struct MediaSheet: View {
+    @Environment(AppModel.self) private var model
+    let card: Card
+    @State private var items: [MediaItem] = []
+    @State private var folders: [String] = []
+    @State private var filter: String?
+    @State private var dropping = false
+    @State private var naming = false
+    @State private var newCategory = ""
+    @State private var error: String?
+    /// "Added 4 images to Screenshots" after a drop or a pick.
+    @State private var notice: String?
+    /// The category chip a drag is over; dropping there files the images under it.
+    @State private var chipTarget: String?
+
+    /// Where a drop on the sheet goes: the selected category, or "Unsorted" under All.
+    private var dropCategory: String { filter ?? MediaFolder.unsorted }
+
+    private var preview: MediaItem? {
+        guard case .media(let name?) = model.panel else { return nil }
+        return items.first { $0.name == name } ?? items.first { $0.url.path(percentEncoded: false).hasSuffix("/" + name) }
+    }
+
+    var body: some View {
+        PopoverContent(width: 920, padding: 22) {
+            VStack(alignment: .leading, spacing: 16) {
+                if let preview {
+                    MediaPreview(item: preview, items: shown.contains(preview) ? shown : items, open: open)
+                } else {
+                    grid
+                }
+                if let error {
+                    Text(error).font(Theme.plain(11)).foregroundStyle(Theme.alert)
+                } else if let notice {
+                    Text(notice).font(Theme.plain(11)).foregroundStyle(Theme.sub)
+                }
+                SheetFooter(hint: hint, primary: "Done") { model.panel = nil }
+            }
+        }
+        .frame(height: 680, alignment: .top)
+        .overlay {
+            if dropping && chipTarget == nil {
+                ZStack(alignment: .bottom) {
+                    RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.ink.opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+                    Text("Add to \(dropCategory)")
+                        .font(Theme.plain(12, .medium)).foregroundStyle(Theme.text)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Capsule().fill(Theme.popover))
+                        .overlay(Capsule().stroke(Theme.ink.opacity(0.16)))
+                        .padding(.bottom, 80)
+                }
+                .padding(6).allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: [.fileURL, .image], isTargeted: $dropping) { providers in
+            receive(providers, into: dropCategory)
+        }
+        .task(id: model.mediaVersion) { await reload() }
+        .alert("New category", isPresented: $naming) {
+            TextField("Name", text: $newCategory)
+            Button("Cancel", role: .cancel) {}
+            Button("Choose images") { add(into: newCategory) }
+        } message: {
+            Text("A folder with this name is made in the app's media folder.")
+        }
+    }
+
+    private var hint: String {
+        "Drop images or folders here, or on a category · agents add files to ~/brain/media/\(card.id)/<category>/"
+    }
+
+    /// The images under the selected category chip.
+    private var shown: [MediaItem] {
+        filter.map { name in items.filter { $0.category == name } } ?? items
+    }
+
+    // MARK: Grid
+
+    private var grid: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Media").font(Theme.rounded(20, .semibold))
+                Text("\(items.count)").font(Theme.plain(14)).foregroundStyle(Theme.faint)
+                Spacer()
+                addMenu
+            }
+            chips
+            if shown.isEmpty {
+                empty
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 16) {
+                        ForEach(shown) { item in tile(item) }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var chips: some View {
+        let counts = Dictionary(grouping: items, by: \.category).mapValues(\.count)
+        let names = Array(Set(folders).union(counts.keys)).sorted()
+        return ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                FilterChip(title: "All", count: items.count, selected: filter == nil) { filter = nil }
+                ForEach(names, id: \.self) { name in
+                    FilterChip(title: name, count: counts[name] ?? 0, selected: filter == name || chipTarget == name) {
+                        filter = filter == name ? nil : name
+                    }
+                    .onDrop(of: [.fileURL, .image], isTargeted: Binding(
+                        get: { chipTarget == name },
+                        set: { inside in chipTarget = inside ? name : (chipTarget == name ? nil : chipTarget) }
+                    )) { providers in
+                        receive(providers, into: name)
+                    }
+                }
+            }
+            .padding(.vertical, 1)
+        }
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func tile(_ item: MediaItem) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            MediaThumb(item: item)
+                .padding(8)
+                .frame(height: 150)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.tileFill))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.tileStroke))
+            Text(item.name).font(Theme.plain(11, .medium)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+            Text(item.sizeText).font(Theme.plain(10)).foregroundStyle(Theme.faint).lineLimit(1)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { open(item) }
+        .pointerStyle(.link)
+        .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
+        .contextMenu { menu(item) }
+    }
+
+    @ViewBuilder
+    private func menu(_ item: MediaItem) -> some View {
+        Button("Open Large") { open(item) }
+        Button("Copy") { MediaActions.copy(item) }
+        ShareLink(item: item.url) { Text("Share…") }
+        Button("Show in Finder") { MediaActions.reveal(item) }
+        Divider()
+        Button("Move to Trash") { trash(item) }
+    }
+
+    /// The empty category (or app) is itself the add action.
+    private var empty: some View {
+        Button { add(into: filter ?? MediaFolder.starterCategories[0]) } label: {
+            VStack(spacing: 8) {
+                Image(systemName: "photo.badge.plus").font(Theme.plain(22))
+                Text("Add images").font(Theme.plain(13, .medium))
+                Text("or drop them here").font(Theme.plain(11)).foregroundStyle(Theme.faint)
+            }
+            .foregroundStyle(Theme.sub)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.ink.opacity(0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.ink.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [5, 5])))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pointer)
+    }
+
+    private var addMenu: some View {
+        Menu {
+            let names = Array(Set(folders).union(MediaFolder.starterCategories)).sorted()
+            ForEach(names, id: \.self) { name in
+                Button(name) { add(into: name) }
+            }
+            Divider()
+            Button("New Category…") {
+                newCategory = ""
+                naming = true
+            }
+        } label: {
+            Label("Add", systemImage: "plus")
+        }
+        .menuStyle(.button)
+        .fixedSize()
+    }
+
+    // MARK: Changes
+
+    private func open(_ item: MediaItem) {
+        model.panel = .media(preview: item.name)
+    }
+
+    private func add(into category: String) {
+        do {
+            let count = try MediaActions.choose(into: category, root: model.mediaRoot, cardID: card.id)
+            if count > 0 { added(count, to: category) }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func receive(_ providers: [NSItemProvider], into category: String) -> Bool {
+        MediaActions.drop(providers, into: category, root: model.mediaRoot, cardID: card.id) { result in
+            switch result {
+            case .success(let count) where count > 0: added(count, to: category)
+            case .success: error = "No images in what was dropped."
+            case .failure(let failure): error = failure.localizedDescription
+            }
+        }
+        return true
+    }
+
+    private func added(_ count: Int, to category: String) {
+        error = nil
+        notice = count == 1 ? "Added 1 image to \(category)" : "Added \(count) images to \(category)"
+        filter = category
+        model.panel = .media(preview: nil)
+        changed()
+    }
+
+    private func trash(_ item: MediaItem) {
+        do {
+            try MediaActions.trash(item)
+            changed()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func changed() {
+        model.mediaVersion += 1
+    }
+
+    private func reload() async {
+        let root = model.mediaRoot
+        let id = card.id
+        let found = await Task.detached(priority: .userInitiated) {
+            (MediaFolder.scan(root: root, cardID: id), MediaFolder.categories(root: root, cardID: id))
+        }.value
+        items = found.0
+        folders = found.1
+    }
+}

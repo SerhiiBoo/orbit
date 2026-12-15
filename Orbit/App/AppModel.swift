@@ -38,8 +38,14 @@ final class AppModel {
     static let pinsKey = "orbit.pins"
     static let sidebarOrderKey = "orbit.sidebarOrder"
 
-    init(store: CardStore, defaults: UserDefaults, route: Route = .overview, isSnapshot: Bool = false) {
+    /// Holds `<card id>/<category>/<image>`; next to the cards folder.
+    let mediaRoot: URL
+    /// Bumped when media may have changed (added here, or by an agent while Orbit was in the back).
+    var mediaVersion = 0
+
+    init(store: CardStore, defaults: UserDefaults, mediaRoot: URL, route: Route = .overview, isSnapshot: Bool = false) {
         self.store = store
+        self.mediaRoot = mediaRoot
         self.defaults = defaults
         self.route = route
         self.isSnapshot = isSnapshot

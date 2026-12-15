@@ -57,6 +57,8 @@ struct AppPageView: View {
             OutputSheet(runner: model.runner(cardID))
         } else if model.panel == .moreLinks, let current = model.card(cardID) {
             AllLinksPopover(card: current)
+        } else if case .media = model.panel, let current = model.card(cardID) {
+            MediaSheet(card: current)
         }
     }
 
@@ -72,14 +74,14 @@ struct AppPageView: View {
             get: {
                 guard !model.isSnapshot else { return false }
                 switch model.panel {
-                case .approve, .output, .moreLinks: return true
+                case .approve, .output, .moreLinks, .media: return true
                 default: return false
                 }
             },
             set: { shown in
                 guard !shown else { return }
                 switch model.panel {
-                case .approve, .output, .moreLinks: model.panel = nil
+                case .approve, .output, .moreLinks, .media: model.panel = nil
                 default: break
                 }
             }
@@ -110,6 +112,7 @@ struct AppPageView: View {
                         onShowOutput: { model.panel = .output }
                     )
                     LinksRow(card: card)
+                    MediaRow(card: card)
                     NotesLine(card: card)
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)

@@ -4,6 +4,7 @@ import OrbitCore
 @MainActor
 enum AppSetup {
     static let cardsFolder = FileManager.default.homeDirectoryForCurrentUser.appending(path: "brain/cards")
+    static let mediaFolder = FileManager.default.homeDirectoryForCurrentUser.appending(path: "brain/media")
     /// A fresh seed copy gets its "updated" marks set once the cards are in.
     private static var stageSeed = false
 
@@ -12,11 +13,13 @@ enum AppSetup {
         let options = LaunchOptions.current
         var folder = cardsFolder
         var defaults = UserDefaults.standard
+        var media = mediaFolder
         #if DEBUG
         if options.seed {
             // Never fall back to the real cards when the seed copy fails.
             guard let seed = SeedFolder.prepare(options) else { exit(1) }
             folder = seed.folder
+            media = SeedMedia.prepare()
             defaults = seed.defaults
             stageSeed = seed.fresh
             // Seed defaults only, so a Debug run never changes the real pins.
@@ -27,7 +30,7 @@ enum AppSetup {
         let route = options.route.flatMap(Route.init(launch:)) ?? .overview
         // `-route palette` is the Overview with the palette open over it.
         let model = AppModel(
-            store: store, defaults: defaults, route: route == .palette ? .overview : route,
+            store: store, defaults: defaults, mediaRoot: media, route: route == .palette ? .overview : route,
             isSnapshot: options.snapshotPath != nil
         )
         model.paletteShown = route == .palette

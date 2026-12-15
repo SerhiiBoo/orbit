@@ -48,6 +48,8 @@ enum Panel: Equatable {
     case approve(String)
     /// The full output of the current card's last run.
     case output
+    /// The card's images: grid by category, or one image large when `preview` names its file.
+    case media(preview: String?)
 
     #if DEBUG
     /// The panel a `-route` opens; `step` opens the first Next step of the card.
@@ -70,6 +72,8 @@ enum Panel: Equatable {
         case "path-step": self = .pathStep(LaunchOptions.current.draft ?? "")
         case "approve" where parts.count >= 4: self = .approve(parts[3])
         case "output": self = .output
+        // `-route app/<id>/media -draft <file name>` opens that image large.
+        case "media": self = .media(preview: LaunchOptions.current.draft)
         default: return nil
         }
     }

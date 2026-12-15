@@ -4,6 +4,16 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-15 (build 27)
+
+### Added
+- Media on each app page: a line of small previews that opens a sheet with every image of the app, by category, with pixel and file size. Images live in `~/brain/media/<app>/<category>/`; any folder name is a category.
+- Click an image to see it large; ← and → step through, and Copy, Show in Finder and Share send it on. Images drag straight out into other apps.
+- Add images with the Add menu (several at once, or whole folders), by dropping files or folders on the sheet, on a category, or on the app page's Media line. Agents add them by copying files into the folder.
+
+### Changed
+- Link group chips and media category chips share one chip component.
+
 ## [0.12.2] - 2026-12-14 (build 26)
 
 ### Changed

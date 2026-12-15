@@ -1,0 +1,77 @@
+import AppKit
+import OrbitCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// What can be done to an image: copy, show, trash, and bringing new images in.
+@MainActor
+enum MediaActions {
+    /// Puts the file and its image on the clipboard, so both Finder and chat apps can paste it.
+    static func copy(_ item: MediaItem) {
+        let board = NSPasteboard.general
+        board.clearContents()
+        var objects: [NSPasteboardWriting] = [item.url as NSURL]
+        if let image = NSImage(contentsOf: item.url) { objects.append(image) }
+        board.writeObjects(objects)
+    }
+
+    static func reveal(_ item: MediaItem) {
+        NSWorkspace.shared.activateFileViewerSelecting([item.url])
+    }
+
+    /// Moves the file to the Trash, so it can be put back from Finder.
+    static func trash(_ item: MediaItem) throws {
+        try FileManager.default.trashItem(at: item.url, resultingItemURL: nil)
+    }
+
+    /// Asks for images in an open panel and copies them into the category.
+    static func choose(into category: String, root: URL, cardID: String) throws -> Int {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.allowedContentTypes = [.image, .folder]
+        panel.message = "Pick images or folders. ⌘-click or Shift-click to pick several."
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK else { return 0 }
+        return try MediaFolder.add(panel.urls, category: category, root: root, cardID: cardID).count
+    }
+
+    /// Copies dropped files, or writes a dropped image that has no file, into the category.
+    static func drop(_ providers: [NSItemProvider], into category: String, root: URL, cardID: String, done: @escaping @MainActor (Result<Int, Error>) -> Void) {
+        Task { @MainActor in
+            var added = 0
+            do {
+                for provider in providers {
+                    if let url = await fileURL(provider) {
+                        added += try MediaFolder.add([url], category: category, root: root, cardID: cardID).count
+                    } else if let data = await pngData(provider) {
+                        let name = "Image \(Date().formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeSeparator(.omitted))).png"
+                        try MediaFolder.add(data: data, fileName: name, category: category, root: root, cardID: cardID)
+                        added += 1
+                    }
+                }
+                done(.success(added))
+            } catch {
+                done(.failure(error))
+            }
+        }
+    }
+
+    private static func fileURL(_ provider: NSItemProvider) async -> URL? {
+        guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return nil }
+        return await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
+        }
+    }
+
+    private static func pngData(_ provider: NSItemProvider) async -> Data? {
+        guard provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return nil }
+        let data: Data? = await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+        guard let data, let image = NSImage(data: data), let tiff = image.tiffRepresentation else { return nil }
+        return NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+    }
+}

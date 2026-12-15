@@ -60,6 +60,9 @@ struct SnapshotPanels: View {
         case .output:
             guard let card else { return nil }
             return Placed(view: AnyView(OutputSheet(runner: model.runner(card.id))), origin: CGPoint(x: 500, y: 200), radius: 16)
+        case .media:
+            guard let card else { return nil }
+            return Placed(view: AnyView(MediaSheet(card: card)), origin: CGPoint(x: 260, y: 110), radius: 16)
         case .addStep:
             return nil
         }
@@ -69,7 +72,7 @@ struct SnapshotPanels: View {
 private extension Panel {
     var isSheet: Bool {
         switch self {
-        case .cap, .approve, .output, .moreLinks: true
+        case .cap, .approve, .output, .moreLinks, .media: true
         default: false
         }
     }

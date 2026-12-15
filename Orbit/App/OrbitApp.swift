@@ -41,6 +41,11 @@ enum OrbitMain {
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
             AICheck.run(model)
         }
+        if CommandLine.arguments.contains("-mediaCheck"), options.seed {
+            let model = AppSetup.makeModel()
+            Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
+            MediaCheck.run(model)
+        }
         if let path = options.snapshotPath {
             let model = AppSetup.makeModel()
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
@@ -87,7 +92,10 @@ struct OrbitApp: App {
         Task { await AppSetup.prepare(model) }
         // Also with the window closed, so the menu bar's flags stay current.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in await model.refreshRepos() }
+            Task { @MainActor in
+                model.mediaVersion += 1
+                await model.refreshRepos()
+            }
         }
     }
 
