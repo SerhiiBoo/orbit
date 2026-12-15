@@ -2,17 +2,23 @@ import OrbitCore
 import SwiftUI
 
 /// What one app has cost so far and costs now: a month chart, its own services (prices, starts,
-/// stops and bills editable here) and its part of the shared ones.
+/// stops and bills editable here) and its part of the shared ones (starts and bills editable here).
 struct AppCostPopover: View {
     @Environment(AppModel.self) private var model
     let card: Card
     @State private var editing: String?
+    /// The row whose bill field is open: an own service's name, or `shared:<id>` for a shared one.
     @State private var billing: String?
+    @State private var hovered: String?
     @State private var showsStopped = false
     @State private var adding = false
     @State private var newName = ""
     @State private var newPurpose = ""
+    @State private var newPrice = "$"
+    @State private var newYearly = false
     @State private var newFrom = Month.current()
+    @State private var newPriceInvalid = false
+    @FocusState private var newPriceFocused: Bool
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
@@ -28,7 +34,7 @@ struct AppCostPopover: View {
             }
             .padding(.top, 6)
             if let first = history.first {
-                AppCostChart(history: history, first: first, now: now).padding(.top, 12)
+                AppCostChart(history: history, first: first, now: now, billed: billedThisMonth(now)).padding(.top, 12)
             }
             let missing = cost.own.filter { $0.perMonth == nil }.count
             CostSectionTitle(title: "Own", trailing: missing > 0 ? "\(missing) without a price" : nil)
@@ -38,6 +44,7 @@ struct AppCostPopover: View {
             ForEach(Array(card.services.enumerated()), id: \.offset) { _, service in
                 if !stopped.contains(service) {
                     CostRow(name: service.name, detail: service.purpose) { ownTrailing(service, history) }
+                        .onHover { hover(service.name, $0) }
                         .contextMenu { rowMenu(service) }
                 }
             }
@@ -48,9 +55,12 @@ struct AppCostPopover: View {
             if !cost.shares.isEmpty {
                 CostSectionTitle(title: "Shared · \(card.name)'s part")
                 ForEach(Array(cost.shares.enumerated()), id: \.offset) { _, item in
-                    CostRow(name: item.name, detail: item.note ?? item.purpose) {
-                        SoFarLabel(total: soFar(history, shared: item.name)) { PriceLabel(perMonth: item.perMonth) }
-                    }
+                    let line = model.store.shared?.services.first { $0.name == item.name }
+                    CostRow(name: item.name, detail: item.note ?? item.purpose) { sharedTrailing(item, line, history) }
+                        .onHover { hover(line?.sharedID.map(Self.sharedKey) ?? item.name, $0) }
+                        .contextMenu {
+                            if let id = line?.sharedID { Button("+ bill") { billing = Self.sharedKey(id) } }
+                        }
                 }
             }
             if !stopped.isEmpty { stoppedFold(stopped, history) }
@@ -84,7 +94,10 @@ struct AppCostPopover: View {
     @ViewBuilder
     private func ownTrailing(_ service: ServiceLine, _ history: AppHistory) -> some View {
         if editing == service.name {
-            PriceField(price: service.price, draft: model.draft.isEmpty ? nil : model.draft) { price, from in
+            PriceField(
+                price: service.price, draft: model.draft.isEmpty ? nil : model.draft,
+                monthPrefix: service.start == nil ? "started" : "from"
+            ) { price, from in
                 editing = nil
                 model.draft = ""
                 if price != service.price {
@@ -94,19 +107,21 @@ struct AppCostPopover: View {
                 editing = nil
             }
         } else if billing == service.name {
-            billField(service.name)
+            billField(cardID: card.id, key: service.name, row: service.name)
         } else {
             VStack(alignment: .trailing, spacing: 1) {
                 HStack(spacing: 6) {
-                    if hasBills(service.name) { BillChip { billing = service.name } }
+                    BillChip(shown: showsBill(service.name, cardID: card.id, row: service.name)) { billing = service.name }
                     Button { editing = service.name } label: { PriceLabel(perMonth: service.price.perMonth, set: service.price) }
                         .buttonStyle(.pointer)
                         .help("Set the price")
                 }
                 if service.start == nil {
-                    setStart(service)
+                    SetStartMenu { month in
+                        Task { await model.edit(card.id, .setStart(service: service.name, month)) }
+                    }
                 } else {
-                    Text("\(Money.text(soFar(history, own: service.name))) so far").font(Theme.plain(10)).foregroundStyle(Theme.faint)
+                    soFarText(soFar(history, own: service.name))
                 }
             }
         }
@@ -115,26 +130,36 @@ struct AppCostPopover: View {
     @ViewBuilder
     private func billsOnlyTrailing(_ row: ServiceMonths) -> some View {
         if billing == row.name {
-            billField(row.name)
+            billField(cardID: card.id, key: row.name, row: row.name)
         } else {
             SoFarLabel(total: row.total) { BillChip { billing = row.name } }
         }
     }
 
-    /// Amber "set start": a menu of months; the pick is the month the service started.
-    private func setStart(_ service: ServiceLine) -> some View {
-        Menu {
-            MonthMenuItems { month in
-                Task { await model.edit(card.id, .setStart(service: service.name, month)) }
+    /// The app's part of a shared service; its start and bills belong to the shared card.
+    @ViewBuilder
+    private func sharedTrailing(_ item: CostItem, _ line: ServiceLine?, _ history: AppHistory) -> some View {
+        let id = line?.sharedID
+        let key = id.map(Self.sharedKey)
+        if let id, let key, billing == key {
+            billField(cardID: OrbitFiles.sharedID, key: id, row: key)
+        } else {
+            VStack(alignment: .trailing, spacing: 1) {
+                HStack(spacing: 6) {
+                    if let id, let key {
+                        BillChip(shown: showsBill(id, cardID: OrbitFiles.sharedID, row: key)) { billing = key }
+                    }
+                    PriceLabel(perMonth: item.perMonth)
+                }
+                if let line, line.start == nil {
+                    SetStartMenu { month in
+                        Task { await model.edit(OrbitFiles.sharedID, .setStart(service: line.name, month)) }
+                    }
+                } else {
+                    soFarText(soFar(history, shared: item.name))
+                }
             }
-        } label: {
-            Text("set start").font(Theme.plain(10.5, .semibold)).foregroundStyle(Theme.amber)
         }
-        .menuStyle(.button)
-        .buttonStyle(.pointer)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("When this service started")
     }
 
     @ViewBuilder
@@ -149,12 +174,13 @@ struct AppCostPopover: View {
         }
     }
 
-    private func billField(_ key: String) -> some View {
+    /// `row` is the key the field is open under; `key` is what the bill line is logged by.
+    private func billField(cardID: String, key: String, row: String) -> some View {
         BillField { amount, month in
             billing = nil
-            model.logBill(card.id, Bill(month: month, key: key, amount: amount))
+            Task { await model.logBill(cardID, Bill(month: month, key: key, amount: amount)) }
         } onCancel: {
-            billing = nil
+            if billing == row { billing = nil }
         }
     }
 
@@ -179,15 +205,54 @@ struct AppCostPopover: View {
         if showsStopped {
             ForEach(Array(stopped.enumerated()), id: \.offset) { _, service in
                 CostRow(name: service.name, detail: service.stopped.map { "stopped \($0.words)" } ?? service.purpose) {
-                    Text("\(Money.text(soFar(history, own: service.name))) so far").font(Theme.plain(12)).foregroundStyle(Theme.sub)
+                    stoppedTrailing(service, history)
                 }
-                .opacity(0.6)
+                .opacity(billing == service.name ? 1 : 0.6)
+                .onHover { hover(service.name, $0) }
+                .contextMenu { Button("+ bill") { billing = service.name } }
             }
         }
     }
 
-    private func hasBills(_ key: String) -> Bool {
-        model.store.bills[card.id]?.contains { $0.key == key } ?? false
+    /// A bill after the stop month still counts, so stopped services take bills too.
+    @ViewBuilder
+    private func stoppedTrailing(_ service: ServiceLine, _ history: AppHistory) -> some View {
+        if billing == service.name {
+            billField(cardID: card.id, key: service.name, row: service.name)
+        } else {
+            HStack(spacing: 6) {
+                BillChip(shown: showsBill(service.name, cardID: card.id, row: service.name)) { billing = service.name }
+                Text("\(Money.text(soFar(history, own: service.name))) so far").font(Theme.plain(12)).foregroundStyle(Theme.sub)
+            }
+        }
+    }
+
+    private func soFarText(_ total: Decimal) -> some View {
+        Text("\(Money.text(total)) so far").font(Theme.plain(10)).foregroundStyle(Theme.faint)
+    }
+
+    // MARK: Row state
+
+    private static func sharedKey(_ id: String) -> String { "shared:\(id)" }
+
+    private func hover(_ row: String, _ inside: Bool) {
+        if inside {
+            hovered = row
+        } else if hovered == row {
+            hovered = nil
+        }
+    }
+
+    /// "+ bill" shows on hover, and always once the service has a bill.
+    private func showsBill(_ key: String, cardID: String, row: String) -> Bool {
+        hovered == row || (model.store.bills[cardID]?.contains { $0.key == key } ?? false)
+    }
+
+    /// A bill for this month replaces the plan price, for this app's services or the shared ones it uses.
+    private func billedThisMonth(_ now: Month) -> Bool {
+        let own = model.store.bills[card.id]?.contains { $0.month == now } ?? false
+        let shared = model.store.bills[OrbitFiles.sharedID]?.contains { $0.month == now && card.shared.contains($0.key) } ?? false
+        return own || shared
     }
 
     private func soFar(_ history: AppHistory, own name: String) -> Decimal {
@@ -228,9 +293,16 @@ struct AppCostPopover: View {
         }
     }
 
+    /// Name and price, then purpose and the month it started. An empty price adds it as "set price".
     private var newServiceFields: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField("Service", text: $newName).textFieldStyle(.roundedBorder)
+            HStack(spacing: 6) {
+                TextField("Service", text: $newName)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(addService)
+                AmountBox(text: $newPrice, invalid: newPriceInvalid, width: 40, focused: $newPriceFocused, onSubmit: addService)
+                PeriodMenu(yearly: $newYearly)
+            }
             HStack(spacing: 6) {
                 TextField("What it is for", text: $newPurpose)
                     .textFieldStyle(.roundedBorder)
@@ -245,19 +317,46 @@ struct AppCostPopover: View {
     private func addService() {
         let name = newName.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return }
+        let typed = newPrice.trimmingCharacters(in: .whitespaces)
+        let price: Price
+        if typed.isEmpty || typed == "$" {
+            price = .unknown
+        } else if let parsed = PriceField.price(typed, yearly: newYearly) {
+            price = parsed
+        } else {
+            newPriceInvalid = true
+            return
+        }
+        newPriceInvalid = false
         let purpose = newPurpose.trimmingCharacters(in: .whitespaces)
-        let service = ServiceLine(name: name, purpose: purpose, price: .unknown, start: newFrom)
+        let service = ServiceLine(name: name, purpose: purpose, price: price, start: newFrom)
         Task {
             guard await model.edit(card.id, .addService(service)) else { return }
             newName = ""
             newPurpose = ""
+            newPrice = "$"
+            newYearly = false
             newFrom = Month.current()
             adding = false
         }
     }
 
-    /// A debug route can open with a price already typed into the first service without one.
+    /// A debug route can open with a price already typed into the first service without one,
+    /// or (`app/<id>/costs/edit|bill|stopped`) with a row's price field, bill field or the stopped fold open.
     private func openDraft() {
+        #if DEBUG
+        let parts = LaunchOptions.current.route?.split(separator: "/").map(String.init) ?? []
+        if parts.count >= 4, parts[1] == card.id {
+            let first = card.services.first { $0.stopped == nil }?.name
+            switch parts[3] {
+            case "edit": editing = first
+            case "bill": billing = first
+            case "stopped": showsStopped = true
+            default: break
+            }
+            return
+        }
+        #endif
         guard editing == nil, !model.draft.isEmpty else { return }
         editing = card.services.first { $0.price == .unknown }?.name
     }
@@ -268,19 +367,23 @@ private struct AppCostChart: View {
     let history: AppHistory
     let first: Month
     let now: Month
+    /// This month has a logged bill, so its figure is no longer only the plan price.
+    let billed: Bool
 
     var body: some View {
         let yearAgo = now.adding(-11)
         // A line needs two points, even for an app that started this month.
         let start = min(max(first, yearAgo), now.adding(-1))
         let lastTwelve = history.sum(yearAgo...now)
+        // An app younger than a year averages over the months it has run.
+        let months = max(1, max(first, yearAgo).months(to: now).count)
         VStack(alignment: .leading, spacing: 6) {
             GlowLineChart(values: start.months(to: now).map { ($0, history.months[$0] ?? 0) })
                 .frame(height: 90)
             HStack {
-                Text("last 12 months \(Money.text(lastTwelve)) · about \(Money.text(lastTwelve / 12)) / mo")
+                Text("last 12 months \(Money.text(lastTwelve)) · about \(Money.text(lastTwelve / Decimal(months))) / mo")
                 Spacer()
-                Text("\(now.shortName) so far, plan price").foregroundStyle(Theme.faint)
+                Text("\(now.shortName) so far, \(billed ? "billed" : "plan price")").foregroundStyle(Theme.faint)
             }
             .font(Theme.plain(11)).foregroundStyle(Theme.sub)
         }

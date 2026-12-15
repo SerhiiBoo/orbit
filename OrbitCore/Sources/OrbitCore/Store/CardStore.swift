@@ -234,6 +234,18 @@ public final class CardStore {
         publishBills(change.after, for: cardID)
     }
 
+    /// The same as `logBill`, with the coordinated read and write off the main actor.
+    public func writeBill(_ cardID: String, _ bill: Bill) async throws {
+        guard BillLog.isValidKey(bill.key) else { throw CardStoreError.invalidBillKey }
+        let change = try await Self.append(bill, to: BillLog.url(folder: folder, cardID: cardID))
+        publishBills(change.after, for: cardID)
+    }
+
+    @concurrent
+    private nonisolated static func append(_ bill: Bill, to url: URL) async throws -> CoordinatedFile.Change {
+        try CoordinatedFile.update(url, createMissing: true) { BillLog.appending(bill, to: $0) }
+    }
+
     /// Changes the key on the lines logged for `old` only; a card with no log is left alone.
     public func renameBills(_ cardID: String, from old: String, to new: String) throws {
         guard BillLog.isValidKey(new) else { throw CardStoreError.invalidBillKey }

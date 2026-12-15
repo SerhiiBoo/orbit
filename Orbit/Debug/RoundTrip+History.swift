@@ -304,6 +304,9 @@ extension RoundTrip {
         do {
             if files.fileExists(atPath: storeFolder.path()) { try files.removeItem(at: storeFolder) }
             try files.copyItem(at: seed, to: storeFolder)
+            // The shared check needs to see `shared.log` created by the first bill.
+            let sharedLog = storeFolder.appending(path: "costs/shared.log")
+            if files.fileExists(atPath: sharedLog.path()) { try files.removeItem(at: sharedLog) }
             try files.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
             try handLog.write(to: log, atomically: true, encoding: .utf8)
             return true

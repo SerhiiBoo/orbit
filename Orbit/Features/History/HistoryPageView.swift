@@ -57,7 +57,15 @@ struct HistoryPageView: View {
                 for (month, amount) in service.amounts { left[month, default: 0] -= amount }
             }
         }
-        return left.filter { $0.value != 0 }
+        // Split shares (25 / 3) leave tiny leftovers, so round to cents before dropping empty months.
+        return left.mapValues(Self.cents).filter { $0.value != 0 }
+    }
+
+    private static func cents(_ value: Decimal) -> Decimal {
+        var value = value
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &value, 2, .plain)
+        return rounded
     }
 
     // MARK: Header
@@ -67,10 +75,13 @@ struct HistoryPageView: View {
             Text("Cost history").font(Theme.rounded(40, .bold))
             Spacer()
             if let totals {
-                let lastTwelve = totals.sum(totals.now.adding(-11)...totals.now)
+                let yearAgo = totals.now.adding(-11)
+                let lastTwelve = totals.sum(yearAgo...totals.now)
+                // Spending younger than a year averages over the months it has run.
+                let months = max(1, max(totals.first, yearAgo).months(to: totals.now).count)
                 figure(Money.text(totals.sum(totals.first...totals.now)), "spent since \(totals.first.words)")
                 figure(Money.text(lastTwelve), "last 12 months")
-                figure(Money.text(lastTwelve / 12), "per month, average")
+                figure(Money.text(lastTwelve / Decimal(months)), "per month, average")
             }
         }
     }

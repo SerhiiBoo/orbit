@@ -63,11 +63,38 @@ struct SoFarLabel<Content: View>: View {
     }
 }
 
+/// Amber "set start": a menu of months; the pick is the month the service started.
+struct SetStartMenu: View {
+    let pick: (Month) -> Void
+
+    var body: some View {
+        Menu {
+            MonthMenuItems(pick: pick)
+        } label: {
+            Text("set start").font(Theme.plain(10.5, .semibold)).foregroundStyle(Theme.amber)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.pointer)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("When this service started")
+    }
+}
+
 /// "+ bill": logs what a metered service really charged in a month.
+/// Hidden until the row is hovered, unless the service already has bills; it keeps its space either way.
 struct BillChip: View {
+    var shown = true
     let action: () -> Void
 
     var body: some View {
+        chip
+            .opacity(shown ? 1 : 0)
+            .allowsHitTesting(shown)
+            .animation(Motion.settle, value: shown)
+    }
+
+    private var chip: some View {
         Button(action: action) {
             HStack(spacing: 3) {
                 Image(systemName: "plus")

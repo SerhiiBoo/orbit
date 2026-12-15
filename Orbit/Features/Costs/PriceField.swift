@@ -6,15 +6,21 @@ import SwiftUI
 struct PriceField: View {
     let onSave: (Price, Month) -> Void
     let onCancel: () -> Void
+    /// "from" for a price change; "started" when the service has no start yet, since the pick becomes its start.
+    let monthPrefix: String
     @State private var text: String
     @State private var yearly: Bool
     @State private var from = Month.current()
     @State private var invalid = false
     @FocusState private var focused: Bool
 
-    init(price: Price, draft: String? = nil, onSave: @escaping (Price, Month) -> Void, onCancel: @escaping () -> Void) {
+    init(
+        price: Price, draft: String? = nil, monthPrefix: String = "from",
+        onSave: @escaping (Price, Month) -> Void, onCancel: @escaping () -> Void
+    ) {
         self.onSave = onSave
         self.onCancel = onCancel
+        self.monthPrefix = monthPrefix
         let draft = draft.map { $0.hasPrefix("$") ? $0 : "$" + $0 }
         switch price {
         case .monthly(let amount): _text = State(initialValue: draft ?? Money.text(amount)); _yearly = State(initialValue: false)
@@ -26,42 +32,19 @@ struct PriceField: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            TextField("$0", text: $text)
-                .textFieldStyle(.plain)
-                .font(Theme.rounded(13, .semibold))
-                .frame(width: 40)
-                .focused($focused)
-                .onSubmit(save)
-                .onExitCommand(perform: onCancel)
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Theme.ink.opacity(0.1)))
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(invalid ? Theme.amber : Theme.ink.opacity(0.4)))
-            Menu {
-                Button("per month") { yearly = false }
-                Button("per year") { yearly = true }
-            } label: {
-                HStack(spacing: 3) {
-                    Text(yearly ? "/ yr" : "/ mo")
-                    Image(systemName: "chevron.up.chevron.down").font(Theme.plain(8))
-                }
-                .font(Theme.plain(11, .medium))
-                .foregroundStyle(Theme.sub)
-            }
-            .menuStyle(.button)
-            .buttonStyle(.pointer)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            MonthPicker(month: $from)
+            AmountBox(text: $text, invalid: invalid, width: 40, focused: $focused, onSubmit: save, onCancel: onCancel)
+            PeriodMenu(yearly: $yearly)
+            MonthPicker(month: $from, prefix: monthPrefix)
         }
         .onAppear { focused = true }
     }
 
     private func save() {
-        guard let amount = PriceField.amount(text) else {
+        guard let price = PriceField.price(text, yearly: yearly) else {
             invalid = true
             return
         }
-        onSave(amount == 0 ? .free : (yearly ? .yearly(amount) : .monthly(amount)), from)
+        onSave(price, from)
     }
 
     /// "$25", "25", "9.99"; nil for anything else or a negative number.
@@ -70,6 +53,12 @@ struct PriceField: View {
         guard !digits.isEmpty, digits.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == ".") }),
               digits.filter({ $0 == "." }).count <= 1 else { return nil }
         return Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX"))
+    }
+
+    /// The typed amount as a price: $0 is free. Nil when the text isn't an amount.
+    static func price(_ text: String, yearly: Bool) -> Price? {
+        guard let amount = amount(text) else { return nil }
+        return amount == 0 ? .free : (yearly ? .yearly(amount) : .monthly(amount))
     }
 }
 
@@ -84,16 +73,7 @@ struct BillField: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            TextField("$0", text: $text)
-                .textFieldStyle(.plain)
-                .font(Theme.rounded(13, .semibold))
-                .frame(width: 52)
-                .focused($focused)
-                .onSubmit(save)
-                .onExitCommand(perform: onCancel)
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Theme.ink.opacity(0.1)))
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(invalid ? Theme.amber : Theme.ink.opacity(0.4)))
+            AmountBox(text: $text, invalid: invalid, width: 52, focused: $focused, onSubmit: save, onCancel: onCancel)
             MonthPicker(month: $month, prefix: "")
         }
         .onAppear { focused = true }
@@ -105,5 +85,51 @@ struct BillField: View {
             return
         }
         onSave(amount, month)
+    }
+}
+
+/// The small boxed amount field the price, bill and add-service fields share.
+struct AmountBox: View {
+    @Binding var text: String
+    var invalid = false
+    let width: CGFloat
+    var focused: FocusState<Bool>.Binding
+    var onSubmit: () -> Void = {}
+    var onCancel: () -> Void = {}
+
+    var body: some View {
+        TextField("$0", text: $text)
+            .textFieldStyle(.plain)
+            .font(Theme.rounded(13, .semibold))
+            .frame(width: width)
+            .focused(focused)
+            .onSubmit(onSubmit)
+            .onExitCommand(perform: onCancel)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.ink.opacity(0.1)))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(invalid ? Theme.amber : Theme.ink.opacity(0.4)))
+    }
+}
+
+/// "/ mo ⌃⌄": per month or per year.
+struct PeriodMenu: View {
+    @Binding var yearly: Bool
+
+    var body: some View {
+        Menu {
+            Button("per month") { yearly = false }
+            Button("per year") { yearly = true }
+        } label: {
+            HStack(spacing: 3) {
+                Text(yearly ? "/ yr" : "/ mo")
+                Image(systemName: "chevron.up.chevron.down").font(Theme.plain(8))
+            }
+            .font(Theme.plain(11, .medium))
+            .foregroundStyle(Theme.sub)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.pointer)
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 }

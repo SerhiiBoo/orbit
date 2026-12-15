@@ -6,6 +6,8 @@ import SwiftUI
 struct SharedPageView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: String?
+    @State private var billing: String?
+    @State private var hovered: String?
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
@@ -114,6 +116,14 @@ struct SharedPageView: View {
                 SectionLabel(title: "Services")
                 ForEach(Array(shared.services.enumerated()), id: \.offset) { index, service in
                     SharedServiceCard(service: service, users: users(service)) { price(service) }
+                        .onHover { inside in
+                            if inside {
+                                hovered = service.name
+                            } else if hovered == service.name {
+                                hovered = nil
+                            }
+                        }
+                        .contextMenu { serviceMenu(service) }
                         .staggerIn(index)
                 }
             }
@@ -132,10 +142,11 @@ struct SharedPageView: View {
         model.cards.filter { card in service.sharedID.map(card.shared.contains) ?? false }
     }
 
+    /// Price, "+ bill" (logged to `shared.log` by the shared id) and amber "set start" when the line has no start.
     @ViewBuilder
     private func price(_ service: ServiceLine) -> some View {
         if editing == service.name {
-            PriceField(price: service.price) { price, from in
+            PriceField(price: service.price, monthPrefix: service.start == nil ? "started" : "from") { price, from in
                 editing = nil
                 if price != service.price {
                     Task { await model.edit(OrbitFiles.sharedID, .changePrice(service: service.name, price, from: from)) }
@@ -143,13 +154,52 @@ struct SharedPageView: View {
             } onCancel: {
                 editing = nil
             }
-        } else {
-            Button { editing = service.name } label: {
-                PriceLabel(perMonth: service.price.perMonth, set: service.price)
+        } else if let id = service.sharedID, billing == service.name {
+            BillField { amount, month in
+                billing = nil
+                Task { await model.logBill(OrbitFiles.sharedID, Bill(month: month, key: id, amount: amount)) }
+            } onCancel: {
+                billing = nil
             }
-            .buttonStyle(.pointer)
-            .help("Set the price")
+        } else {
+            VStack(alignment: .trailing, spacing: 2) {
+                HStack(spacing: 6) {
+                    if service.sharedID != nil {
+                        BillChip(shown: showsBill(service)) { billing = service.name }
+                    }
+                    Button { editing = service.name } label: {
+                        PriceLabel(perMonth: service.price.perMonth, set: service.price)
+                    }
+                    .buttonStyle(.pointer)
+                    .help("Set the price")
+                }
+                if service.start == nil {
+                    SetStartMenu { month in
+                        Task { await model.edit(OrbitFiles.sharedID, .setStart(service: service.name, month)) }
+                    }
+                }
+            }
         }
+    }
+
+    @ViewBuilder
+    private func serviceMenu(_ service: ServiceLine) -> some View {
+        if service.sharedID != nil {
+            Button("+ bill") { billing = service.name }
+        }
+        if service.stopped == nil {
+            Menu("Stopped") {
+                MonthMenuItems { month in
+                    Task { await model.edit(OrbitFiles.sharedID, .stopService(service: service.name, month)) }
+                }
+            }
+        }
+    }
+
+    /// "+ bill" shows on hover, and always once the service has a bill.
+    private func showsBill(_ service: ServiceLine) -> Bool {
+        guard let id = service.sharedID else { return false }
+        return hovered == service.name || (model.store.bills[OrbitFiles.sharedID]?.contains { $0.key == id } ?? false)
     }
 
     private func links(_ shared: Card) -> some View {

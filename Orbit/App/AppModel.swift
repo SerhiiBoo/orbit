@@ -123,13 +123,22 @@ final class AppModel {
         Costs.total(all: store.cards, shared: store.shared)
     }
 
-    /// Month costs, worked out once per store read: a page reads them many times per draw.
+    /// Month costs, worked out once per store read or write: a page reads them many times per draw.
+    /// The cache holds through `historyMonth`; once the month turns, reads compute fresh until the next refresh.
     private var historyByCard: [String: AppHistory] = [:]
-    private(set) var sharedHistory = AppHistory(cardID: OrbitFiles.sharedID, first: nil, months: [:], services: [])
+    private var cachedSharedHistory: AppHistory?
+    private var historyMonth = Month.current()
 
     func history(_ card: Card) -> AppHistory {
-        historyByCard[card.id]
-            ?? CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: .current())
+        let now = Month.current()
+        if now == historyMonth, let cached = historyByCard[card.id] { return cached }
+        return CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: now)
+    }
+
+    var sharedHistory: AppHistory {
+        let now = Month.current()
+        if now == historyMonth, let cached = cachedSharedHistory { return cached }
+        return CostHistory.shared(store.shared, all: store.cards, bills: store.bills, through: now)
     }
 
     /// Apps that spent anything, in card order.
@@ -139,22 +148,26 @@ final class AppModel {
 
     private func refreshHistories() {
         let through = Month.current()
+        historyMonth = through
         historyByCard = Dictionary(store.cards.map { card in
             (card.id, CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: through))
         }, uniquingKeysWith: { first, _ in first })
-        sharedHistory = CostHistory.shared(store.shared, all: store.cards, bills: store.bills, through: through)
+        cachedSharedHistory = CostHistory.shared(store.shared, all: store.cards, bills: store.bills, through: through)
     }
 
-    /// Adds a bill line; a failed write shows its reason.
+    /// Adds a bill line off the main actor; a failed write shows a plain reason.
     @discardableResult
-    func logBill(_ cardID: String, _ bill: Bill) -> Bool {
+    func logBill(_ cardID: String, _ bill: Bill) async -> Bool {
         do {
-            try store.logBill(cardID, bill)
+            try await store.writeBill(cardID, bill)
+            refreshHistories()
             return true
+        } catch CardStoreError.invalidBillKey {
+            editError = "This service name can't be used for a bill. Rename the service and try again."
         } catch {
-            editError = "Orbit couldn't save this bill: \(error.localizedDescription)"
-            return false
+            editError = "Orbit couldn't save this bill. Check the cards folder is reachable and try again."
         }
+        return false
     }
 
     // MARK: Edits
@@ -164,6 +177,7 @@ final class AppModel {
     func edit(_ cardID: String, _ edit: CardEdit) async -> Bool {
         do {
             try await store.write(cardID, edit)
+            refreshHistories()
             return true
         } catch CardStoreError.unchanged {
             return false
