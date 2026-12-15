@@ -39,6 +39,7 @@ enum SeedFolder {
             return nil
         }
         defaults.removePersistentDomain(forName: defaultsSuite)
+        SeedKeys.prepare(repo: repos.appending(path: "vivi"), defaults: defaults)
         return (copy, defaults, true)
     }
 

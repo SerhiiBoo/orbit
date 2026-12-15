@@ -44,9 +44,15 @@ final class AppModel {
     var mediaVersion = 0
     /// A media window to open or point at an image; RootView opens the window, the window takes it.
     var mediaRequest: MediaRequest?
+    /// Each app's keys from its repo's `secrets.yml`.
+    let keys: KeysCenter
 
-    init(store: CardStore, defaults: UserDefaults, mediaRoot: URL, route: Route = .overview, isSnapshot: Bool = false) {
+    init(
+        store: CardStore, defaults: UserDefaults, mediaRoot: URL, route: Route = .overview, isSnapshot: Bool = false,
+        keyVault: KeyVault = KeyVault(), keysOnline: Bool = true
+    ) {
         self.store = store
+        self.keys = KeysCenter(vault: keyVault, online: keysOnline, defaults: defaults, cards: store.folder)
         self.mediaRoot = mediaRoot
         self.defaults = defaults
         self.route = route
@@ -106,6 +112,8 @@ final class AppModel {
             let info = await RepoInfo.read(repo: path)
             if repoPaths[id] == path, repos[id] != info { repos[id] = info }
         }
+        // Agents may have added keys to a secrets.yml meanwhile.
+        await keys.loadAll(cards)
     }
 
     func repo(_ cardID: String) -> RepoInfo? { repos[cardID] }

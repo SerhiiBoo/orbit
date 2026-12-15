@@ -41,6 +41,11 @@ enum OrbitMain {
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
             AICheck.run(model)
         }
+        if CommandLine.arguments.contains("-keysCheck"), options.seed {
+            let model = AppSetup.makeModel()
+            Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
+            KeysCheck.run(model)
+        }
         if CommandLine.arguments.contains("-mediaCheck"), options.seed {
             let model = AppSetup.makeModel()
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }

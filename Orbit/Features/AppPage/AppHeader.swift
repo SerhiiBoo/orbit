@@ -24,7 +24,9 @@ struct AppHeader: View {
                 developFigure
                 installedFigure
                 costFigure
+                KeysFigure(card: card)
             }
+            .fixedSize()
             sinceLooked
         }
     }

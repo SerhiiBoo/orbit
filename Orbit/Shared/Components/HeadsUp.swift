@@ -15,7 +15,15 @@ struct HeadsUpFlag: Identifiable, Equatable {
 
 extension AppModel {
     func headsUp(_ card: Card, now: Date = Clock.now) -> [HeadsUpFlag] {
-        expiryFlags(card, now: now) + shipFlags(card)
+        keyFlags(card) + expiryFlags(card, now: now) + shipFlags(card)
+    }
+
+    /// Keys from the app's secrets.yml that have no value yet.
+    private func keyFlags(_ card: Card) -> [HeadsUpFlag] {
+        guard let missing = keys.keys(card.id)?.missing, missing > 0 else { return [] }
+        let text = missing == 1 ? "1 key missing" : "\(missing) keys missing"
+        return [HeadsUpFlag(id: "keys", text: text, short: text, symbol: "key.fill", color: Theme.alert,
+                            help: "Add them in the app's Keys")]
     }
 
     private func expiryFlags(_ card: Card, now: Date) -> [HeadsUpFlag] {

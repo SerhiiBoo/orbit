@@ -4,6 +4,8 @@ enum Route: Hashable {
     case overview
     case shared
     case history
+    /// Every app's keys (Keys look C).
+    case keys
     case app(String)
     /// The app page with its costs popover open.
     case appCosts(String)
@@ -16,6 +18,7 @@ enum Route: Hashable {
         case "overview": self = .overview
         case "shared": self = .shared
         case "history": self = .history
+        case "keys": self = .keys
         case "palette": self = .palette
         case "totals": self = .app("vivi")
         case "app" where parts.count >= 2:
@@ -28,7 +31,7 @@ enum Route: Hashable {
     var cardID: String? {
         switch self {
         case .app(let id), .appCosts(let id): id
-        case .overview, .shared, .history, .palette: nil
+        case .overview, .shared, .history, .keys, .palette: nil
         }
     }
 }
@@ -52,6 +55,8 @@ enum Panel: Equatable {
     case output
     /// The card's images: grid by category, or one image large when `preview` names its file.
     case media(preview: String?)
+    /// The app's keys from its `secrets.yml`.
+    case keys
 
     #if DEBUG
     /// The panel a `-route` opens; `step` opens the first Next step of the card.
@@ -76,6 +81,7 @@ enum Panel: Equatable {
         case "output": self = .output
         // `-route app/<id>/media -draft <file name>` opens that image large.
         case "media": self = .media(preview: LaunchOptions.current.draft)
+        case "keys": self = .keys
         default: return nil
         }
     }

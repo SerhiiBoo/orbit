@@ -29,9 +29,11 @@ enum AppSetup {
         let store = CardStore(folder: folder, defaults: defaults)
         let route = options.route.flatMap(Route.init(launch:)) ?? .overview
         // `-route palette` is the Overview with the palette open over it.
+        // Seed runs keep their sample keys under their own prefix and never reach a real project.
         let model = AppModel(
             store: store, defaults: defaults, mediaRoot: media, route: route == .palette ? .overview : route,
-            isSnapshot: options.snapshotPath != nil
+            isSnapshot: options.snapshotPath != nil,
+            keyVault: KeyVault(prefix: options.seed ? KeysCenter.seedPrefix : "orbit"), keysOnline: !options.seed
         )
         model.paletteShown = route == .palette
         return model
@@ -59,6 +61,7 @@ enum AppSetup {
             )
         }
         #endif
+        await model.keys.loadAll(model.cards)
         await model.loadRepos()
     }
 }

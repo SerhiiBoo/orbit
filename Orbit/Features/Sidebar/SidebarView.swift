@@ -20,6 +20,9 @@ struct SidebarView: View {
             SidebarRow(selected: current == .history, accent: Theme.ink, space: selectionSpace) {
                 pageRow("Cost history", icon: "chart.bar.xaxis")
             } open: { go(.history) }
+            SidebarRow(selected: current == .keys, accent: Theme.ink, space: selectionSpace) {
+                pageRow("Keys", icon: "key")
+            } open: { go(.keys) }
             Section {
                 ForEach(cards.filter { $0.status == .active }) { card in
                     appRow(card)
@@ -63,7 +66,10 @@ struct SidebarView: View {
     private func appRow(_ card: Card) -> some View {
         let accent = Color(cardAccent: card.accent)
         return SidebarRow(selected: current == .app(card.id), accent: accent, space: selectionSpace) {
-            SidebarAppRow(card: card, updated: model.store.isUpdated(card.id), pinned: model.isPinned(card.id))
+            SidebarAppRow(
+                card: card, updated: model.store.isUpdated(card.id), pinned: model.isPinned(card.id),
+                missingKeys: model.keys.keys(card.id)?.missing ?? 0
+            )
                 .opacity(card.status == .resting ? 0.55 : 1)
         } open: { go(.app(card.id)) }
         .keepOnTopMenu(card.id)
@@ -132,6 +138,8 @@ struct SidebarAppRow: View {
     let card: Card
     let updated: Bool
     var pinned = false
+    /// Keys from secrets.yml with no value yet.
+    var missingKeys = 0
 
     var body: some View {
         let accent = Color(cardAccent: card.accent)
@@ -158,6 +166,14 @@ struct SidebarAppRow: View {
                 }
             }
             Spacer(minLength: 0)
+            if missingKeys > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "key.fill").font(Theme.plain(8, .bold))
+                    Text("\(missingKeys)").font(Theme.plain(10, .bold))
+                }
+                .foregroundStyle(Theme.alert)
+                .help(missingKeys == 1 ? "1 key missing" : "\(missingKeys) keys missing")
+            }
             if updated {
                 Circle().fill(accent).frame(width: 6, height: 6)
                     .background(PulseGlow(color: accent.opacity(0.5), radius: 6, solid: true))
