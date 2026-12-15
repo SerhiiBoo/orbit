@@ -64,6 +64,8 @@ install: ## Replace /Applications/Orbit.app with the exported build and open it 
 	-osascript -e 'tell application "$(INSTALLED)" to quit' 2>/dev/null
 	@# Open right after quit hands the launch to the quitting app, and nothing runs.
 	@for i in $$(seq 50); do pgrep -qf "$(INSTALLED)/Contents/MacOS" || break; sleep 0.2; done
+	@# An open sheet or file picker refuses the quit; the old build then keeps running.
+	@! pgrep -qf "$(INSTALLED)/Contents/MacOS" || echo "WARNING: Orbit did not quit (a sheet or dialog open?). Quit it and open it again to run the new build."
 	rm -rf "$(INSTALLED)"
 	ditto "$(RELEASE_APP)" "$(INSTALLED)"
 	codesign --verify --deep --strict "$(INSTALLED)"
