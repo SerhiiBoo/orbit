@@ -1,8 +1,7 @@
 import OrbitCore
 import SwiftUI
 
-/// One app's spending month by month as the page shows it: the app's own services, or the shared
-/// services counted once, so the lines add up to the total.
+/// One app's spending month by month as the page shows it: own services plus its part of the shared ones.
 struct HistoryLine: Identifiable {
     let id: String
     let name: String

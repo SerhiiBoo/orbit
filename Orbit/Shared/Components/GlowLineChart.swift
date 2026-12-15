@@ -12,6 +12,7 @@ struct GlowLineChart: View {
     private let selected: Binding<Month?>?
     private let showsMonths: Bool
     private let glow: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     init(
         values: [(Month, Decimal)], colors: [Color] = [GlowLineChart.violet, GlowLineChart.pink],
@@ -52,9 +53,10 @@ struct GlowLineChart: View {
             if sharp, let point = selectedPoint {
                 RuleMark(x: .value("Month", point.index)).foregroundStyle(Theme.ink.opacity(0.12))
                 PointMark(x: .value("Month", point.index), y: .value("Spent", point.amount))
-                    .foregroundStyle((colors.last ?? Self.pink).opacity(0.25)).symbolSize(420)
+                    .foregroundStyle((colors.last ?? Self.pink).opacity(colorScheme == .dark ? 0.25 : 0.4)).symbolSize(420)
+                // A white centre vanishes on a light tile, so light mode uses dark ink.
                 PointMark(x: .value("Month", point.index), y: .value("Spent", point.amount))
-                    .foregroundStyle(.white).symbolSize(70)
+                    .foregroundStyle(Theme.ink).symbolSize(70)
             }
         }
         // Room at both ends for the round line caps and the first and last month labels.

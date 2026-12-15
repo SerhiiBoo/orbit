@@ -127,8 +127,10 @@ All writes go through `CardStore` as today; every date defaults to this month.
   12 months / this year / last year / All; one smooth total line, violet→pink gradient with a soft glow and a
   fading fill, no grid, no axis numbers, month labels only. Click or hover a month to select it (rule + dot).
 - Side panel in the tile: "By app" segmented capsule for the selected month, then each app and its amount.
-- Below: one card per app with spending (Shared included): total so far, this year's amount, a glow line in the
-  app's colour. Click opens that app's page with its costs popover.
+- Below: one card per app with spending: total so far, this year's amount, a glow line in the app's colour.
+  Each card and "By app" row includes the app's part of the shared services, so it matches that app's costs
+  popover; there is no Shared card. Header totals add the apps up plus any shared cost from a month with no
+  active app, so each shared service counts once. Click opens that app's page with its costs popover.
 - Fits 1726 × 987 without scrolling; with more than 6 apps the cards row scrolls sideways.
 
 ## Left to the builder

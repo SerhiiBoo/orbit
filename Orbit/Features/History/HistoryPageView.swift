@@ -12,10 +12,11 @@ struct HistoryPageView: View {
 
     var body: some View {
         let lines = self.lines
+        let unassigned = self.unassigned
         let now = Month.current()
         VStack(alignment: .leading, spacing: 22) {
-            if let first = lines.compactMap(\.first).min() {
-                let totals = Totals(lines: lines, first: first, now: now)
+            if let first = (lines.compactMap(\.first) + unassigned.keys).min() {
+                let totals = Totals(lines: lines, unassigned: unassigned, first: first, now: now)
                 header(totals)
                 tile(totals, lines: lines)
                 cards(lines, months: first.months(to: now), now: now)
@@ -40,20 +41,23 @@ struct HistoryPageView: View {
 
     // MARK: Data
 
-    /// Each app's own services, then the shared services once, so nothing counts twice.
+    /// Each app as its costs popover counts it: own services plus its part of the shared ones.
     private var lines: [HistoryLine] {
-        let apps = model.histories.compactMap { history -> HistoryLine? in
+        model.histories.compactMap { history in
             guard let card = model.card(history.cardID) else { return nil }
-            let own = history.services.filter { $0.sharedID == nil }
-                .reduce(into: [Month: Decimal]()) { months, service in
-                    for (month, amount) in service.amounts { months[month, default: 0] += amount }
-                }
-            let line = HistoryLine(id: card.id, name: card.name, color: Color(cardAccent: card.accent), months: own)
-            return line.total == 0 ? nil : line
+            return HistoryLine(id: card.id, name: card.name, color: Color(cardAccent: card.accent), months: history.months)
         }
-        let shared = model.sharedHistory
-        guard shared.total != 0 else { return apps }
-        return apps + [HistoryLine(id: OrbitFiles.sharedID, name: "Shared", color: .gray, months: shared.months)]
+    }
+
+    /// Shared costs in months when no app was active, so the totals still count every shared service once.
+    private var unassigned: [Month: Decimal] {
+        var left = model.sharedHistory.months
+        for history in model.histories {
+            for service in history.services where service.sharedID != nil {
+                for (month, amount) in service.amounts { left[month, default: 0] -= amount }
+            }
+        }
+        return left.filter { $0.value != 0 }
     }
 
     // MARK: Header
@@ -152,7 +156,7 @@ struct HistoryPageView: View {
     private func card(_ line: HistoryLine, months: [Month], now: Month) -> some View {
         HistoryAppCard(line: line, months: months, now: now) {
             model.panel = nil
-            model.route = line.id == OrbitFiles.sharedID ? .shared : .appCosts(line.id)
+            model.route = .appCosts(line.id)
         }
     }
 }
@@ -178,11 +182,11 @@ private struct Totals {
     let now: Month
     private let byMonth: [Month: Decimal]
 
-    init(lines: [HistoryLine], first: Month, now: Month) {
+    init(lines: [HistoryLine], unassigned: [Month: Decimal], first: Month, now: Month) {
         self.first = first
         self.now = now
         byMonth = Dictionary(uniqueKeysWithValues: first.months(to: now).map { month in
-            (month, lines.reduce(Decimal(0)) { $0 + $1.amount(month) })
+            (month, lines.reduce(unassigned[month] ?? 0) { $0 + $1.amount(month) })
         })
     }
 
