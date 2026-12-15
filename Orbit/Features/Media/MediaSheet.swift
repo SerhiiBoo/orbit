@@ -16,6 +16,15 @@ struct MediaSheet: View {
     @State private var error: String?
     /// "Added 4 images to Screenshots" after a drop or a pick.
     @State private var notice: String?
+    /// The last image moved to the Trash, so Undo can put it back.
+    @State private var undo: Undo?
+    /// The tile under the pointer shows its Trash button.
+    @State private var hovered: URL?
+
+    private struct Undo {
+        let trashed: URL
+        let original: URL
+    }
     /// The category chip a drag is over; dropping there files the images under it.
     @State private var chipTarget: String?
 
@@ -31,14 +40,22 @@ struct MediaSheet: View {
         PopoverContent(width: 920, padding: 22) {
             VStack(alignment: .leading, spacing: 16) {
                 if let preview {
-                    MediaPreview(item: preview, items: shown.contains(preview) ? shown : items, open: open)
+                    MediaPreview(item: preview, items: shown.contains(preview) ? shown : items, open: open, delete: trash)
                 } else {
                     grid
                 }
                 if let error {
                     Text(error).font(Theme.plain(11)).foregroundStyle(Theme.alert)
                 } else if let notice {
-                    Text(notice).font(Theme.plain(11)).foregroundStyle(Theme.sub)
+                    HStack(spacing: 10) {
+                        Text(notice).font(Theme.plain(11)).foregroundStyle(Theme.sub)
+                        if undo != nil {
+                            Button("Undo", action: putBack)
+                                .font(Theme.plain(11, .semibold))
+                                .buttonStyle(.pointer)
+                                .keyboardShortcut("z", modifiers: .command)
+                        }
+                    }
                 }
                 SheetFooter(hint: hint, primary: "Done") { model.panel = nil }
             }
@@ -137,12 +154,27 @@ struct MediaSheet: View {
                 .frame(height: 150)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Theme.tileFill))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.tileStroke))
+                .overlay(alignment: .topTrailing) {
+                    if hovered == item.url {
+                        Button { trash(item) } label: {
+                            Image(systemName: "trash")
+                                .font(Theme.plain(11, .semibold)).foregroundStyle(Theme.text)
+                                .frame(width: 26, height: 26)
+                                .background(Circle().fill(Theme.popover.opacity(0.92)))
+                                .overlay(Circle().stroke(Theme.ink.opacity(0.14)))
+                        }
+                        .buttonStyle(.pointer)
+                        .help("Move to Trash")
+                        .padding(6)
+                    }
+                }
             Text(item.name).font(Theme.plain(11, .medium)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
             Text(item.sizeText).font(Theme.plain(10)).foregroundStyle(Theme.faint).lineLimit(1)
         }
         .contentShape(Rectangle())
         .onTapGesture { open(item) }
         .pointerStyle(.link)
+        .onHover { inside in hovered = inside ? item.url : (hovered == item.url ? nil : hovered) }
         .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
         .contextMenu { menu(item) }
     }
@@ -221,14 +253,36 @@ struct MediaSheet: View {
     private func added(_ count: Int, to category: String) {
         error = nil
         notice = count == 1 ? "Added 1 image to \(category)" : "Added \(count) images to \(category)"
+        undo = nil
         filter = category
         model.panel = .media(preview: nil)
         changed()
     }
 
+    /// Moves the image to the Trash. In the large view the next image (or the one before) takes its place.
     private func trash(_ item: MediaItem) {
+        let list = shown.contains(item) ? shown : items
+        let next = list.firstIndex(of: item).flatMap { index in
+            list.indices.contains(index + 1) ? list[index + 1] : (index > 0 ? list[index - 1] : nil)
+        }
         do {
-            try MediaActions.trash(item)
+            let trashed = try MediaActions.trash(item)
+            error = nil
+            notice = "Moved \(item.name) to the Trash"
+            undo = trashed.map { Undo(trashed: $0, original: item.url) }
+            if preview != nil { model.panel = .media(preview: next?.name) }
+            changed()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func putBack() {
+        guard let undo else { return }
+        do {
+            try MediaActions.putBack(undo.trashed, to: undo.original)
+            notice = "Put back \(undo.original.lastPathComponent)"
+            self.undo = nil
             changed()
         } catch {
             self.error = error.localizedDescription

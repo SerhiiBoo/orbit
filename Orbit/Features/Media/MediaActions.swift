@@ -20,8 +20,15 @@ enum MediaActions {
     }
 
     /// Moves the file to the Trash, so it can be put back from Finder.
-    static func trash(_ item: MediaItem) throws {
-        try FileManager.default.trashItem(at: item.url, resultingItemURL: nil)
+    /// Returns where the file now is in the Trash, for Undo.
+    static func trash(_ item: MediaItem) throws -> URL? {
+        var moved: NSURL?
+        try FileManager.default.trashItem(at: item.url, resultingItemURL: &moved)
+        return moved as URL?
+    }
+
+    static func putBack(_ trashed: URL, to original: URL) throws {
+        try FileManager.default.moveItem(at: trashed, to: original)
     }
 
     /// Asks for images in an open panel and copies them into the category.

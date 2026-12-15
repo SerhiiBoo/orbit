@@ -4,6 +4,15 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-15 (build 28)
+
+### Added
+- Media: Delete moves an image to the Trash, from the large view (button or ⌫) or the Trash button on a grid tile under the pointer. Undo (⌘Z) puts it back; the large view moves on to the next image.
+- Media large view shows "9 of 35".
+
+### Fixed
+- ← and → in the Media large view did nothing: they waited for keyboard focus the view never had. They now work as shortcuts of the side buttons, which are round and easier to see.
+
 ## [0.13.0] - 2026-12-15 (build 27)
 
 ### Added

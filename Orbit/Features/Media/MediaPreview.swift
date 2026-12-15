@@ -1,12 +1,14 @@
 import OrbitCore
 import SwiftUI
 
-/// One image large, with its size and the share actions. ← and → step through the list, Esc goes back.
+/// One image large, with its size and the share actions. ← and → (or the side buttons) step through the list,
+/// ⌫ moves it to the Trash, Esc goes back.
 struct MediaPreview: View {
     @Environment(AppModel.self) private var model
     let item: MediaItem
     let items: [MediaItem]
     let open: (MediaItem) -> Void
+    let delete: (MediaItem) -> Void
     @State private var copied = false
 
     var body: some View {
@@ -23,11 +25,6 @@ struct MediaPreview: View {
             .frame(maxHeight: .infinity)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .focusable()
-        .focusEffectDisabled()
-        .onKeyPress(.leftArrow) { move(-1, from: index) }
-        .onKeyPress(.rightArrow) { move(1, from: index) }
-        .onExitCommand { model.panel = .media(preview: nil) }
     }
 
     private var header: some View {
@@ -40,9 +37,10 @@ struct MediaPreview: View {
                 .font(Theme.plain(12, .medium)).foregroundStyle(Theme.sub)
             }
             .buttonStyle(.pointer)
+            .keyboardShortcut(.cancelAction)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).font(Theme.plain(13, .semibold)).lineLimit(1).truncationMode(.middle)
-                Text(item.category + " · " + item.sizeText).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                Text(subtitle).font(Theme.plain(11)).foregroundStyle(Theme.faint)
             }
             Spacer()
             Button {
@@ -57,8 +55,19 @@ struct MediaPreview: View {
             ShareLink(item: item.url) {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
+            Button { delete(item) } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .keyboardShortcut(.delete, modifiers: [])
+            .help("Move to Trash (⌫)")
         }
         .onChange(of: item) { copied = false }
+    }
+
+    /// "Screenshots · 1320 × 2868 · 704 KB · 3 of 35".
+    private var subtitle: String {
+        let place = items.firstIndex(of: item).map { " · \($0 + 1) of \(items.count)" } ?? ""
+        return item.category + " · " + item.sizeText + place
     }
 
     @ViewBuilder
@@ -71,13 +80,11 @@ struct MediaPreview: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pointer)
-        .foregroundStyle(target == nil ? Theme.hair : Theme.sub)
+        .foregroundStyle(target == nil ? Theme.hair : Theme.text)
+        .background(Circle().fill(Theme.ink.opacity(target == nil ? 0.02 : 0.07)).frame(width: 40, height: 40))
         .disabled(target == nil)
-    }
-
-    private func move(_ offset: Int, from index: Int?) -> KeyPress.Result {
-        guard let index, items.indices.contains(index + offset) else { return .ignored }
-        open(items[index + offset])
-        return .handled
+        // Shortcuts on the buttons work without the image having keyboard focus.
+        .keyboardShortcut(offset < 0 ? .leftArrow : .rightArrow, modifiers: [])
+        .help(offset < 0 ? "Previous (←)" : "Next (→)")
     }
 }

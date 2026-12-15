@@ -42,6 +42,14 @@ enum MediaCheck {
         check(MediaFolder.scan(root: root, cardID: "wimmo").count == 8, "scan sees all 8")
         check((try? MediaFolder.add(loose, category: "../x", root: root, cardID: "wimmo")) == nil, "a category with a slash is refused")
 
+        // Trash and Undo, on a seed copy only.
+        if let first = MediaFolder.scan(root: root, cardID: "wimmo").first {
+            let trashed = try? MediaActions.trash(first)
+            check(trashed != nil && !files.fileExists(atPath: first.url.path(percentEncoded: false)), "trash moves the image out")
+            if let trashed { try? MediaActions.putBack(trashed, to: first.url) }
+            check(files.fileExists(atPath: first.url.path(percentEncoded: false)), "undo puts it back")
+        }
+
         try? files.removeItem(at: source)
         print(ok ? "== Media check passed" : "== Media check FAILED")
         fflush(stdout)
