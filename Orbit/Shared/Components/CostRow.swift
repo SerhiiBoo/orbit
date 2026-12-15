@@ -50,6 +50,39 @@ struct PriceLabel: View {
     }
 }
 
+/// A row's price with "$X so far" under it.
+struct SoFarLabel<Content: View>: View {
+    let total: Decimal
+    @ViewBuilder let price: Content
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            price
+            Text("\(Money.text(total)) so far").font(Theme.plain(10)).foregroundStyle(Theme.faint)
+        }
+    }
+}
+
+/// "+ bill": logs what a metered service really charged in a month.
+struct BillChip: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 3) {
+                Image(systemName: "plus")
+                Text("bill")
+            }
+            .font(Theme.plain(10.5, .semibold)).foregroundStyle(Theme.sub)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(Capsule().stroke(Theme.ink.opacity(0.18)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.pointer)
+        .help("Log a bill")
+    }
+}
+
 /// Small uppercase section title inside the cost popovers.
 struct CostSectionTitle: View {
     let title: String

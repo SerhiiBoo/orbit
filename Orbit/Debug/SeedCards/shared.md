@@ -4,7 +4,7 @@ updated: 2026-12-11
 ---
 
 ## Services
-- `apple-developer` Apple Developer Program · team 7SVX3S6K79 · $99/yr
+- `apple-developer` Apple Developer Program · team 7SVX3S6K79 · from 2026-03 · $99/yr
 - `cloudflare` Cloudflare · sites and Workers · ?
 
 ## Links

@@ -76,13 +76,12 @@ devices: [iPhone Air, iPhone Max, TestFlight]
 - GitHub: SerhiiBoo
 
 ## Services
-- Supabase · accounts, Territory, retention cron, edge functions · ?
-- Resend · sign-in code and waiting-list emails · ?
-- Cloudflare Turnstile · waiting-list bot check · ?
-- PostHog EU · anonymous analytics, opt-in · ?
-- iCloud / CloudKit · sync between phones · $0
-- WeatherKit · included in the Developer Program · $0
-- Domain vivipets.app · site and email · ?
+- Supabase · accounts, Territory, edge functions · from 2025-10 · $0 to 2026-05 · $25/mo
+- Domain vivipets.app · site and email · from 2026-02 · $8/yr
+- Resend · sign-in code emails · from 2025-11 · $0
+- PostHog EU · anonymous analytics · from 2026-06 · $0
+- iCloud / CloudKit · sync between phones · from 2025-10 · $0
+- Expo EAS · builds before the native app · from 2025-10 · stopped 2026-01 · $19/mo
 
 ## Notes
 - Ask Albina for a fresh Luna photo before the screenshot round.

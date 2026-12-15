@@ -66,10 +66,12 @@ struct AppHeader: View {
     private var costFigure: some View {
         let cost = model.cost(card)
         let unknown = cost.perMonth == 0 && cost.missing > 0
+        let spent = model.history(card).total
+        let caption = spent == 0 ? period.words : "\(period.words) · \(Money.text(spent)) so far"
         return Button {
             model.panel = .appCosts
         } label: {
-            figure(unknown ? "set price" : Money.text(cost.perMonth, period), period.words, valueColor: unknown ? Theme.amber : Theme.text)
+            figure(unknown ? "set price" : Money.text(cost.perMonth, period), caption, valueColor: unknown ? Theme.amber : Theme.text)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pointer)

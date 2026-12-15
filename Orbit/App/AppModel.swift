@@ -52,6 +52,7 @@ final class AppModel {
         self.pins = defaults.stringArray(forKey: Self.pinsKey) ?? []
         self.sidebarOrder = defaults.stringArray(forKey: Self.sidebarOrderKey) ?? []
         store.onLoad = { [weak self] in
+            self?.refreshHistories()
             Task { await self?.loadRepos() }
         }
     }
@@ -122,16 +123,38 @@ final class AppModel {
         Costs.total(all: store.cards, shared: store.shared)
     }
 
+    /// Month costs, worked out once per store read: a page reads them many times per draw.
+    private var historyByCard: [String: AppHistory] = [:]
+    private(set) var sharedHistory = AppHistory(cardID: OrbitFiles.sharedID, first: nil, months: [:], services: [])
+
     func history(_ card: Card) -> AppHistory {
-        CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: .current())
+        historyByCard[card.id]
+            ?? CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: .current())
     }
 
+    /// Apps that spent anything, in card order.
     var histories: [AppHistory] {
-        CostHistory.all(cards: store.cards, shared: store.shared, bills: store.bills, through: .current())
+        store.cards.map(history).filter { $0.total != 0 }
     }
 
-    var sharedHistory: AppHistory {
-        CostHistory.shared(store.shared, all: store.cards, bills: store.bills, through: .current())
+    private func refreshHistories() {
+        let through = Month.current()
+        historyByCard = Dictionary(store.cards.map { card in
+            (card.id, CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: through))
+        }, uniquingKeysWith: { first, _ in first })
+        sharedHistory = CostHistory.shared(store.shared, all: store.cards, bills: store.bills, through: through)
+    }
+
+    /// Adds a bill line; a failed write shows its reason.
+    @discardableResult
+    func logBill(_ cardID: String, _ bill: Bill) -> Bool {
+        do {
+            try store.logBill(cardID, bill)
+            return true
+        } catch {
+            editError = "Orbit couldn't save this bill: \(error.localizedDescription)"
+            return false
+        }
     }
 
     // MARK: Edits

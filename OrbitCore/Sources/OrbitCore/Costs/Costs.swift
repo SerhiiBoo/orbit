@@ -30,9 +30,10 @@ public struct AppCost: Sendable, Equatable {
 /// Overall total = every app's own services + each shared service once.
 public enum Costs {
     public static func app(_ card: Card, shared: Card?, all: [Card]) -> AppCost {
-        let own = card.services.map(item)
-        let shares = unique(card.shared).map { id -> CostItem in
+        let own = running(card.services).map(item)
+        let shares = unique(card.shared).compactMap { id -> CostItem? in
             guard let service = shared?.services.first(where: { $0.sharedID == id }) else { return missingShared(id) }
+            guard running([service]).count == 1 else { return nil }
             let users = max(1, all.filter { $0.shared.contains(id) }.count)
             let perMonth = service.price.perMonth.map { $0 / Decimal(users) }
             let note = label(service.price).map { "\($0) ÷ \(users) \(users == 1 ? "app" : "apps")" }
@@ -44,7 +45,7 @@ public enum Costs {
 
     public static func total(all: [Card], shared: Card?) -> (perMonth: Decimal, missing: Int, perApp: [(Card, AppCost)], shared: [CostItem]) {
         let services = shared?.services ?? []
-        let listed = services.map { service -> CostItem in
+        let listed = running(services).map { service -> CostItem in
             let users = all.filter { card in service.sharedID.map(card.shared.contains) ?? false }.count
             var item = item(service)
             item.note = appCount(users)
@@ -76,6 +77,12 @@ public enum Costs {
         ))
         if cents == whole { return "$" + whole.stringValue }
         return "$" + String(format: "%.2f", cents.doubleValue)
+    }
+
+    /// A service stopped this month or earlier no longer costs anything per month.
+    private static func running(_ services: [ServiceLine]) -> [ServiceLine] {
+        let now = Month.current()
+        return services.filter { $0.stopped.map { $0 > now } ?? true }
     }
 
     private static func item(_ service: ServiceLine) -> CostItem {

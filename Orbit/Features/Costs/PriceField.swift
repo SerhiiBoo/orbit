@@ -1,16 +1,18 @@
 import OrbitCore
 import SwiftUI
 
-/// A price being typed: amount, then per month or per year. Enter saves, Escape cancels.
+/// A price being typed: amount, per month or per year, and the month it applies from.
+/// Enter saves, Escape cancels.
 struct PriceField: View {
-    let onSave: (Price) -> Void
+    let onSave: (Price, Month) -> Void
     let onCancel: () -> Void
     @State private var text: String
     @State private var yearly: Bool
+    @State private var from = Month.current()
     @State private var invalid = false
     @FocusState private var focused: Bool
 
-    init(price: Price, draft: String? = nil, onSave: @escaping (Price) -> Void, onCancel: @escaping () -> Void) {
+    init(price: Price, draft: String? = nil, onSave: @escaping (Price, Month) -> Void, onCancel: @escaping () -> Void) {
         self.onSave = onSave
         self.onCancel = onCancel
         let draft = draft.map { $0.hasPrefix("$") ? $0 : "$" + $0 }
@@ -49,6 +51,7 @@ struct PriceField: View {
             .buttonStyle(.pointer)
             .menuIndicator(.hidden)
             .fixedSize()
+            MonthPicker(month: $from)
         }
         .onAppear { focused = true }
     }
@@ -58,7 +61,7 @@ struct PriceField: View {
             invalid = true
             return
         }
-        onSave(amount == 0 ? .free : (yearly ? .yearly(amount) : .monthly(amount)))
+        onSave(amount == 0 ? .free : (yearly ? .yearly(amount) : .monthly(amount)), from)
     }
 
     /// "$25", "25", "9.99"; nil for anything else or a negative number.
@@ -67,5 +70,40 @@ struct PriceField: View {
         guard !digits.isEmpty, digits.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == ".") }),
               digits.filter({ $0 == "." }).count <= 1 else { return nil }
         return Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX"))
+    }
+}
+
+/// A bill being typed: amount and month. Enter saves, Escape cancels.
+struct BillField: View {
+    let onSave: (Decimal, Month) -> Void
+    let onCancel: () -> Void
+    @State private var text = "$"
+    @State private var month = Month.current()
+    @State private var invalid = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            TextField("$0", text: $text)
+                .textFieldStyle(.plain)
+                .font(Theme.rounded(13, .semibold))
+                .frame(width: 52)
+                .focused($focused)
+                .onSubmit(save)
+                .onExitCommand(perform: onCancel)
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 7).fill(Theme.ink.opacity(0.1)))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(invalid ? Theme.amber : Theme.ink.opacity(0.4)))
+            MonthPicker(month: $month, prefix: "")
+        }
+        .onAppear { focused = true }
+    }
+
+    private func save() {
+        guard let amount = PriceField.amount(text) else {
+            invalid = true
+            return
+        }
+        onSave(amount, month)
     }
 }

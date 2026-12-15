@@ -60,14 +60,14 @@ extension RoundTrip {
         check(!store.isUpdated("vivi"), "isUpdated(vivi) false right after markOpened")
 
         do {
-            try store.edit("vivi", .setPrice(service: "Supabase", .monthly(25)))
+            try store.edit("vivi", .setPrice(service: "Supabase", .monthly(30)))
         } catch {
             check(false, "setPrice write: \(error.localizedDescription)")
         }
         let final = read(store.fileURL("vivi"))
         check(final.contains(outsideLink), "final file keeps the outside link")
         check(final.contains("- [x] Personal-data reductions"), "final file keeps the toggleStep edit")
-        check(final.contains("edge functions · $25/mo"), "final file has the setPrice edit")
+        check(final.contains("$0 to 2026-05 · $30/mo"), "final file has the setPrice edit")
         print("   sinceLooked(vivi): \(store.sinceLooked("vivi").map(\.text))")
         print("--- final vivi.md")
         print(final, terminator: "")
@@ -111,8 +111,9 @@ extension RoundTrip {
         let total = Costs.total(all: store.cards, shared: store.shared)
         print("   Total per month \(money(total.perMonth)), \(total.missing) without price")
         let share = cost.shares.first { $0.name == "Apple Developer Program" }
-        let ok = share?.perMonth == Decimal(string: "1.65") && total.perMonth == Decimal(string: "8.25")
-        print(ok ? "OK Vivi share Apple Developer Program $1.65, total $8.25" : "FAIL cost numbers")
+        // $99/yr shared + Supabase $25/mo + domain $8/yr; Expo EAS is stopped.
+        let ok = share?.perMonth == Decimal(string: "1.65") && Costs.displayPerMonth(total.perMonth) == "$33.92"
+        print(ok ? "OK Vivi share Apple Developer Program $1.65, total $33.92" : "FAIL cost numbers")
         let installs = InstallLog.latest(folder: seed, cardID: "vivi", devices: vivi.devices)
         for device in vivi.devices {
             let line = installs[device].map { "\($0.version) (\($0.build)) \($0.channel) \($0.date.formatted(.iso8601))" } ?? "–"

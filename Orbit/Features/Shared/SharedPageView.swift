@@ -135,9 +135,11 @@ struct SharedPageView: View {
     @ViewBuilder
     private func price(_ service: ServiceLine) -> some View {
         if editing == service.name {
-            PriceField(price: service.price) { price in
+            PriceField(price: service.price) { price, from in
                 editing = nil
-                if price != service.price { Task { await model.edit(OrbitFiles.sharedID, .setPrice(service: service.name, price)) } }
+                if price != service.price {
+                    Task { await model.edit(OrbitFiles.sharedID, .changePrice(service: service.name, price, from: from)) }
+                }
             } onCancel: {
                 editing = nil
             }
