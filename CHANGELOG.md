@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-15 (build 38)
+
+### Fixed
+- Keys: Vault entries stayed "set" after a good push. The supabase CLI answers a plain list outside agent mode, and Orbit only read the `{"rows": …}` form, so it never saw the hash it had written.
+
 ## [0.18.0] - 2026-12-15 (build 37)
 
 ### Added

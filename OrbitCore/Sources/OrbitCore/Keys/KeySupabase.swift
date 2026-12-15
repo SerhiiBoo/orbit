@@ -33,16 +33,11 @@ enum KeySupabase {
             cli, ["db", "query", "--read-only", "-f", "/dev/stdin", "-o", "json"] + common(ref: ref, repo: repo),
             stdin: Data(sql.utf8), timeout: 30
         )
-        guard let output, output.status == 0, let json = jsonPart(output.stdout, open: "{") else {
-            return .failure(.init(reason: KeyProcess.reason(output, hiding: [])))
-        }
-        struct Row: Decodable { let name: String?; let description: String? }
-        struct Answer: Decodable { let rows: [Row] }
-        guard let answer = try? JSONDecoder().decode(Answer.self, from: Data(json.utf8)) else {
-            return .failure(.init(reason: "unexpected answer from supabase db query"))
+        guard let output, output.status == 0, let rows = queryRows(output.stdout) else {
+            return .failure(.init(reason: output?.status == 0 ? "unexpected answer from supabase db query" : KeyProcess.reason(output, hiding: [])))
         }
         var found: [String: String?] = [:]
-        for row in answer.rows {
+        for row in rows {
             guard let name = row.name else { continue }
             let digest = row.description.flatMap { $0.hasPrefix(descriptionPrefix) ? String($0.dropFirst(descriptionPrefix.count)) : nil }
             found[name] = digest
@@ -104,6 +99,21 @@ enum KeySupabase {
         end
         $orbit$;
         """
+    }
+
+    struct VaultRow: Decodable {
+        let name: String?
+        let description: String?
+    }
+
+    /// `db query -o json` answers a plain array with `--agent no` and `{"rows": […]}` in agent mode.
+    static func queryRows(_ stdout: String) -> [VaultRow]? {
+        let start = stdout.firstIndex { $0 == "[" || $0 == "{" }
+        guard let start else { return nil }
+        let data = Data(stdout[start...].utf8)
+        if let rows = try? JSONDecoder().decode([VaultRow].self, from: data) { return rows }
+        struct Answer: Decodable { let rows: [VaultRow] }
+        return (try? JSONDecoder().decode(Answer.self, from: data))?.rows
     }
 
     /// The JSON in the CLI's stdout, from its first `[` or `{`.

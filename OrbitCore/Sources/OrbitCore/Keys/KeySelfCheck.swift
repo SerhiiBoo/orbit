@@ -136,6 +136,10 @@ public enum KeySelfCheck {
         check("scrub: base64 gone", !reason.contains(Data(secret.utf8).base64EncodedString().prefix(12)))
         let sql = KeySupabase.vaultUpsert(name: "check_name", value: secret)
         check("vault SQL: value only base64", !sql.contains("s3cr3t") && sql.contains(Data(secret.utf8).base64EncodedString()))
+        let plain = "Target: x\n[{\"name\": \"a\", \"description\": \"orbit sha256:ab\"}]"
+        let wrapped = "{\"boundary\": \"x\", \"rows\": [{\"name\": \"a\", \"description\": null}]}"
+        check("vault read: plain array answer", KeySupabase.queryRows(plain)?.first?.name == "a")
+        check("vault read: rows answer", KeySupabase.queryRows(wrapped)?.first?.name == "a")
         check("vault SQL: hash in description", sql.contains(KeySupabase.descriptionPrefix + KeyVault.sha256(secret)))
     }
 }
