@@ -47,6 +47,7 @@ make ship                                  # main ← develop, export, Release b
 ## Rules that matter here
 
 - Media: images in `~/brain/media/<card id>/<category>/` (`MediaFolder` in OrbitCore); any folder name is a category. `-seed` draws sample images into `/private/tmp/claude-501/orbit-seed-media` (Vivi only); `-route app/<id>/media [-draft <file>]` opens the sheet or one image; `-seed -mediaCheck` checks multi-file and folder drops.
+- Keys: each repo's `secrets.yml` (format in `KeyManifestParser`; Vivi's is the example) lists the keys; values live only in the macOS Keychain (`orbit.<app>.<NAME>`, `orbit.shared.<group>.<NAME>`). Agents edit `secrets.yml`, never the Keychain, and read `~/brain/cards/<app>.keys-status.json`. Never print, log or pass a value as an argument; never read a target file's contents yourself. `-seed` keeps sample keys under `orbit-seed.` and never calls Supabase; `-seed -keysCheck` runs the checks (throwaway Keychain items, seed repo files); `-route keys` and `-route app/<id>/keys` open the page and the sheet.
 - Seed runs share scratch folders: run snapshots one at a time, never in parallel.
 - Only `CardStore` touches card files. Every write re-reads the file and replaces only the lines it owns; unknown sections and text are kept byte for byte.
 - Never write the `## Notes` section from code paths agents trigger; it is Serhii's. Never move a step marked 📌.

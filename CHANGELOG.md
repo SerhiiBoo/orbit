@@ -4,6 +4,17 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-15 (build 36)
+
+### Added
+- Keys: each app lists the keys it needs in `secrets.yml` at its repo root (name, where it goes, where to get it; manual, generated or fixed). Values live only in the macOS Keychain (`orbit.<app>.<NAME>`, or `orbit.shared.<group>.<NAME>` for keys several apps share).
+- App header: "N missing" keys figure, red while a key has no value; it opens the Keys sheet. Each key shows its status (missing, set, pushed, out of date), where it goes, a Get it link, a paste field or a file drop (.p8), and Push, Rotate or Replace.
+- Push sends values to Supabase Edge Function secrets (a 0600 temp file, deleted at once), Vault (SQL on stdin, value base64 encoded) and git-ignored `.env` / `.xcconfig` files in the repo (atomic replace, other lines kept). Values never go in arguments, logs or the screen; failures show the reason without the value.
+- Check asks each target what it holds by SHA-256: Supabase's secret digests, the hash Orbit writes into each Vault entry's description, and the repo files.
+- The first push, and any push after `secrets.yml` sends a key somewhere new, asks to approve every key and target.
+- Keys page in the sidebar with every app's keys; missing keys show on the Overview card, the sidebar row and the menu bar panel.
+- `<cards>/<app>.keys-status.json` with name → missing, set or pushed, for agents.
+
 ## [0.16.0] - 2026-12-15 (build 35)
 
 ### Added

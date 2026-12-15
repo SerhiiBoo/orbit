@@ -6,6 +6,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 - No counts, red badges, "blocking" tags or stats bars. Attention comes from change: an accent "updated" dot or outline, a grey "outdated" word. — Serhii rejected the busy versions as information overload (2026-12-11).
 - Every list on screen has a cap (12 open steps, 6 pinned links, 3 "since you looked" lines); the rest sits one click away. — Agents write the cards; caps stop them flooding it.
 - A missing value says what to do ("set price" in amber), never shows a fake one.
+- Exception to "no counts, no red": missing keys show red with a count ("3 missing" in the app header, "3 keys missing" on the Overview card and menu bar, a red key count on the sidebar row). A missing key blocks a feature in production, so it must stand out. — Serhii asked for it and picked header figure + Keys page (1d) and Overview + sidebar count (2b), 2026-12-15.
 
 ## Native first
 - Sidebar, toolbar and popovers are native (`NavigationSplitView`, system toolbar, `.popover`); the approved look sits on top.
