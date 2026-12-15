@@ -34,10 +34,18 @@ final class KeysCenter {
         var failures: [String: String] = [:]
     }
 
+    /// The push waiting for Serhii to approve where the keys go, with the plan he was shown.
+    struct PendingPush: Equatable {
+        var cardID: String
+        var names: Set<String>?
+        var plan: [String]
+    }
+
     /// Keychain prefix for `-seed` runs and checks, apart from the real `orbit.` items.
     static let seedPrefix = "orbit-seed"
 
     private(set) var apps: [String: AppKeys] = [:]
+    var pendingApproval: PendingPush?
     @ObservationIgnored let vault: KeyVault
     /// Seed runs point at no real project: they read and write repo files only.
     @ObservationIgnored let online: Bool
@@ -49,6 +57,7 @@ final class KeysCenter {
         self.online = online
         self.defaults = defaults
         self.cards = cards
+        KeyBook.removeLeftoverTempFiles()
     }
 
     func keys(_ cardID: String) -> AppKeys? { apps[cardID] }
@@ -60,22 +69,27 @@ final class KeysCenter {
 
     /// Reads the manifest and the Keychain (attributes only) with the last check's digests.
     func load(_ card: Card) async {
-        guard let repo = card.repo else { return }
+        guard let repo = card.repo, apps[card.id]?.busy == nil else { return }
         let id = card.id
-        let cached = KeyApproval.cachedRemote(app: id, defaults: defaults) ?? KeyRemote()
         let vault = vault
-        let read = await Task.detached(priority: .userInitiated) { () -> (KeyManifest?, String?, [KeyRow]) in
+        let read = await Self.offPool { () -> (KeyManifest?, String?) in
             switch KeyBook.manifest(repo: repo) {
-            case nil: return (nil, nil, [])
-            case .failure(let error): return (nil, error.localizedDescription, [])
-            case .success(let manifest):
-                return (manifest, nil, KeyBook(app: id, repo: repo, manifest: manifest, vault: vault).rows(remote: cached))
+            case nil: return (nil, nil)
+            case .failure(let error): return (nil, error.localizedDescription)
+            case .success(let manifest): return (manifest, nil)
             }
-        }.value
+        }
+        // A check or push may have started or ended meanwhile; read the cache it left now.
+        guard apps[id]?.busy == nil else { return }
+        let cached = KeyApproval.cachedRemote(app: id, defaults: defaults) ?? KeyRemote()
+        let rows = await Self.offPool { () -> [KeyRow] in
+            read.0.map { KeyBook(app: id, repo: repo, manifest: $0, vault: vault).rows(remote: cached) } ?? []
+        }
+        guard apps[id]?.busy == nil else { return }
         var keys = apps[id] ?? AppKeys()
         keys.manifest = read.0
         keys.error = read.1
-        keys.rows = read.2
+        keys.rows = rows
         keys.checked = cached.checked
         apps[id] = keys
         writeStatus(id)
@@ -86,10 +100,12 @@ final class KeysCenter {
         guard let book = book(card), apps[card.id]?.busy == nil else { return }
         apps[card.id]?.busy = .checking
         let online = online
-        let remote = await Task.detached(priority: .userInitiated) { book.check(online: online) }.value
+        let remote = await Self.offPool { book.check(online: online) }
         finishCheck(card.id, book, remote)
         if let error = remote.errors.values.first {
             apps[card.id]?.outcome = Outcome(ok: false, text: "Couldn't check: \(error)")
+        } else {
+            apps[card.id]?.outcome = nil
         }
     }
 
@@ -98,20 +114,37 @@ final class KeysCenter {
         return !KeyApproval.isApproved(app: card.id, manifest: manifest, repo: repo, defaults: defaults)
     }
 
-    func approve(_ card: Card) {
-        guard let repo = card.repo, let manifest = apps[card.id]?.manifest else { return }
+    /// Pushes now, or first asks for approval of the keys' targets when they are new or changed.
+    func requestPush(_ card: Card, names: Set<String>? = nil) {
+        guard let manifest = apps[card.id]?.manifest else { return }
+        if needsApproval(card) {
+            pendingApproval = PendingPush(cardID: card.id, names: names, plan: KeyApproval.plan(manifest))
+        } else {
+            Task { await push(card, names: names) }
+        }
+    }
+
+    /// Approves only the plan that was on screen; a secrets.yml changed meanwhile asks again.
+    func approveAndPush(_ card: Card) {
+        guard let pending = pendingApproval, pending.cardID == card.id,
+              let repo = card.repo, let manifest = apps[card.id]?.manifest else { return }
+        guard KeyApproval.plan(manifest) == pending.plan else {
+            pendingApproval = PendingPush(cardID: card.id, names: pending.names, plan: KeyApproval.plan(manifest))
+            apps[card.id]?.outcome = Outcome(ok: false, text: "secrets.yml changed; look at the list again")
+            return
+        }
+        pendingApproval = nil
         KeyApproval.approve(app: card.id, manifest: manifest, repo: repo, defaults: defaults)
+        Task { await push(card, names: pending.names) }
     }
 
     /// Sends the keys (all when `names` is nil) to their targets, then checks again.
-    func push(_ card: Card, names: Set<String>? = nil) async {
+    private func push(_ card: Card, names: Set<String>?) async {
         guard let book = book(card), apps[card.id]?.busy == nil, !needsApproval(card) else { return }
         apps[card.id]?.busy = .pushing
         apps[card.id]?.outcome = nil
         let online = online
-        let (failures, remote) = await Task.detached(priority: .userInitiated) {
-            (book.push(names, online: online), book.check(online: online))
-        }.value
+        let (failures, remote) = await Self.offPool { (book.push(names, online: online), book.check(online: online)) }
         finishCheck(card.id, book, remote)
         let rows = apps[card.id]?.rows ?? []
         var all = failures
@@ -127,36 +160,12 @@ final class KeysCenter {
             : Outcome(ok: false, text: all.count == 1 ? "1 key failed" : "\(all.count) keys failed", failures: all)
     }
 
-    /// The push waiting for Serhii to approve where the keys go.
-    var pendingApproval: PendingPush?
-
-    struct PendingPush: Equatable {
-        var cardID: String
-        var names: Set<String>?
-    }
-
-    /// Pushes now, or first asks for approval of the keys' targets when they are new or changed.
-    func requestPush(_ card: Card, names: Set<String>? = nil) {
-        if needsApproval(card) {
-            pendingApproval = PendingPush(cardID: card.id, names: names)
-        } else {
-            Task { await push(card, names: names) }
-        }
-    }
-
-    func approveAndPush(_ card: Card) {
-        guard let pending = pendingApproval, pending.cardID == card.id else { return }
-        pendingApproval = nil
-        approve(card)
-        Task { await push(card, names: pending.names) }
-    }
-
     /// A dropped or chosen file (a .p8): its text goes straight to the Keychain.
     func storeFile(_ url: URL, for key: KeySpec, card: Card) async {
-        let read = await Task.detached { () -> String? in
+        let read = await Self.offPool { () -> String? in
             guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 64 * 1024 else { return nil }
             return try? String(contentsOf: url, encoding: .utf8)
-        }.value
+        }
         guard let text = read else {
             apps[card.id]?.outcome = Outcome(ok: false, text: "\(url.lastPathComponent) isn't a small text file")
             return
@@ -165,7 +174,7 @@ final class KeysCenter {
     }
 
     func store(_ value: String, for key: KeySpec, card: Card) async {
-        guard let book = book(card) else { return }
+        guard let book = book(card), apps[card.id]?.busy == nil else { return }
         do {
             try book.store(value, for: key)
             apps[card.id]?.outcome = nil
@@ -176,7 +185,7 @@ final class KeysCenter {
     }
 
     func generate(_ key: KeySpec, card: Card) async {
-        guard let book = book(card) else { return }
+        guard let book = book(card), apps[card.id]?.busy == nil else { return }
         do {
             try book.generate(key)
             apps[card.id]?.outcome = nil
@@ -192,6 +201,14 @@ final class KeysCenter {
     }
 
     private func finishCheck(_ id: String, _ book: KeyBook, _ remote: KeyRemote) {
+        var remote = remote
+        // Seed runs never ask Supabase: keep what the last real (or sample) check saw.
+        if !online, let cached = KeyApproval.cachedRemote(app: id, defaults: defaults) {
+            for (slot, digest) in cached.digests where remote.digests[slot] == nil && remote.errors[slot] != nil {
+                remote.digests[slot] = digest
+                remote.errors[slot] = nil
+            }
+        }
         KeyApproval.cache(remote, app: id, defaults: defaults)
         apps[id]?.rows = book.rows(remote: remote)
         apps[id]?.checked = remote.checked
@@ -202,5 +219,13 @@ final class KeysCenter {
     private func writeStatus(_ id: String) {
         guard let keys = apps[id], keys.manifest != nil else { return }
         KeyStatusFile.write(keys.rows, cards: cards, app: id)
+    }
+
+    /// Keychain, file and CLI work on a GCD thread, so a 90-second CLI run never holds a thread of
+    /// Swift's shared pool.
+    private static func offPool<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: work()) }
+        }
     }
 }

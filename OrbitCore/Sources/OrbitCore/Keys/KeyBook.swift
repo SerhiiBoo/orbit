@@ -80,6 +80,15 @@ public struct KeyBook: Sendable {
 
     public func service(_ key: KeySpec) -> String { vault.service(app: app, key: key) }
 
+    /// Temp files a crash left behind (they can hold values): the CLI env files and atomic-write files.
+    public static func removeLeftoverTempFiles() {
+        let folder = FileManager.default.temporaryDirectory
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
+        for name in names where name.hasPrefix(KeyFiles.tempPrefix) {
+            unlink(folder.appending(path: name).path(percentEncoded: false))
+        }
+    }
+
     /// Keychain attributes only: never reads a value.
     public func fingerprint(_ key: KeySpec) -> String? {
         if key.kind == .fixed { return key.value.map(KeyVault.sha256) }
@@ -135,7 +144,15 @@ public struct KeyBook: Sendable {
     /// `online: false` reads only the repo files (seed runs, which point at no real project).
     public func check(online: Bool = true) -> KeyRemote {
         var remote = KeyRemote()
-        if online { checkSupabase(&remote) }
+        if online {
+            checkSupabase(&remote)
+        } else {
+            for key in manifest.keys {
+                for target in key.targets where target.path == nil {
+                    remote.errors[target.slot(key.name)] = "Supabase isn't asked in seed runs"
+                }
+            }
+        }
         checkFiles(&remote)
         remote.checked = Date()
         return remote
@@ -217,7 +234,12 @@ public struct KeyBook: Sendable {
             for target in key.targets { groups[Group(target), default: []].append((key, Group.setting(target, key))) }
         }
         for (group, members) in groups.sorted(by: { $0.key.order < $1.key.order }) {
-            if !online, !group.isFile { continue }
+            if !online, !group.isFile {
+                for member in members where failures[member.key.name] == nil {
+                    failures[member.key.name] = "\(group.label): not sent in seed runs"
+                }
+                continue
+            }
             let pairs = members.map { (name: $0.setting, value: values[$0.key.name] ?? "") }
             if let failure = push(group, pairs) {
                 for member in members where failures[member.key.name] == nil {

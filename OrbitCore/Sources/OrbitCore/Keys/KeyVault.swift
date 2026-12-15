@@ -31,8 +31,13 @@ public struct KeyVault: Sendable {
         if let data = attributes[kSecAttrGeneric as String] as? Data, !data.isEmpty {
             return String(decoding: data, as: UTF8.self)
         }
-        // An item made outside Orbit has no stored hash; read the value once to get it.
-        return (try? read(service: service)).map(KeyVault.sha256)
+        // An item made outside Orbit has no stored hash: read the value once and keep its hash on
+        // the item, so later checks don't read (or prompt) again.
+        guard let value = try? read(service: service) else { return nil }
+        let hash = KeyVault.sha256(value)
+        let update: [String: Any] = [kSecAttrGeneric as String: Data(hash.utf8)]
+        _ = SecItemUpdate(base(service) as CFDictionary, update as CFDictionary)
+        return hash
     }
 
     public func read(service: String) throws(KeyVaultError) -> String {

@@ -64,6 +64,10 @@ enum KeysCheck {
         let target = model.keys.keys(card.id)?.rows.first { $0.spec.name == "RESEND_API_KEY" }?.targets
             .first { if case .envFile = $0.target { true } else { false } }
         results.append(("push: env target matches", target?.state == .matches))
+        let outcome = model.keys.keys(card.id)?.outcome
+        results.append(("push: seed run says Supabase wasn't sent", outcome?.ok == false
+            && outcome?.failures["RESEND_API_KEY"]?.contains("seed") == true))
+        results.append(("push: sample pushed keys stay pushed", model.keys.keys(card.id)?.rows.first { $0.spec.name == "APNS_KEY_ID" }?.status == .pushed))
 
         let status = (try? String(contentsOf: KeyStatusFile.url(cards: model.store.folder, app: card.id), encoding: .utf8)) ?? ""
         results.append(("status file: written", status.contains("\"RESEND_API_KEY\" : \"set\"")))

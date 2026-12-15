@@ -9,6 +9,8 @@ enum KeyProcess {
         var stderr: String
     }
 
+    private static let ignoreBrokenPipe: Void = { _ = signal(SIGPIPE, SIG_IGN) }()
+
     static let supabaseCandidates = ["/opt/homebrew/bin/supabase", "/usr/local/bin/supabase"]
 
     static var supabase: URL? {
@@ -53,7 +55,9 @@ enum KeyProcess {
             return nil
         }
         if let stdin {
-            input.fileHandleForWriting.write(stdin)
+            // A tool that exits before reading stdin would otherwise end Orbit with SIGPIPE.
+            _ = ignoreBrokenPipe
+            try? input.fileHandleForWriting.write(contentsOf: stdin)
             try? input.fileHandleForWriting.close()
         }
         if exited.wait(timeout: .now() + timeout) == .timedOut {

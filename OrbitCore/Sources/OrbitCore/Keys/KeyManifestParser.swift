@@ -194,9 +194,21 @@ public enum KeyManifestParser {
             throw KeyManifestError(line: nil, "`supabase:` is not a project ref (20 lowercase letters)")
         }
         var names = Set<String>()
+        // Two keys writing the same Vault entry or file setting would overwrite each other.
+        var places = Set<String>()
         for key in manifest.keys {
             try validate(key)
             guard names.insert(key.name).inserted else { throw KeyManifestError(line: nil, "\(key.name) is listed twice") }
+            for target in key.targets {
+                let place: String = switch target {
+                case .supabaseSecret(let ref): "secret \(ref) \(key.name)"
+                case .supabaseVault(let ref, let name): "vault \(ref) \(name)"
+                case .envFile(let path, let name), .xcconfig(let path, let name): "file \(path.lowercased()) \(name)"
+                }
+                guard places.insert(place).inserted else {
+                    throw KeyManifestError(line: nil, "\(key.name): another key already goes to \(target.label)")
+                }
+            }
         }
     }
 
@@ -243,7 +255,8 @@ public enum KeyManifestParser {
     static func isRepoPath(_ path: String) -> Bool {
         guard !path.isEmpty, !path.hasPrefix("/"), !path.hasPrefix("~"), !path.contains("$"), !path.contains("\\") else { return false }
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-        return !parts.contains { $0.isEmpty || $0 == ".." || $0 == "." || $0 == ".git" }
+        // APFS ignores case, so `.GIT` is the same folder.
+        return !parts.contains { $0.isEmpty || $0 == ".." || $0 == "." || $0.lowercased() == ".git" }
     }
 
     static func matches(_ text: String, _ pattern: String) -> Bool {

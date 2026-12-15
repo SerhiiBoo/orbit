@@ -6,8 +6,19 @@ public enum KeyApproval {
     static let prefix = "orbit.keys.approved."
 
     /// One line per key and target, sorted: what the approval sheet shows and what gets stored.
+    /// It names where the value comes from too (kind, shared group, a fixed value), so an
+    /// edit that swaps the value sent to an approved target also asks again.
     public static func plan(_ manifest: KeyManifest) -> [String] {
-        manifest.keys.flatMap { key in key.targets.map { "\(key.name) → \($0.id)" } }.sorted()
+        manifest.keys.flatMap { key in key.targets.map { "\(key.name) (\(source(key))) → \($0.id)" } }.sorted()
+    }
+
+    private static func source(_ key: KeySpec) -> String {
+        var words = [key.kind.rawValue]
+        if let shared = key.shared { words.append("shared \(shared)") }
+        // Fixed values are ids and URLs, not secrets, so the sheet shows them as they are.
+        if key.kind == .fixed, let value = key.value { words.append("= \(value)") }
+        if key.kind == .generated { words.append("\(key.bytes) bytes") }
+        return words.joined(separator: ", ")
     }
 
     struct Approved: Codable, Equatable {

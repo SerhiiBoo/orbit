@@ -56,8 +56,20 @@ enum KeyFiles {
         return out
     }
 
-    /// xcconfig reads `//` as a comment; `/$()/` is the usual way to write it.
-    static func xcconfigValue(_ value: String) -> String { value.replacingOccurrences(of: "//", with: "/$()/") }
+    /// Private temp files that carry values start with this, so a launch can remove what a crash left.
+    static let tempPrefix = "orbit-keys-"
+
+    /// xcconfig reads `//` as a comment; `$()` between the slashes is the usual way to write it.
+    static func xcconfigValue(_ value: String) -> String {
+        var out = ""
+        var previous: Character?
+        for character in value {
+            if character == "/", previous == "/" { out += "$()" }
+            out.append(character)
+            previous = character
+        }
+        return out
+    }
 
     static func line(_ key: String, _ value: String, format: Format) -> String {
         switch format {
@@ -80,27 +92,26 @@ enum KeyFiles {
         let raw = String(line[line.index(after: equals)...])
         switch format {
         case .env: return envUnquoted(raw)
-        case .xcconfig: return raw.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "/$()/", with: "//")
+        case .xcconfig: return raw.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "$()", with: "")
         }
     }
 
     // MARK: Repo files
 
-    /// The file inside the repo, refused when a symlink or `..` takes it outside.
+    /// The file inside the repo. Refused when any part of the path is a link, so the file git checks
+    /// for being ignored is the file that gets written.
     static func resolve(_ path: String, repo: String) throws(Failure) -> URL {
         let root = URL(filePath: (repo as NSString).expandingTildeInPath).resolvingSymlinksInPath().standardizedFileURL
-        let file = root.appending(path: path)
-        let parent = file.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL
-        let rootPath = root.path(percentEncoded: false)
-        let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
-        let parentPath = parent.path(percentEncoded: false)
-        guard parentPath == rootPath || (parentPath + "/").hasPrefix(prefix) else { throw Failure(reason: "\(path) is outside the repo") }
-        let resolved = parent.appending(path: file.lastPathComponent)
-        if let type = try? FileManager.default.attributesOfItem(atPath: resolved.path(percentEncoded: false))[.type] as? FileAttributeType,
-           type == .typeSymbolicLink {
-            throw Failure(reason: "\(path) is a link")
+        var current = root
+        for part in path.split(separator: "/") {
+            guard part != "..", part != "." else { throw Failure(reason: "\(path) is outside the repo") }
+            current = current.appending(path: String(part))
+            var info = stat()
+            if lstat(current.path(percentEncoded: false), &info) == 0, info.st_mode & S_IFMT == S_IFLNK {
+                throw Failure(reason: "\(path) goes through a link")
+            }
         }
-        return resolved
+        return current
     }
 
     /// True when git ignores the path, so a secret written there can't be committed.
@@ -124,8 +135,8 @@ enum KeyFiles {
     /// Sets the keys, keeping every other line as it was. Writes a private temp file in the same
     /// folder, then renames it over the old one.
     static func write(_ values: [(key: String, value: String)], to url: URL, format: Format) throws(Failure) {
-        if format == .xcconfig, values.contains(where: { $0.value.contains("\n") }) {
-            throw Failure(reason: "an xcconfig value can't hold several lines")
+        if format == .xcconfig, values.contains(where: { $0.value.contains("\n") || $0.value.contains("$") }) {
+            throw Failure(reason: "an xcconfig value can't hold several lines or a $")
         }
         let files = FileManager.default
         let path = url.path(percentEncoded: false)
@@ -146,7 +157,9 @@ enum KeyFiles {
         let text = lines.joined(separator: "\n") + "\n"
         let mode = (try? files.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.uint16Value ?? 0o600
         try files.createDirectory(at: url.deletingLastPathComponent())
-        let temp = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).orbit-\(UUID().uuidString)")
+        // The temp file sits in the private temp folder (same volume), never in the repo, where a
+        // crash before the rename would leave a secret git doesn't ignore.
+        let temp = files.temporaryDirectory.appending(path: tempPrefix + UUID().uuidString)
         do throws(Failure) {
             try writePrivate(Data(text.utf8), to: temp)
             chmod(temp.path(percentEncoded: false), mode_t(mode))

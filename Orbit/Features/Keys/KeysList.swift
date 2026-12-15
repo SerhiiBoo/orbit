@@ -120,9 +120,9 @@ struct KeysApproval: View {
             Text("Approve where these keys go").font(Theme.plain(13, .semibold))
             Text("secrets.yml is new or changed. Pushes go only to these places:")
                 .font(Theme.plain(12)).foregroundStyle(Theme.sub)
-            if let manifest = model.keys.keys(card.id)?.manifest {
+            if let plan = model.keys.pendingApproval?.plan {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(KeyApproval.plan(manifest), id: \.self) { line in
+                    ForEach(plan, id: \.self) { line in
                         Text(line).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.strong)
                     }
                 }

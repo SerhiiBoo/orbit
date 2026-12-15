@@ -104,7 +104,7 @@ struct KeyRowView: View {
                 Button("Save", action: save)
                     .buttonStyle(.pointer)
                     .font(Theme.plain(12, .semibold))
-                    .disabled(draft.isEmpty)
+                    .disabled(draft.isEmpty || busy)
             }
             if adding {
                 Button("Cancel") { adding = false; draft = "" }

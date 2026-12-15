@@ -41,7 +41,15 @@ public enum KeySelfCheck {
             ("no targets", "keys:\n  - name: A\n    kind: manual"),
             ("twice the same name", "keys:\n  - name: A\n    kind: fixed\n    value: x\n    targets:\n      - env-file: a.env\n  - name: A\n    kind: fixed\n    value: y\n    targets:\n      - env-file: a.env"),
             ("http source", "keys:\n  - name: A\n    kind: manual\n    source: http://x.com\n    targets:\n      - env-file: a.env"),
+            ("path into .GIT", "keys:\n  - name: A\n    kind: manual\n    targets:\n      - env-file: .GIT/config"),
+            ("two keys into one Vault entry", "supabase: abcdefghijklmnopqrst\nkeys:\n  - name: A\n    kind: manual\n    targets:\n      - supabase-vault: v\n  - name: B\n    kind: manual\n    targets:\n      - supabase-vault: v"),
+            ("two keys into one xcconfig setting", "keys:\n  - name: A\n    kind: manual\n    targets:\n      - xcconfig: S.xcconfig:K\n  - name: B\n    kind: manual\n    targets:\n      - xcconfig: S.xcconfig:K"),
         ]
+        let manual = (try? KeyManifestParser.parse("keys:\n  - name: A\n    kind: manual\n    targets:\n      - env-file: a.env")).map(KeyApproval.plan)
+        let fixed = (try? KeyManifestParser.parse("keys:\n  - name: A\n    kind: fixed\n    value: x\n    targets:\n      - env-file: a.env")).map(KeyApproval.plan)
+        let shared = (try? KeyManifestParser.parse("keys:\n  - name: A\n    kind: manual\n    shared: g\n    targets:\n      - env-file: a.env")).map(KeyApproval.plan)
+        check("approval: kind change asks again", manual != nil && manual != fixed)
+        check("approval: shared group change asks again", manual != nil && manual != shared)
         for (name, text) in bad {
             check("manifest refuses \(name)", (try? KeyManifestParser.parse(text)) == nil)
         }
@@ -90,7 +98,15 @@ public enum KeySelfCheck {
         try? Data("// header\nOTHER = 1\n".utf8).write(to: xcconfig)
         _ = try? KeyFiles.write([("API_URL", "https://example.com/x")], to: xcconfig, format: .xcconfig)
         check("xcconfig: URL survives //", KeyFiles.read(xcconfig, format: .xcconfig)["API_URL"] == "https://example.com/x")
+        _ = try? KeyFiles.write([("TRIPLE", "a///b")], to: xcconfig, format: .xcconfig)
+        let xcText = (try? String(contentsOf: xcconfig, encoding: .utf8)) ?? ""
+        check("xcconfig: no // left for Xcode to cut", !xcText.components(separatedBy: "\n").contains { $0.hasPrefix("TRIPLE") && $0.contains("//") })
+        check("xcconfig: /// reads back", KeyFiles.read(xcconfig, format: .xcconfig)["TRIPLE"] == "a///b")
         check("xcconfig: refuses several lines", (try? KeyFiles.write([("A", "x\ny")], to: xcconfig, format: .xcconfig)) == nil)
+        check("xcconfig: refuses $", (try? KeyFiles.write([("A", "$(HOME)")], to: xcconfig, format: .xcconfig)) == nil)
+        let leftovers = ((try? FileManager.default.contentsOfDirectory(atPath: repo.appending(path: "check").path(percentEncoded: false))) ?? [])
+            .filter { $0.contains("orbit") }
+        check("files: no temp file left in the repo", leftovers.isEmpty)
 
         check("git: ignored file passes", KeyFiles.isIgnored("check/.env", repo: path))
         check("git: tracked-able file refused", !KeyFiles.isIgnored("check/open.env", repo: path))
@@ -100,6 +116,11 @@ public enum KeySelfCheck {
         try? FileManager.default.removeItem(at: link)
         try? FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside)
         check("path: link out of the repo refused", (try? KeyFiles.resolve("check/link/.env", repo: path)) == nil)
+        let inside = repo.appending(path: "check/inside-link")
+        try? FileManager.default.removeItem(at: inside)
+        try? FileManager.default.createSymbolicLink(at: inside, withDestinationURL: repo.appending(path: "check"))
+        check("path: link inside the repo refused too", (try? KeyFiles.resolve("check/inside-link/.env", repo: path)) == nil)
+        try? FileManager.default.removeItem(at: inside)
         try? FileManager.default.removeItem(at: link)
         try? FileManager.default.removeItem(at: outside)
     }
