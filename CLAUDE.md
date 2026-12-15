@@ -46,6 +46,8 @@ make ship                                  # main ← develop, export, Release b
 
 ## Rules that matter here
 
+- Media: images in `~/brain/media/<card id>/<category>/` (`MediaFolder` in OrbitCore); any folder name is a category. `-seed` draws sample images into `/private/tmp/claude-501/orbit-seed-media` (Vivi only); `-route app/<id>/media [-draft <file>]` opens the sheet or one image; `-seed -mediaCheck` checks multi-file and folder drops.
+- Seed runs share scratch folders: run snapshots one at a time, never in parallel.
 - Only `CardStore` touches card files. Every write re-reads the file and replaces only the lines it owns; unknown sections and text are kept byte for byte.
 - Never write the `## Notes` section from code paths agents trigger; it is Serhii's. Never move a step marked 📌.
 - Caps: 12 open roadmap steps, 6 pinned links, 20 log lines, state sentence ≤ 120 characters. The UI refuses past a cap and asks what to drop.
