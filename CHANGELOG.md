@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.18.4] - 2026-12-15 (build 41)
+
+### Fixed
+- Keys: the ring's left edge was cut flat; the sheet's scroll area clipped the half of the stroke that sits outside the ring's frame.
+
 ## [0.18.3] - 2026-12-15 (build 40)
 
 ### Fixed

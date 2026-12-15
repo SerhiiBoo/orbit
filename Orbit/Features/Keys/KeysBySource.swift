@@ -56,6 +56,8 @@ struct KeysHero: View {
                 ProgressRing(done: pushed, total: rows.count, accent: KeyWords.green, size: 64, lineWidth: 6, showsLabel: false)
                 Image(systemName: "key.fill").font(Theme.plain(18, .semibold)).foregroundStyle(Theme.strong)
             }
+            // The ring's stroke reaches half its width past the frame; the scroll view would cut it.
+            .padding(4)
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(pushed) of \(rows.count) keys in place").font(Theme.rounded(22, .bold))
                 HStack(spacing: 12) {
