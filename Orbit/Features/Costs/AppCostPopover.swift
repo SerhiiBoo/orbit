@@ -22,6 +22,11 @@ struct AppCostPopover: View {
         let stopped = card.services.filter { $0.stopped.map { $0 <= now } ?? false }
         PopoverContent(width: 460) {
             header(cost, history)
+            HStack {
+                Spacer()
+                PeriodSwitch()
+            }
+            .padding(.top, 6)
             if let first = history.first {
                 AppCostChart(history: history, first: first, now: now).padding(.top, 12)
             }

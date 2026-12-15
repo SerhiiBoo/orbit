@@ -1,7 +1,7 @@
 import OrbitCore
 import SwiftUI
 
-/// Native sidebar: Overview, Shared, then active and resting apps, and the monthly total at the bottom.
+/// Native sidebar: Overview, Shared, Cost history, then active and resting apps, and the monthly total at the bottom.
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
     /// The selected look slides from row to row.
@@ -17,6 +17,9 @@ struct SidebarView: View {
             SidebarRow(selected: current == .shared, accent: Theme.ink, space: selectionSpace) {
                 pageRow("Shared", icon: "person.2")
             } open: { go(.shared) }
+            SidebarRow(selected: current == .history, accent: Theme.ink, space: selectionSpace) {
+                pageRow("Cost history", icon: "chart.bar.xaxis")
+            } open: { go(.history) }
             Section {
                 ForEach(cards.filter { $0.status == .active }) { card in
                     appRow(card)

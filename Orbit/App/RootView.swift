@@ -44,6 +44,8 @@ struct RootView: View {
             OverviewView().pageEnter()
         case .shared:
             SharedPageView().pageEnter()
+        case .history:
+            HistoryPageView().pageEnter()
         case .app(let id), .appCosts(let id):
             AppPageView(cardID: id).pageEnter().id(id)
         }

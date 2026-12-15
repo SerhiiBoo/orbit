@@ -63,35 +63,8 @@ enum Money {
 struct PeriodSwitch: View {
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
-    @Namespace private var selection
-
-    /// A quiet capsule in Orbit's own look; the system segmented control turned the accent blue.
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(CostPeriod.allCases, id: \.self) { option in
-                Button {
-                    withAnimation(Motion.hover) { period = option }
-                } label: {
-                    Text(option.title)
-                        .font(Theme.plain(11, period == option ? .semibold : .regular))
-                        .foregroundStyle(period == option ? Theme.ink : Theme.sub)
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background {
-                            if period == option {
-                                Capsule().fill(Theme.ink.opacity(0.13))
-                                    .matchedGeometryEffect(id: "period", in: selection)
-                            }
-                        }
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.pointer)
-            }
-        }
-        .padding(2)
-        .background(Capsule().fill(Theme.ink.opacity(0.05)))
-        .overlay(Capsule().stroke(Theme.hair))
-        .fixedSize()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Show costs")
+        CapsuleSwitch(options: CostPeriod.allCases, selection: $period, title: \.title)
+            .accessibilityLabel("Show costs")
     }
 }

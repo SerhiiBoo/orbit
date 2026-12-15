@@ -3,6 +3,7 @@ import Foundation
 enum Route: Hashable {
     case overview
     case shared
+    case history
     case app(String)
     /// The app page with its costs popover open.
     case appCosts(String)
@@ -14,6 +15,7 @@ enum Route: Hashable {
         switch parts.first {
         case "overview": self = .overview
         case "shared": self = .shared
+        case "history": self = .history
         case "palette": self = .palette
         case "totals": self = .app("vivi")
         case "app" where parts.count >= 2:
@@ -26,7 +28,7 @@ enum Route: Hashable {
     var cardID: String? {
         switch self {
         case .app(let id), .appCosts(let id): id
-        case .overview, .shared, .palette: nil
+        case .overview, .shared, .history, .palette: nil
         }
     }
 }
