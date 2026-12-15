@@ -104,6 +104,8 @@ enum RoundTrip {
             ("setLinkOrder", .setLinkOrder([URL(string: "https://vivipets.app")!, URL(string: "https://appstoreconnect.apple.com")!])),
             ("setPrice", .setPrice(service: "Supabase", .monthly(30))),
             ("addService", .addService(ServiceLine(name: "Sentry", purpose: "crash reports", price: .free))),
+            ("setShared", .setShared(id: "claude", uses: true)),
+            ("setShared-off", .setShared(id: "cloudflare", uses: false)),
             ("setNotes", .setNotes(["Ask Albina for a fresh Luna photo before the screenshot round.", "Second note."])),
         ]
     }()

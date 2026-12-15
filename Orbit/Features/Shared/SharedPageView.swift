@@ -126,6 +126,7 @@ struct SharedPageView: View {
                         .contextMenu { serviceMenu(service) }
                         .staggerIn(index)
                 }
+                AddSharedService(shared: shared)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             SharedSplit()
@@ -184,8 +185,22 @@ struct SharedPageView: View {
 
     @ViewBuilder
     private func serviceMenu(_ service: ServiceLine) -> some View {
-        if service.sharedID != nil {
+        if let id = service.sharedID {
             Button("+ bill") { billing = service.name }
+            Menu("Used by") {
+                ForEach(model.cards, id: \.id) { card in
+                    let uses = card.shared.contains(id)
+                    Button {
+                        Task { await model.edit(card.id, .setShared(id: id, uses: !uses)) }
+                    } label: {
+                        if uses {
+                            Label(card.name, systemImage: "checkmark")
+                        } else {
+                            Text(card.name)
+                        }
+                    }
+                }
+            }
         }
         if service.stopped == nil {
             Menu("Stopped") {

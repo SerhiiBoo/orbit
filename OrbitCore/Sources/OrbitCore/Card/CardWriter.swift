@@ -39,6 +39,7 @@ public enum CardWriter {
         case .stopService(let service, let month):
             editService(service, in: &lines) { var line = $0; line.stopped = month; return line }
         case .addService(let service): append([CardSyntax.serviceLine(service)], toSection: "Services", in: &lines)
+        case .setShared(let id, let uses): setShared(id, uses, in: &lines)
         case .setNotes(let notes): setNotes(notes, in: &lines)
         }
         return lines.text
@@ -337,6 +338,24 @@ public enum CardWriter {
             }
         }
         return result
+    }
+
+    // MARK: Front matter
+
+    /// Rewrites the `shared:` line as an inline list, or adds one before the closing `---`.
+    /// A card with no front matter is left alone.
+    private static func setShared(_ id: String, _ uses: Bool, in lines: inout TextLines) {
+        guard let end = lines.frontmatterEnd else { return }
+        let index = (1..<end).first { !CardSyntax.isIndented(lines[$0]) && CardSyntax.keyValue(lines[$0])?.0 == "shared" }
+        let current = index.flatMap { CardSyntax.keyValue(lines[$0]) }.map { CardSyntax.inlineList($0.1) } ?? []
+        guard current.contains(id) != uses else { return }
+        let ids = uses ? current + [id] : current.filter { $0 != id }
+        let line = "shared: [" + ids.joined(separator: ", ") + "]"
+        if let index {
+            lines[index] = line
+        } else {
+            lines.insert([line], at: end)
+        }
     }
 
     // MARK: Sections

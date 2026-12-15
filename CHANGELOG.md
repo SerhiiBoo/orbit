@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-15 (build 35)
+
+### Added
+- Shared: "Add service" under the services, with name, price, purpose, start month and the apps that use it. Orbit writes the line to shared.md and the service's id into each picked app's `shared:` list.
+- Shared: right-click a service › Used by, to add or remove apps later.
+
 ## [0.15.4] - 2026-12-15 (build 34)
 
 ### Fixed

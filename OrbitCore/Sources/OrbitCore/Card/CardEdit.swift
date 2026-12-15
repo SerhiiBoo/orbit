@@ -27,5 +27,7 @@ public enum CardEdit: Sendable, Equatable {
     case setStart(service: String, Month)
     case stopService(service: String, Month)
     case addService(ServiceLine)
+    /// Adds or removes a shared service id in the front matter's `shared:` list.
+    case setShared(id: String, uses: Bool)
     case setNotes([String])
 }

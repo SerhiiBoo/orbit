@@ -204,7 +204,7 @@ public final class CardStore {
         case .setPrice(service: let name, _), .changePrice(service: let name, _, from: _),
              .setStart(service: let name, _), .stopService(service: let name, _):
             return card.services.contains { $0.name == name } ? .unchanged : .notFound
-        case .setNotes, .setLinkOrder:
+        case .setNotes, .setLinkOrder, .setShared:
             return .unchanged
         case .dropStep, .addLink, .addService:
             return .notFound

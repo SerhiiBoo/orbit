@@ -159,6 +159,34 @@ enum CardSyntax {
             .joined(separator: " ")
     }
 
+    /// A front matter `key: value` line, value unquoted and without a trailing ` # comment`.
+    static func keyValue(_ line: String) -> (String, String)? {
+        guard let colon = line.firstIndex(of: ":") else { return nil }
+        let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+        var value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        // A comment after a value, as in the spec's example (`status: active   # active | resting`).
+        if !value.hasPrefix("\""), !value.hasPrefix("'"), let hash = value.range(of: " #") {
+            value = value[..<hash.lowerBound].trimmingCharacters(in: .whitespaces)
+        }
+        return (key, unquote(value))
+    }
+
+    static func unquote(_ value: String) -> String {
+        for quote in ["\"", "'"] where value.count >= 2 && value.hasPrefix(quote) && value.hasSuffix(quote) {
+            return String(value.dropFirst().dropLast())
+        }
+        return value
+    }
+
+    /// `[a, b]` → its items; a bare value is a list of one.
+    static func inlineList(_ value: String) -> [String] {
+        guard value.hasPrefix("["), value.hasSuffix("]") else { return value.isEmpty ? [] : [value] }
+        return value.dropFirst().dropLast()
+            .split(separator: ",")
+            .map { unquote($0.trimmingCharacters(in: .whitespaces)) }
+            .filter { !$0.isEmpty }
+    }
+
     /// `- [title](url) #pin` or a bare `- https://…` line.
     static func link(_ line: String) -> CardLink? {
         guard line.hasPrefix("- ") else { return nil }

@@ -25,7 +25,7 @@ public enum CardParser {
         while index < lines.count {
             let line = lines[index]
             index += 1
-            guard !CardSyntax.isIndented(line), let (key, value) = keyValue(line) else { continue }
+            guard !CardSyntax.isIndented(line), let (key, value) = CardSyntax.keyValue(line) else { continue }
             switch key {
             case "name": card.name = value
             case "status": card.status = CardStatus(rawValue: value.lowercased()) ?? .active
@@ -34,8 +34,8 @@ public enum CardParser {
             case "note": card.note = value.isEmpty ? nil : value
             case "updated": card.updated = CardSyntax.date(value)
             case "state": card.state = value
-            case "shared": card.shared = list(value)
-            case "devices": card.devices = list(value)
+            case "shared": card.shared = CardSyntax.inlineList(value)
+            case "devices": card.devices = CardSyntax.inlineList(value)
             case "actions":
                 var block: [String] = []
                 while index < lines.count, CardSyntax.isIndented(lines[index]) {
@@ -46,32 +46,6 @@ public enum CardParser {
             default: break
             }
         }
-    }
-
-    private static func keyValue(_ line: String) -> (String, String)? {
-        guard let colon = line.firstIndex(of: ":") else { return nil }
-        let key = line[..<colon].trimmingCharacters(in: .whitespaces)
-        var value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-        // A comment after a value, as in the spec's example (`status: active   # active | resting`).
-        if !value.hasPrefix("\""), !value.hasPrefix("'"), let hash = value.range(of: " #") {
-            value = value[..<hash.lowerBound].trimmingCharacters(in: .whitespaces)
-        }
-        return (key, unquote(value))
-    }
-
-    private static func unquote(_ value: String) -> String {
-        for quote in ["\"", "'"] where value.count >= 2 && value.hasPrefix(quote) && value.hasSuffix(quote) {
-            return String(value.dropFirst().dropLast())
-        }
-        return value
-    }
-
-    private static func list(_ value: String) -> [String] {
-        guard value.hasPrefix("["), value.hasSuffix("]") else { return value.isEmpty ? [] : [value] }
-        return value.dropFirst().dropLast()
-            .split(separator: ",")
-            .map { unquote($0.trimmingCharacters(in: .whitespaces)) }
-            .filter { !$0.isEmpty }
     }
 
     private static func actions(_ block: [String]) -> [CardAction] {
@@ -92,7 +66,7 @@ public enum CardParser {
             guard let colon = trimmed.firstIndex(of: ":") else { continue }
             let key = trimmed[..<colon].trimmingCharacters(in: .whitespaces)
             let value = trimmed[trimmed.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            current[key] = unquote(value)
+            current[key] = CardSyntax.unquote(value)
         }
         flush()
         return result
