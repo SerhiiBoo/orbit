@@ -122,6 +122,18 @@ final class AppModel {
         Costs.total(all: store.cards, shared: store.shared)
     }
 
+    func history(_ card: Card) -> AppHistory {
+        CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: .current())
+    }
+
+    var histories: [AppHistory] {
+        CostHistory.all(cards: store.cards, shared: store.shared, bills: store.bills, through: .current())
+    }
+
+    var sharedHistory: AppHistory {
+        CostHistory.shared(store.shared, all: store.cards, bills: store.bills, through: .current())
+    }
+
     // MARK: Edits
 
     /// Writes one edit off the main actor. An edit that finds the value already there is a quiet no-op.

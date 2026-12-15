@@ -125,7 +125,90 @@ extension RoundTrip {
         checks.check(3, store.bills["vivi"]?.map(\.key) == ["Resend", "Supabase EU", "Supabase EU"], "renamed keys in the store")
 
         checkSharedAndBadKey(store, defaults, checks)
+        checkCRLFAndDollar(defaults, checks)
         return checks.ok
+    }
+
+    private static func checkCRLFAndDollar(_ defaults: UserDefaults, _ checks: Checks) {
+        let log = storeFolder.appending(path: "costs/mandry.log")
+        let text = "2026-05\tResend\t$31.40\r\n2026-05\tSentry\t2\r\n"
+        do {
+            try text.write(to: log, atomically: true, encoding: .utf8)
+        } catch {
+            checks.check(5, false, "write CRLF log: \(error.localizedDescription)")
+            return
+        }
+        let store = CardStore(folder: storeFolder, defaults: defaults)
+        waitLoaded(store)
+        checks.check(5, store.bills["mandry"] == [bill("2026-05", "Resend", "31.40"), bill("2026-05", "Sentry", "2")],
+                     "CRLF lines and a $ amount read")
+        do {
+            try store.renameBills("mandry", from: "Resend", to: "Resend EU")
+            try store.logBill("mandry", bill("2026-06", "Sentry", "3"))
+        } catch {
+            checks.check(5, false, "CRLF rename and log: \(error.localizedDescription)")
+        }
+        checks.check(5, read(log) == "2026-05\tResend EU\t$31.40\r\n2026-05\tSentry\t2\r\n2026-06\tSentry\t3\r\n",
+                     "CRLF rename keeps line endings and $; append adds no blank line")
+    }
+
+    // MARK: Month costs
+
+    static func checkHistory() -> Bool {
+        print("== Month costs")
+        let checks = Checks()
+        let through = month("2026-04")
+        var a = historyCard(id: "a", [
+            "- Supa · x · from 2026-01 · $0 to 2026-03 · $25/mo",
+            "- Dom · y · from 2026-02 · $12/yr",
+            "- Old · z · from 2025-11 · stopped 2026-01 · $10/mo",
+        ])
+        a.shared = ["ad"]
+        var b = historyCard(id: "b", ["- K · k · from 2026-02 · $5/mo"])
+        b.shared = ["ad"]
+        let c = historyCard(id: "c", ["- Q · q · ?"])
+        let shared = historyCard(id: "shared", ["- `ad` Apple · t · from 2026-03 · $99/yr"])
+        let all = [a, b, c]
+        let bills: [String: [Bill]] = [
+            "a": [bill("2026-04", "Supa", "31.40"), bill("2026-02", "Ghost", "3")],
+            "c": [bill("2026-01", "Q", "7")],
+        ]
+        let historyA = CostHistory.app(a, shared: shared, all: all, bills: bills, through: through)
+        checkMonths(historyA, ["2025-11": "10", "2025-12": "10", "2026-01": "0", "2026-02": "15", "2026-03": "74.50", "2026-04": "31.40"],
+                    total: "140.90", "A", checks)
+        checks.check(1, historyA.services.contains { $0.name == "Ghost" && $0.billsOnly && $0.total == 3 }
+                     && historyA.services.filter(\.billsOnly).count == 1,
+                     "A has one bills-only row: Ghost")
+        let historyB = CostHistory.app(b, shared: shared, all: all, bills: bills, through: through)
+        checkMonths(historyB, ["2026-02": "5", "2026-03": "54.50", "2026-04": "5"], total: "64.50", "B (starts 2026-02)", checks)
+        let historyC = CostHistory.app(c, shared: shared, all: all, bills: bills, through: through)
+        checkMonths(historyC, ["2026-01": "7"], total: "7", "C (unknown price, no from, one bill)", checks)
+        let sharedHistory = CostHistory.shared(shared, all: all, bills: bills, through: through)
+        checkMonths(sharedHistory, ["2026-03": "99"], total: "99", "shared", checks)
+        let histories = CostHistory.all(cards: all, shared: shared, bills: bills, through: through)
+        checks.check(2, histories.map(\.cardID) == ["a", "b", "c"]
+                     && historyA.sum(month("2026-02")...month("2026-03")) == decimal("89.50"),
+                     "all() lists every app that spent; sum(2026-02...2026-03) for A is 89.50")
+        return checks.ok
+    }
+
+    private static func historyCard(id: String, _ lines: [String]) -> Card {
+        CardParser.parse(servicesCard + lines.joined(separator: "\n") + "\n", id: id)
+    }
+
+    /// Listed months must match exactly; every other month must be $0.
+    private static func checkMonths(_ history: AppHistory, _ expected: [String: String], total: String, _ label: String, _ checks: Checks) {
+        let wanted = Dictionary(uniqueKeysWithValues: expected.map { (month($0.key), decimal($0.value)) })
+        let monthsMatch = wanted.allSatisfy { history.months[$0.key, default: 0] == $0.value }
+            && history.months.allSatisfy { wanted[$0.key] != nil || $0.value == 0 }
+        let shown = history.months.sorted { $0.key < $1.key }.map { "\($0.key.text) \($0.value)" }.joined(separator: ", ")
+        checks.check(1, monthsMatch && history.total == decimal(total),
+                     "\(label) months and total \(total)\(monthsMatch && history.total == decimal(total) ? "" : "  → \(shown); total \(history.total)")")
+    }
+
+    private static func decimal(_ text: String) -> Decimal {
+        guard let value = Decimal(string: text) else { fatalError("bad amount in a roundtrip check: \(text)") }
+        return value
     }
 
     private static func checkSharedAndBadKey(_ store: CardStore, _ defaults: UserDefaults, _ checks: Checks) {

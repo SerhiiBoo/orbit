@@ -24,6 +24,7 @@ enum RoundTrip {
         ok = checkFixes(seed: seed) && ok
         ok = checkServiceLines() && ok
         ok = checkBills(seed: seed) && ok
+        ok = checkHistory() && ok
         print(ok ? "ROUNDTRIP PASSED" : "ROUNDTRIP FAILED")
         exit(ok ? 0 : 1)
     }

@@ -32,14 +32,16 @@ public enum BillLog {
     }
 
     static func bill(_ line: String) -> Bill? {
-        let fields = line.components(separatedBy: "\t").map { $0.trimmingCharacters(in: .whitespaces) }
+        // A CRLF file split on "\n" leaves "\r" on each line.
+        let fields = line.components(separatedBy: "\t").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         guard fields.count >= 3, let month = Month(text: fields[0]), !fields[1].isEmpty,
               let amount = amount(fields[2]) else { return nil }
         return Bill(month: month, key: fields[1], amount: amount)
     }
 
-    /// Plain dollars: `31.40`, `99`, `-5` for a refund. Nothing else on the field.
-    static func amount(_ text: String) -> Decimal? {
+    /// Plain dollars: `31.40`, `$31.40`, `99`, `-5` for a refund. Nothing else on the field.
+    static func amount(_ field: String) -> Decimal? {
+        let text = field.hasPrefix("$") ? String(field.dropFirst()) : field
         let digits = text.hasPrefix("-") ? text.dropFirst() : Substring(text)
         let parts = digits.split(separator: ".", omittingEmptySubsequences: false)
         guard (1...2).contains(parts.count), !parts[0].isEmpty,
@@ -67,7 +69,8 @@ public enum BillLog {
     /// The text with one bill line added at the end, on a line of its own.
     static func appending(_ bill: Bill, to text: String) -> String {
         let newline = text.contains("\r\n") ? "\r\n" : "\n"
-        let start = text.isEmpty || text.hasSuffix("\n") ? text : text + newline
+        // Swift reads "\r\n" as one character, so `hasSuffix("\n")` misses it.
+        let start = text.isEmpty || text.unicodeScalars.last == "\n" ? text : text + newline
         return start + line(bill) + newline
     }
 
