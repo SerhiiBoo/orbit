@@ -1,8 +1,8 @@
 import OrbitCore
 import SwiftUI
 
-/// An app's keys as one glowing card per place you get them (Apple Developer, Resend, Supabase,
-/// Made by Orbit, Fixed in secrets.yml), under a ring of how many are in place. Picked as 4f.
+/// An app's keys as one card per place you get them (Apple Developer, Resend, Supabase,
+/// Made by Orbit, Fixed in secrets.yml), under the hero band.
 struct KeysBySource: View {
     let card: Card
     let rows: [KeyRow]
@@ -11,8 +11,8 @@ struct KeysBySource: View {
         VStack(alignment: .leading, spacing: 18) {
             KeysHero(rows: rows)
             LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: 12, alignment: .top), GridItem(.flexible(), spacing: 12, alignment: .top)],
-                spacing: 12
+                columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)],
+                spacing: 14
             ) {
                 ForEach(groups, id: \.source.title) { group in
                     KeySourceCard(card: card, source: group.source, rows: group.rows)
@@ -22,7 +22,7 @@ struct KeysBySource: View {
     }
 
     /// Cards with keys to add first, then in the order the keys appear in secrets.yml.
-    private var groups: [(source: KeySource, rows: [KeyRow])] {
+    var groups: [(source: KeySource, rows: [KeyRow])] {
         var order: [String] = []
         var found: [String: (KeySource, [KeyRow])] = [:]
         // Inside a card: missing first, then what still needs a push, then done.
@@ -43,90 +43,73 @@ struct KeysBySource: View {
     }
 }
 
-/// "5 of 8 keys in place" beside a ring.
-struct KeysHero: View {
-    let rows: [KeyRow]
-
-    var body: some View {
-        let pushed = rows.filter { $0.status == .pushed }.count
-        let missing = rows.filter { $0.status == .missing }.count
-        let ready = rows.count - pushed - missing
-        HStack(spacing: 18) {
-            ZStack {
-                ProgressRing(done: pushed, total: rows.count, accent: KeyWords.green, size: 64, lineWidth: 6, showsLabel: false)
-                Image(systemName: "key.fill").font(Theme.plain(18, .semibold)).foregroundStyle(Theme.strong)
-            }
-            // The ring's stroke reaches half its width past the frame; the scroll view would cut it.
-            .padding(4)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("\(pushed) of \(rows.count) keys in place").font(Theme.rounded(22, .bold))
-                HStack(spacing: 12) {
-                    if missing > 0 { word("\(missing) need you", Theme.alert) }
-                    if ready > 0 { word("\(ready) ready to push", Theme.amber) }
-                    if missing == 0, ready == 0 { word("all pushed", KeyWords.green) }
-                }
-            }
-        }
-    }
-
-    private func word(_ text: String, _ color: Color) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(text).font(Theme.plain(12, .medium)).foregroundStyle(Theme.sub)
-        }
-    }
-}
-
-private struct KeySourceCard: View {
+/// A source's keys under a header tinted in the source's colour, with a status pill and Open.
+struct KeySourceCard: View {
     let card: Card
     let source: KeySource
     let rows: [KeyRow]
 
     var body: some View {
         let lacking = rows.filter { $0.status == .missing }.count
+        VStack(alignment: .leading, spacing: 0) {
+            header(lacking: lacking)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 {
+                        Rectangle().fill(Theme.ink.opacity(0.06)).frame(height: 1).padding(.leading, 17)
+                    }
+                    KeySourceLine(card: card, row: row).padding(.vertical, 9)
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(Theme.tileFill)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(lacking > 0 ? Theme.alert.opacity(0.35) : Theme.tileStroke))
+    }
+
+    private func header(lacking: Int) -> some View {
         let done = rows.allSatisfy { $0.status == .pushed }
         let tint = lacking > 0 ? Theme.alert : (done ? KeyWords.green : Theme.amber)
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                source.icon(34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(source.title).font(Theme.rounded(15, .semibold))
-                    Text(lacking > 0 ? "\(lacking) to add" : (done ? "all pushed" : "ready to push"))
-                        .font(Theme.plain(11, .medium)).foregroundStyle(tint)
-                }
-                Spacer(minLength: 6)
-                if let url = rows.compactMap(\.spec.source).first {
-                    Link(destination: url) {
-                        HStack(spacing: 4) {
-                            Text("Open")
-                            Image(systemName: "arrow.up.right").font(Theme.plain(9, .bold))
-                        }
-                        .font(Theme.plain(12, .semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.18)))
+        return HStack(spacing: 11) {
+            source.icon(36)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(source.title).font(Theme.rounded(15, .semibold))
+                Text(rows.count == 1 ? "1 key" : "\(rows.count) keys").font(Theme.plain(11)).foregroundStyle(Theme.sub)
+            }
+            Spacer(minLength: 6)
+            HStack(spacing: 4) {
+                Image(systemName: done ? "checkmark" : (lacking > 0 ? "plus" : "arrow.up")).font(Theme.plain(9, .bold))
+                Text(lacking > 0 ? "\(lacking) to add" : (done ? "all pushed" : "ready to push"))
+            }
+            .font(Theme.plain(11, .semibold)).foregroundStyle(tint)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(Capsule().fill(tint.opacity(0.14)))
+            if let url = rows.compactMap(\.spec.source).first {
+                Link(destination: url) {
+                    HStack(spacing: 4) {
+                        Text("Open")
+                        Image(systemName: "arrow.up.right").font(Theme.plain(9, .bold))
                     }
-                    .pointerStyle(.link)
-                    .help(url.absoluteString)
+                    .font(Theme.plain(12, .semibold))
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(Capsule().fill(Theme.tileFill.opacity(0.7)))
+                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.14)))
                 }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(rows) { row in KeySourceLine(card: card, row: row) }
+                .pointerStyle(.link)
+                .help(url.absoluteString)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background {
-            Theme.tileFill
-                .overlay(alignment: .topLeading) { Glow(color: source.color, radius: 170).offset(x: -130, y: -140) }
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-        }
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(lacking > 0 ? Theme.alert.opacity(0.35) : Theme.tileStroke))
+        .padding(.horizontal, 16).padding(.vertical, 13)
+        .background(source.color.opacity(0.16))
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.07)).frame(height: 1) }
     }
 }
 
-/// One key on a card: status, name, an icon per destination, and its action. A missing key shows
-/// its paste field or file drop under the name; the menu holds Replace, Make new value and the how-to.
-private struct KeySourceLine: View {
+/// One key on a card: status, name, its action, and a chip per destination under the name. A missing
+/// key shows its how-to and paste field or file drop; the menu holds Replace, Make new value and Open.
+struct KeySourceLine: View {
     @Environment(AppModel.self) private var model
     let card: Card
     let row: KeyRow
@@ -144,14 +127,15 @@ private struct KeySourceLine: View {
                 Text(spec.name).font(.system(size: 12, weight: .semibold, design: .monospaced)).lineLimit(1)
                     .help(spec.how ?? KeyWords.word(row.status))
                 Spacer(minLength: 6)
-                ForEach(Array(row.targets.enumerated()), id: \.offset) { _, item in
-                    Image(systemName: KeyWords.symbol(item.target)).font(Theme.plain(10))
-                        .foregroundStyle(KeyWords.color(item.state, hasValue: row.fingerprint != nil))
-                        .help(item.target.label + ": " + KeyWords.help(item.state))
-                }
                 action
                 menu
             }
+            HStack(spacing: 6) {
+                ForEach(Array(row.targets.enumerated()), id: \.offset) { _, item in
+                    DestinationChip(target: item.target, state: item.state, hasValue: row.fingerprint != nil)
+                }
+            }
+            .padding(.leading, 17)
             if let failure {
                 Text(failure).font(Theme.plain(11)).foregroundStyle(Theme.alert).lineLimit(2).padding(.leading, 17)
             }
@@ -245,5 +229,26 @@ struct KeySource {
                 .frame(width: size, height: size)
                 .background(RoundedRectangle(cornerRadius: size * 0.28).fill(color.opacity(0.18)))
         }
+    }
+}
+
+/// "▤ Supabase secret ✓" as a small capsule tinted by what the target holds.
+struct DestinationChip: View {
+    let target: KeyTarget
+    let state: TargetState
+    let hasValue: Bool
+
+    var body: some View {
+        let color = KeyWords.color(state, hasValue: hasValue)
+        HStack(spacing: 5) {
+            Image(systemName: KeyWords.symbol(target)).font(Theme.plain(9))
+            Text(target.label).lineLimit(1)
+            if state == .matches { Image(systemName: "checkmark").font(Theme.plain(8, .bold)) }
+        }
+        .font(Theme.plain(10.5, .medium))
+        .foregroundStyle(state == .matches ? color : Theme.sub)
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(Capsule().fill(color.opacity(state == .matches ? 0.12 : 0.06)))
+        .help(target.label + ": " + KeyWords.help(state))
     }
 }

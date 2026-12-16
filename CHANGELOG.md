@@ -4,6 +4,13 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.18.5] - 2026-12-16 (build 42)
+
+### Changed
+- Keys: the top is now a band with a big ring, what needs you ("3 keys need you · 4 in place · 1 ready to push · 3 to add"), and a pill per destination (Supabase secrets, Vault, each repo file) with its own small ring and count.
+- Keys cards: a header tinted in the site's colour with the key count, a status pill ("+ 1 to add", "↑ ready to push", "✓ all pushed") and Open; thin lines between keys.
+- Each key lists its destinations by name as small chips under it (green with ✓ once pushed), instead of bare icons.
+
 ## [0.18.4] - 2026-12-15 (build 41)
 
 ### Fixed
