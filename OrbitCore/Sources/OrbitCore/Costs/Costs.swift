@@ -29,12 +29,20 @@ public struct AppCost: Sendable, Equatable {
 /// App cost = own services + its share of each shared service it lists.
 /// Overall total = every app's own services + each shared service once.
 public enum Costs {
-    public static func app(_ card: Card, shared: Card?, all: [Card]) -> AppCost {
+    /// `commits` holds each card's commits per month, for services split by work.
+    public static func app(_ card: Card, shared: Card?, all: [Card], commits: WorkCommits = [:]) -> AppCost {
         let own = running(card.services).map(item)
         let shares = unique(card.shared).compactMap { id -> CostItem? in
             guard let service = shared?.services.first(where: { $0.sharedID == id }) else { return missingShared(id) }
             guard running([service]).count == 1 else { return nil }
-            let users = max(1, all.filter { $0.shared.contains(id) }.count)
+            let listing = all.filter { $0.shared.contains(id) }
+            if service.splitByWork, let part = WorkSplit.lastYearPart(card.id, of: listing.map(\.id), commits: commits) {
+                return CostItem(
+                    name: service.name, purpose: service.purpose, price: service.price,
+                    perMonth: service.price.perMonth.map { $0 * part }, note: "split by work · \(WorkSplit.percent(part)) here"
+                )
+            }
+            let users = max(1, listing.count)
             let perMonth = service.price.perMonth.map { $0 / Decimal(users) }
             let note = label(service.price).map { "\($0) ÷ \(users) \(users == 1 ? "app" : "apps")" }
             return CostItem(name: service.name, purpose: service.purpose, price: service.price, perMonth: perMonth, note: note)
@@ -43,12 +51,14 @@ public enum Costs {
         return AppCost(own: own, shares: shares, perMonth: sum(items), missing: items.filter { $0.perMonth == nil }.count)
     }
 
-    public static func total(all: [Card], shared: Card?) -> (perMonth: Decimal, missing: Int, perApp: [(Card, AppCost)], shared: [CostItem]) {
+    public static func total(
+        all: [Card], shared: Card?, commits: WorkCommits = [:]
+    ) -> (perMonth: Decimal, missing: Int, perApp: [(Card, AppCost)], shared: [CostItem]) {
         let services = shared?.services ?? []
         let listed = running(services).map { service -> CostItem in
             let users = all.filter { card in service.sharedID.map(card.shared.contains) ?? false }.count
             var item = item(service)
-            item.note = appCount(users)
+            item.note = appCount(users) + (service.splitByWork ? " · split by work" : "")
             return item
         }
         let knownIDs = Set(services.compactMap(\.sharedID))
@@ -58,7 +68,7 @@ public enum Costs {
             return item
         }
         let sharedItems = listed + unlisted
-        let perApp = all.map { ($0, app($0, shared: shared, all: all)) }
+        let perApp = all.map { ($0, app($0, shared: shared, all: all, commits: commits)) }
         let ownItems = perApp.flatMap { $0.1.own }
         let everything = ownItems + sharedItems
         return (sum(everything), everything.filter { $0.perMonth == nil }.count, perApp, sharedItems)

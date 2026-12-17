@@ -111,9 +111,9 @@ extension RoundTrip {
         let total = Costs.total(all: store.cards, shared: store.shared)
         print("   Total per month \(money(total.perMonth)), \(total.missing) without price")
         let share = cost.shares.first { $0.name == "Apple Developer Program" }
-        // $99/yr shared + Supabase $25/mo + domain $8/yr; Expo EAS is stopped.
-        let ok = share?.perMonth == Decimal(string: "1.65") && Costs.displayPerMonth(total.perMonth) == "$33.92"
-        print(ok ? "OK Vivi share Apple Developer Program $1.65, total $33.92" : "FAIL cost numbers")
+        // $99/yr shared + Claude $100/mo + Supabase $25/mo + domain $8/yr; Expo EAS is stopped.
+        let ok = share?.perMonth == Decimal(string: "1.65") && Costs.displayPerMonth(total.perMonth) == "$133.92"
+        print(ok ? "OK Vivi share Apple Developer Program $1.65, total $133.92" : "FAIL cost numbers")
         let installs = InstallLog.latest(folder: seed, cardID: "vivi", devices: vivi.devices)
         for device in vivi.devices {
             let line = installs[device].map { "\($0.version) (\($0.build)) \($0.channel) \($0.date.formatted(.iso8601))" } ?? "–"

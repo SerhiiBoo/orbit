@@ -6,7 +6,7 @@ repo: /private/tmp/claude-501/orbit-seed-repos/wimmo
 note: projects/wimmo.md
 updated: 2026-11-27
 state: Resting. The native rebuild has never run on a real iPhone.
-shared: [apple-developer, cloudflare]
+shared: [apple-developer, cloudflare, claude]
 devices: [iPhone Air]
 ---
 

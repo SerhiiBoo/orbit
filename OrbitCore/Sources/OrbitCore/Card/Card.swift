@@ -72,11 +72,15 @@ public struct ServiceLine: Sendable, Equatable {
     public var stopped: Month?
     /// False for an old line with no price part (`- Resend · sign-in emails`), so it is written back without `?`.
     public var hasPricePart: Bool
+    /// `split by work` on a shared line: each month splits by the apps' commits that month, not equally.
+    public var splitByWork: Bool
 
     public init(
         sharedID: String? = nil, name: String, purpose: String, price: Price,
-        start: Month? = nil, earlier: [PricePeriod] = [], stopped: Month? = nil, hasPricePart: Bool = true
+        start: Month? = nil, earlier: [PricePeriod] = [], stopped: Month? = nil, hasPricePart: Bool = true,
+        splitByWork: Bool = false
     ) {
+        self.splitByWork = splitByWork
         self.sharedID = sharedID
         self.name = name
         self.purpose = purpose

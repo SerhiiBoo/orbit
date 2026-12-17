@@ -99,6 +99,7 @@ final class AppModel {
             // A newer read may have changed the path while this one ran.
             if repoPaths[id] == repo { repos[id] = info }
         }
+        refreshHistories()
     }
 
     /// Reads every repo again: git state changes outside Orbit (commits, ships), so this runs
@@ -108,15 +109,22 @@ final class AppModel {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        let before = commits
         for (id, path) in repoPaths {
             let info = await RepoInfo.read(repo: path)
             if repoPaths[id] == path, repos[id] != info { repos[id] = info }
         }
+        if commits != before { refreshHistories() }
         // Agents may have added keys to a secrets.yml meanwhile.
         await keys.loadAll(cards)
     }
 
     func repo(_ cardID: String) -> RepoInfo? { repos[cardID] }
+
+    /// Each card's commits per month, for shared services split by work. Empty until the repos are read.
+    private var commits: WorkCommits {
+        repos.compactMapValues(\.commits)
+    }
 
     func isOutdated(_ card: Card) -> Bool {
         repos[card.id].map { OrbitCore.isOutdated(card: card, repo: $0) } ?? false
@@ -127,11 +135,11 @@ final class AppModel {
     }
 
     func cost(_ card: Card) -> AppCost {
-        Costs.app(card, shared: store.shared, all: store.cards)
+        Costs.app(card, shared: store.shared, all: store.cards, commits: commits)
     }
 
     var total: (perMonth: Decimal, missing: Int, perApp: [(Card, AppCost)], shared: [CostItem]) {
-        Costs.total(all: store.cards, shared: store.shared)
+        Costs.total(all: store.cards, shared: store.shared, commits: commits)
     }
 
     /// Month costs, worked out once per store read or write: a page reads them many times per draw.
@@ -143,7 +151,7 @@ final class AppModel {
     func history(_ card: Card) -> AppHistory {
         let now = Month.current()
         if now == historyMonth, let cached = historyByCard[card.id] { return cached }
-        return CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: now)
+        return CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: now, commits: commits)
     }
 
     var sharedHistory: AppHistory {
@@ -161,7 +169,7 @@ final class AppModel {
         let through = Month.current()
         historyMonth = through
         historyByCard = Dictionary(store.cards.map { card in
-            (card.id, CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: through))
+            (card.id, CostHistory.app(card, shared: store.shared, all: store.cards, bills: store.bills, through: through, commits: commits))
         }, uniquingKeysWith: { first, _ in first })
         cachedSharedHistory = CostHistory.shared(store.shared, all: store.cards, bills: store.bills, through: through)
     }

@@ -190,7 +190,32 @@ extension RoundTrip {
                      && historyA.sum(month("2026-02")...month("2026-03")) == decimal("89.50"),
                      "all() lists every app that spent; sum(2026-02...2026-03) for A is 89.50")
         checkStoppedApps(through: through, checks)
+        checkWorkSplit(through: through, checks)
         return checks.ok
+    }
+
+    /// G has 3 commits and H 1 in March; nobody committed in February or April, so those split equally.
+    private static func checkWorkSplit(through: Month, _ checks: Checks) {
+        var g = historyCard(id: "g", ["- K · k · from 2026-02 · $1/mo"])
+        g.shared = ["cl"]
+        var h = historyCard(id: "h", ["- K · k · from 2026-02 · $1/mo"])
+        h.shared = ["cl"]
+        let shared = historyCard(id: "shared", ["- `cl` Claude · sub · split by work · from 2026-02 · $100/mo"])
+        let commits: WorkCommits = ["g": [month("2026-03"): 3], "h": [month("2026-03"): 1, month("2025-01"): 9]]
+        let all = [g, h]
+        checks.check(3, shared.services.first?.splitByWork == true && shared.services.first?.start == month("2026-02")
+                     && shared.services.first?.purpose == "sub", "`split by work` reads as a marker, not purpose")
+        let historyG = CostHistory.app(g, shared: shared, all: all, bills: [:], through: through, commits: commits)
+        checkMonths(historyG, ["2026-02": "51", "2026-03": "76", "2026-04": "51"], total: "178", "G (75% of March by work)", checks)
+        let historyH = CostHistory.app(h, shared: shared, all: all, bills: [:], through: through, commits: commits)
+        checkMonths(historyH, ["2026-02": "51", "2026-03": "26", "2026-04": "51"], total: "128", "H (25% of March by work)", checks)
+        let sharedHistory = CostHistory.shared(shared, all: all, bills: [:], through: through)
+        checks.check(3, historyG.total + historyH.total - 6 == sharedHistory.total, "split parts add up to the shared total once")
+        let costG = Costs.app(g, shared: shared, all: all, commits: commits)
+        checks.check(3, costG.shares.first?.note == "split by work · 75% here" || Month.current() > through.adding(11),
+                     "popover note: \(costG.shares.first?.note ?? "none")")
+        let equal = Costs.app(g, shared: shared, all: all)
+        checks.check(3, equal.shares.first?.perMonth == 50, "no commits read yet: equal split")
     }
 
     private static func checkStoppedApps(through: Month, _ checks: Checks) {
@@ -219,6 +244,7 @@ extension RoundTrip {
             "- A · a · from 2025-10 · $10/mo",
             "- Dom · y · $8/yr",
             "- Expo · b · from 2025-10 · $19/mo",
+            "- Claude · sub · split by work · from 2025-10 · $100/mo",
         ]
         let head = "---\nname: Edits\nstatus: active\n---\n\n# Edits\n\n## Roadmap\n\n- [ ] Keep me\n\n## Services\n\n"
         let tail = "\n## Ideas\n\n- stays as is\n"
@@ -238,6 +264,8 @@ extension RoundTrip {
             (.changePrice(service: "A", .monthly(20), from: month("2025-10")), 1, "- A · a · from 2025-10 · $20/mo"),
             (.setStart(service: "Dom", month("2026-02")), 2, "- Dom · y · from 2026-02 · $8/yr"),
             (.stopService(service: "Expo", month("2026-01")), 3, "- Expo · b · from 2025-10 · stopped 2026-01 · $19/mo"),
+            (.changePrice(service: "Claude", .monthly(125), from: month("2026-05")), 4,
+             "- Claude · sub · split by work · from 2025-10 · $100/mo to 2026-05 · $125/mo"),
         ]
         var expected = lines
         for (number, (edit, index, line)) in steps.enumerated() {
@@ -251,7 +279,7 @@ extension RoundTrip {
             let written = read(url).components(separatedBy: "\n").first { $0.hasPrefix(String(line.prefix(while: { $0 != "·" }))) } ?? "none"
             checks.check(number + 1, written == line, "\(written)")
         }
-        checks.check(6, read(url) == head + expected.joined(separator: "\n") + "\n" + tail, "every other line in edits.md byte-identical")
+        checks.check(7, read(url) == head + expected.joined(separator: "\n") + "\n" + tail, "every other line in edits.md byte-identical")
         return checks.ok
     }
 

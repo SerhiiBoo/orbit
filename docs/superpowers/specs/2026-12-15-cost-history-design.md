@@ -90,6 +90,10 @@ last part is still the current price.
 - The current month counts at its plan price until a bill is logged.
 - Shared services: each month's amount is split equally between the apps that list the service in `shared:`
   and are active that month. The overall total counts each shared service once.
+- Split by work (2026-12-17): a shared line with a `split by work` part (written before `from`, so older
+  builds read it as purpose) splits each month by the active apps' commits that month in their `repo:`
+  (local branches, merges left out, author month). A month with no commits among them splits equally.
+  The popover's "per month" figure uses the last 12 months' commits: "split by work · 30% here".
 - An app is active from its earliest own `from`; with none, from the shared service's `from`. It stays active
   until every own service is stopped (resting apps that still list a shared service keep their share).
 - `shared:` has no dates, so removing an id from a card re-splits past months too. Accepted: Orbit never

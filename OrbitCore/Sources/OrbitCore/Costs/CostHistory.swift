@@ -45,7 +45,11 @@ public struct AppHistory: Sendable, Equatable {
 /// Month costs from service lines and bills. Computed, never stored.
 public enum CostHistory {
     /// The app's own services plus its share of each shared service it lists.
-    public static func app(_ card: Card, shared: Card?, all: [Card], bills: [String: [Bill]], through: Month) -> AppHistory {
+    /// A service split by work splits each month by that month's commits among the active apps;
+    /// a month where none of them has a commit splits equally.
+    public static func app(
+        _ card: Card, shared: Card?, all: [Card], bills: [String: [Bill]], through: Month, commits: WorkCommits = [:]
+    ) -> AppHistory {
         let sharedServices = shared?.services ?? []
         let own = ownRows(card.services, bills: bills[card.id] ?? [], through: through)
         let shares = unique(card.shared).compactMap { id -> ServiceMonths? in
@@ -54,8 +58,13 @@ public enum CostHistory {
             let users = all.filter { $0.shared.contains(id) }
             var split: [Month: Decimal] = [:]
             for (month, amount) in whole where isActive(card, in: month, shared: sharedServices) {
-                let count = users.filter { isActive($0, in: month, shared: sharedServices) }.count
-                split[month] = amount / Decimal(max(1, count))
+                let active = users.filter { isActive($0, in: month, shared: sharedServices) }
+                if service?.splitByWork == true,
+                   let part = WorkSplit.part(card.id, of: active.map(\.id), commits: commits, months: [month]) {
+                    split[month] = amount * part
+                } else {
+                    split[month] = amount / Decimal(max(1, active.count))
+                }
             }
             return split.isEmpty && service == nil ? nil : ServiceMonths(name: service?.name ?? id, sharedID: id, amounts: split)
         }
@@ -63,8 +72,10 @@ public enum CostHistory {
     }
 
     /// One history per app that spent anything.
-    public static func all(cards: [Card], shared: Card?, bills: [String: [Bill]], through: Month) -> [AppHistory] {
-        cards.map { app($0, shared: shared, all: cards, bills: bills, through: through) }.filter { $0.total != 0 }
+    public static func all(
+        cards: [Card], shared: Card?, bills: [String: [Bill]], through: Month, commits: WorkCommits = [:]
+    ) -> [AppHistory] {
+        cards.map { app($0, shared: shared, all: cards, bills: bills, through: through, commits: commits) }.filter { $0.total != 0 }
     }
 
     /// Each shared service counted once, under the card id `shared`.

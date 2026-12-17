@@ -13,10 +13,13 @@ public struct RepoInfo: Sendable, Equatable {
     public var uncommitted: Int?
     /// Commits on any branch not on any remote; nil when the repo has no remote.
     public var unpushed: Int?
+    /// Commits per month on any local branch, merges left out; nil when git could not be read.
+    public var commits: [Month: Int]?
 
     public init(
         lastCommit: Date? = nil, version: String? = nil, build: String? = nil,
-        releaseBranch: String? = nil, unshipped: Int? = nil, uncommitted: Int? = nil, unpushed: Int? = nil
+        releaseBranch: String? = nil, unshipped: Int? = nil, uncommitted: Int? = nil, unpushed: Int? = nil,
+        commits: [Month: Int]? = nil
     ) {
         self.lastCommit = lastCommit
         self.version = version
@@ -25,6 +28,7 @@ public struct RepoInfo: Sendable, Equatable {
         self.unshipped = unshipped
         self.uncommitted = uncommitted
         self.unpushed = unpushed
+        self.commits = commits
     }
 
     @concurrent
@@ -42,7 +46,8 @@ public struct RepoInfo: Sendable, Equatable {
             releaseBranch: release,
             unshipped: release.flatMap { git(folder, ["rev-list", "--count", "refs/heads/\($0)..refs/heads/develop"]) }.flatMap { Int($0) },
             uncommitted: git(folder, ["status", "--porcelain"]).map { $0.isEmpty ? 0 : $0.components(separatedBy: "\n").count },
-            unpushed: hasRemote(folder) ? git(folder, ["rev-list", "--count", "--branches", "--not", "--remotes"]).flatMap { Int($0) } : nil
+            unpushed: hasRemote(folder) ? git(folder, ["rev-list", "--count", "--branches", "--not", "--remotes"]).flatMap { Int($0) } : nil,
+            commits: commitsByMonth(folder)
         )
     }
 
@@ -65,6 +70,21 @@ public struct RepoInfo: Sendable, Equatable {
     private static func releaseBranch(_ folder: URL) -> String? {
         guard git(folder, ["rev-parse", "--verify", "--quiet", "refs/heads/develop"]) != nil else { return nil }
         return ["main", "master"].first { git(folder, ["rev-parse", "--verify", "--quiet", "refs/heads/\($0)"]) != nil }
+    }
+
+    /// One line per month (`  42\t2026-11`), so the output stays short however many commits there are.
+    private static func commitsByMonth(_ folder: URL) -> [Month: Int]? {
+        guard let text = git(folder, [
+            "shortlog", "-s", "--group=format:%ad", "--date=format-local:%Y-%m", "--branches", "--no-merges",
+        ]) else { return nil }
+        var result: [Month: Int] = [:]
+        for line in text.split(separator: "\n") {
+            let parts = line.split(separator: "\t")
+            guard parts.count == 2, let count = Int(parts[0].trimmingCharacters(in: .whitespaces)),
+                  let month = Month(text: String(parts[1])) else { continue }
+            result[month, default: 0] += count
+        }
+        return result
     }
 
     private static func hasRemote(_ folder: URL) -> Bool {

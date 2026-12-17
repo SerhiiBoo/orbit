@@ -6,7 +6,7 @@ repo: /private/tmp/claude-501/orbit-seed-repos/vivi
 note: projects/vivi.md
 updated: 2026-12-11
 state: 1.0 waits on App Store business setup and the Plus products.
-shared: [apple-developer, cloudflare]
+shared: [apple-developer, cloudflare, claude]
 actions:
   - id: testflight
     title: Send to TestFlight

@@ -28,7 +28,9 @@ struct SharedServiceCard<Price: View>: View {
                     AppChip(card: card)
                 }
                 Spacer(minLength: 0)
-                if let each = share {
+                if service.splitByWork, users.count > 1 {
+                    Text("split by work").font(Theme.rounded(11, .semibold)).foregroundStyle(Theme.faint)
+                } else if let each = share {
                     Text("\(Money.text(each, period)) each").font(Theme.rounded(11, .semibold)).foregroundStyle(Theme.faint)
                 }
             }

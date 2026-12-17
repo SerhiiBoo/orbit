@@ -6,7 +6,7 @@ repo: /private/tmp/claude-501/orbit-seed-repos/postboard
 note: projects/postboard.md
 updated: 2026-12-10
 state: 0.15.3 on iPhone and Mac. Shared accounts are next.
-shared: [apple-developer]
+shared: [apple-developer, claude]
 devices: [iPhone Air, Mac]
 ---
 

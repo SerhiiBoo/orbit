@@ -4,6 +4,13 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-17 (build 43)
+
+### Added
+- Shared services can split by work: a `split by work` part on the line in `shared.md` splits each month by the apps' commits that month, instead of equally. A month with no commits splits equally.
+- The costs popover says how it split ("split by work · 42% here", from the last 12 months' commits); the Shared page says "split by work" instead of "$X each".
+- Repo reads count commits per month (one `git shortlog` per repo).
+
 ## [0.18.5] - 2026-12-16 (build 42)
 
 ### Changed

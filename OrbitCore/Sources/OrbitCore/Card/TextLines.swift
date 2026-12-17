@@ -256,6 +256,7 @@ enum CardSyntax {
             case .start(let month): service.start = month
             case .stopped(let month): service.stopped = month
             case .earlier(let period): earlier.insert(period, at: 0)
+            case .splitByWork: service.splitByWork = true
             }
             parts.removeLast()
         }
@@ -265,11 +266,16 @@ enum CardSyntax {
     }
 
     private enum HistoryPart {
-        case start(Month), stopped(Month), earlier(PricePeriod)
+        case start(Month), stopped(Month), earlier(PricePeriod), splitByWork
     }
 
-    /// A whole part that reads exactly `from YYYY-MM`, `stopped YYYY-MM` or `<price> to YYYY-MM`.
+    /// Written before the history parts: older builds stop reading history at a part they don't know,
+    /// so there it only joins the purpose.
+    static let splitByWorkPart = "split by work"
+
+    /// A whole part that reads exactly `from YYYY-MM`, `stopped YYYY-MM`, `<price> to YYYY-MM` or `split by work`.
     private static func historyPart(_ part: String) -> HistoryPart? {
+        if part == splitByWorkPart { return .splitByWork }
         if part.hasPrefix("from "), let month = Month(text: String(part.dropFirst(5))) { return .start(month) }
         if part.hasPrefix("stopped "), let month = Month(text: String(part.dropFirst(8))) { return .stopped(month) }
         guard let range = part.range(of: " to ", options: .backwards),
@@ -286,7 +292,7 @@ enum CardSyntax {
 
     static func serviceLine(_ service: ServiceLine) -> String {
         let id = service.sharedID.map { "`\($0)` " } ?? ""
-        let history = [service.start.map { "from \($0.text)" }]
+        let history = [service.splitByWork ? splitByWorkPart : nil, service.start.map { "from \($0.text)" }]
             + service.earlier.map { "\($0.price.text) to \($0.until.text)" }
             + [service.stopped.map { "stopped \($0.text)" }]
         let parts = [oneLine(service.name), oneLine(service.purpose)]

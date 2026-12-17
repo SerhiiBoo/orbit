@@ -6,7 +6,7 @@ repo: /private/tmp/claude-501/orbit-seed-repos/mandry
 note: projects/mandry.md
 updated: 2026-12-09
 state: Resting since October. A store build needs the chat proxy first.
-shared: [apple-developer]
+shared: [apple-developer, claude]
 devices: [iPhone Air]
 ---
 

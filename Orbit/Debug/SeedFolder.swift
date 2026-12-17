@@ -102,10 +102,26 @@ enum SeedFolder {
         return environment
     }
 
+    /// Commits per month before each card's date, so Claude splits by work without moving the last commit.
+    static let work: [String: [String: Int]] = [
+        "mandry": ["2026-06": 10, "2026-07": 6, "2026-08": 2],
+        "vivi": ["2026-06": 4, "2026-07": 6, "2026-08": 8],
+        "wimmo": ["2026-07": 3, "2026-08": 4],
+        "postboard": ["2026-08": 1],
+    ]
+
     private static func commit(in repo: URL, date: String) {
         let environment = dated(date)
         let path = repo.path(percentEncoded: false)
         _ = RepoInfo.output(of: git, arguments: ["-C", path, "init", "-q", "-b", "main"], environment: environment, timeout: 5)
+        for (month, count) in work[repo.lastPathComponent] ?? [:] {
+            for _ in 0..<count {
+                _ = RepoInfo.output(
+                    of: git, arguments: ["-C", path] + settings + ["commit", "-q", "--allow-empty", "-m", "Seed work"],
+                    environment: dated(month + "-10T12:00:00Z"), timeout: 5
+                )
+            }
+        }
         _ = RepoInfo.output(
             of: git, arguments: ["-C", path] + settings + ["commit", "-q", "--allow-empty", "-m", "Seed"],
             environment: environment, timeout: 5
