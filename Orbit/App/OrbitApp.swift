@@ -54,9 +54,11 @@ enum OrbitMain {
         if let path = options.snapshotPath {
             let model = AppSetup.makeModel()
             Snapshot.pump(timeout: 10) { await AppSetup.prepare(model) }
-            if CommandLine.arguments.contains("-shareImage") {
-                // Shared services split by work need the repos' commit counts first.
+            // Shared services split by work need the repos' commit counts before costs are drawn.
+            if options.route?.hasPrefix("history") == true {
                 Snapshot.pump(timeout: 20) { await model.refreshRepos() }
+            }
+            if CommandLine.arguments.contains("-shareImage") {
                 ShareImageCheck.run(model, to: path)
             }
             // The page draws once, so the on-device model's answers are fetched first.

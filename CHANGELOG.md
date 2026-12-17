@@ -4,6 +4,15 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-17 (build 47)
+
+### Changed
+- The Cost history share button opens a popover instead of a menu: the image as it will be sent, a Wide / Portrait switch, Copy (one clipboard item, PNG and TIFF) and Share…. The image is drawn again if the costs change while it is open.
+- The wide image is exactly 1200 × 675 (was 1200 × 676).
+
+### Fixed
+- Off-screen snapshots start pages settled instead of catching them mid fade-in, and Cost history snapshots read the repos first so split-by-work costs match the app.
+
 ## [0.22.0] - 2026-12-17 (build 46)
 
 ### Added

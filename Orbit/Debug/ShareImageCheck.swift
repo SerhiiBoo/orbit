@@ -28,6 +28,12 @@ enum ShareImageCheck {
             print("ShareImageCheck: render failed")
             exit(1)
         }
+        // Copy goes to a private board, never the user's clipboard: one item with PNG and TIFF.
+        let board = NSPasteboard(name: NSPasteboard.Name("orbit.shareCheck"))
+        CostShareRenderer.copy(png, to: board)
+        let types = board.pasteboardItems?.map { $0.types.map(\.rawValue) } ?? []
+        print("Copy check: \(types.count) item(s), types \(types)")
+        board.releaseGlobally()
         do {
             try png.write(to: URL(filePath: path))
             print("Share image written to \(path)")

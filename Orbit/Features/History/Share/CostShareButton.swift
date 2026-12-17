@@ -3,33 +3,27 @@ import CoreTransferable
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Shares the page's current breakdown as a PNG, wide or portrait. The image is drawn only when
-/// a share target asks for it.
+/// Opens the share popover for the page's current breakdown.
 struct CostShareButton: View {
+    @Environment(AppModel.self) private var model
     let content: CostShareContent
 
     var body: some View {
-        Menu {
-            ForEach(CostShareLook.allCases, id: \.self) { look in
-                ShareLink(item: CostShareFile(content: content, look: look), preview: SharePreview(content.shareTitle)) {
-                    Text(look.menuTitle)
-                }
-            }
+        Button {
+            model.panel = model.panel == .shareCosts ? nil : .shareCosts
         } label: {
             Image(systemName: "square.and.arrow.up")
                 .font(Theme.plain(11, .semibold))
-                .foregroundStyle(Theme.sub)
+                .foregroundStyle(model.panel == .shareCosts ? Theme.text : Theme.sub)
                 .frame(width: 28, height: 26)
-                .background(Capsule().fill(Theme.ink.opacity(0.05)))
+                .background(Capsule().fill(Theme.ink.opacity(model.panel == .shareCosts ? 0.13 : 0.05)))
                 .overlay(Capsule().stroke(Theme.hair))
                 .contentShape(Capsule())
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .fixedSize()
         .buttonStyle(.pointer)
         .help("Share an image of these costs")
         .accessibilityLabel("Share costs")
+        .panelPopover(.shareCosts) { CostSharePanel(content: content) }
     }
 }
 
@@ -76,5 +70,16 @@ enum CostShareRenderer {
             draw()
         }
         return data
+    }
+
+    /// Puts the image on the clipboard as one item with PNG and TIFF data, so every app can paste it once.
+    static func copy(_ png: Data, to board: NSPasteboard = .general) {
+        let item = NSPasteboardItem()
+        item.setData(png, forType: .png)
+        if let tiff = NSImage(data: png)?.tiffRepresentation {
+            item.setData(tiff, forType: .tiff)
+        }
+        board.clearContents()
+        board.writeObjects([item])
     }
 }

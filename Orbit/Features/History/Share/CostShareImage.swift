@@ -10,16 +10,16 @@ enum CostShareLook: CaseIterable, Sendable {
 
     var size: CGSize {
         switch self {
-        case .wide: CGSize(width: 600, height: 338)
+        case .wide: CGSize(width: 600, height: 337.5)
         case .card: CGSize(width: 480, height: 600)
         }
     }
 
-    /// The share menu's item: "Wide image…".
-    var menuTitle: String {
+    /// "Wide", "Portrait".
+    var title: String {
         switch self {
-        case .wide: "Wide image…"
-        case .card: "Portrait image…"
+        case .wide: "Wide"
+        case .card: "Portrait"
         }
     }
 

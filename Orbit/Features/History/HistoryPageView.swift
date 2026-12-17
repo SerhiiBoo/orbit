@@ -49,6 +49,24 @@ struct HistoryPageView: View {
         .clipped()
         .ignoresSafeArea(.container, edges: .top)
         .onChange(of: appID) { selected = nil }
+        #if DEBUG
+        // `-route history/<id>/<month|total>/share` opens the share popover. Snapshots can't draw
+        // a popover window, so it is drawn over the page under the share button instead.
+        .onAppear {
+            if LaunchOptions.current.route?.hasSuffix("/share") == true { model.panel = .shareCosts }
+        }
+        .overlay(alignment: .topTrailing) {
+            if model.isSnapshot, model.panel == .shareCosts, let totals = data.totals {
+                let months = totals.months(range)
+                let pick = selected ?? totals.latestSpent(in: totals.first.months(to: totals.now))
+                CostSharePanel(content: CostShareContent(data: data, totals: totals, months: months, mode: splitMode, month: pick))
+                    .modifier(PopoverBox())
+                    .fixedSize()
+                    .padding(.top, 170)
+                    .padding(.trailing, 300)
+            }
+        }
+        #endif
     }
 
     // MARK: Header

@@ -57,6 +57,8 @@ enum Panel: Equatable {
     case media(preview: String?)
     /// The app's keys from its `secrets.yml`.
     case keys
+    /// The Cost history share image: preview, wide or portrait, copy and share.
+    case shareCosts
 
     #if DEBUG
     /// The panel a `-route` opens; `step` opens the first Next step of the card.

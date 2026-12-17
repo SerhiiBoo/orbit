@@ -69,7 +69,8 @@ struct SnapshotPanels: View {
         case .keys:
             guard let card else { return nil }
             return Placed(view: AnyView(KeysSheet(card: card)), origin: CGPoint(x: 290, y: 90), radius: 16)
-        case .addStep:
+        // The share popover needs the page's filter, so the history page draws it itself.
+        case .addStep, .shareCosts:
             return nil
         }
     }

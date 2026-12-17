@@ -118,7 +118,8 @@ extension ButtonStyle where Self == PointerButtonStyle {
 /// A page fades and rises a few points into place when it opens.
 struct PageEnter: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = false
+    // Snapshots draw once after a fixed wait, so they start settled; a slow first frame caught the fade.
+    @State private var shown = LaunchOptions.current.snapshotPath != nil
 
     func body(content: Content) -> some View {
         content
