@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-17 (build 46)
+
+### Added
+- Cost history share button (next to the range switch): shares the breakdown as a wide (1200 × 675) or portrait (960 × 1200) PNG. The image follows the page: app chip, range, Month or Total, and the selected month. Always dark, with a small Orbit mark; long lists show the top five and "N more".
+- Debug: `-shareImage` with `-route history/<id>[/total] -snapshot <png>` writes the share image through the same renderer (`-shareLook wide|card|all`).
+
 ## [0.21.0] - 2026-12-17 (build 45)
 
 ### Added

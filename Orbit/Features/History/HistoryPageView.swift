@@ -23,21 +23,16 @@ struct HistoryPageView: View {
     }
 
     var body: some View {
-        let lines = self.lines
-        let app = lines.first { $0.id == appID }
-        let shown = app.map { [$0] } ?? lines
-        let unassigned = app == nil ? self.unassigned : [:]
-        let now = Month.current()
+        let data = HistoryData(model: model, appID: appID)
         VStack(alignment: .leading, spacing: 22) {
-            if let first = (shown.compactMap(\.first) + unassigned.keys).min() {
-                let totals = Totals(lines: shown, unassigned: unassigned, first: first, now: now)
+            if let totals = data.totals {
                 header(totals)
-                chips(lines)
-                tile(totals, split: app.map(serviceLines) ?? lines, app: app)
-                cards(lines, months: first.months(to: now), now: now)
+                chips(data.lines)
+                tile(totals, data: data)
+                cards(data.lines, months: totals.first.months(to: totals.now), now: totals.now)
             } else {
                 header(nil)
-                chips(lines)
+                chips(data.lines)
                 Text("No costs with a start month yet.")
                     .font(Theme.plain(13)).foregroundStyle(Theme.faint)
             }
@@ -56,46 +51,6 @@ struct HistoryPageView: View {
         .onChange(of: appID) { selected = nil }
     }
 
-    // MARK: Data
-
-    /// Each app as its costs popover counts it: own services plus its part of the shared ones.
-    private var lines: [HistoryLine] {
-        model.histories.compactMap { history in
-            guard let card = model.card(history.cardID) else { return nil }
-            return HistoryLine(id: card.id, name: card.name, color: Color(cardAccent: card.accent), months: history.months)
-        }
-    }
-
-    /// Shared costs in months when no app was active, so the totals still count every shared service once.
-    private var unassigned: [Month: Decimal] {
-        var left = model.sharedHistory.months
-        for history in model.histories {
-            for service in history.services where service.sharedID != nil {
-                for (month, amount) in service.amounts { left[month, default: 0] -= amount }
-            }
-        }
-        // Split shares (25 / 3) leave tiny leftovers, so round to cents before dropping empty months.
-        return left.mapValues(Self.cents).filter { $0.value != 0 }
-    }
-
-    /// One app's services, each a shade of the app's colour, for the "By service" split.
-    private func serviceLines(_ app: HistoryLine) -> [HistoryLine] {
-        let services = model.histories.first { $0.cardID == app.id }?.services.filter { $0.total != 0 }.sorted { $0.total > $1.total } ?? []
-        return services.enumerated().map { index, service in
-            HistoryLine(
-                id: "\(index)-\(service.name)", name: service.name,
-                color: app.color.opacity(max(0.3, 1 - 0.2 * Double(index))), months: service.amounts
-            )
-        }
-    }
-
-    private static func cents(_ value: Decimal) -> Decimal {
-        var value = value
-        var rounded = Decimal()
-        NSDecimalRound(&rounded, &value, 2, .plain)
-        return rounded
-    }
-
     // MARK: Header
 
     @ViewBuilder
@@ -105,7 +60,7 @@ struct HistoryPageView: View {
         }
     }
 
-    private func header(_ totals: Totals?) -> some View {
+    private func header(_ totals: HistoryTotals?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 30) {
             Text("Cost history").font(Theme.rounded(40, .bold))
             Spacer()
@@ -130,9 +85,10 @@ struct HistoryPageView: View {
 
     // MARK: Main tile
 
-    private func tile(_ totals: Totals, split: [HistoryLine], app: HistoryLine?) -> some View {
+    private func tile(_ totals: HistoryTotals, data: HistoryData) -> some View {
         let shown = totals.months(range)
         let pick = selected ?? totals.latestSpent(in: totals.first.months(to: totals.now))
+        let app = data.app
         return HStack(alignment: .top, spacing: 28) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
@@ -147,6 +103,9 @@ struct HistoryPageView: View {
                     Spacer()
                     CapsuleSwitch(options: HistoryRange.allCases, selection: $range) { $0.title(totals.now) }
                         .accessibilityLabel("Show months")
+                    CostShareButton(
+                        content: CostShareContent(data: data, totals: totals, months: shown, mode: splitMode, month: pick)
+                    )
                 }
                 GlowLineChart(
                     values: shown.map { ($0, totals.amount($0)) },
@@ -156,7 +115,7 @@ struct HistoryPageView: View {
                 .frame(height: 290)
             }
             MonthSplit(
-                title: app == nil ? "By app" : "By service", lines: split,
+                title: app == nil ? "By app" : "By service", lines: data.split,
                 months: splitMode == .month ? [pick] : shown, mode: $splitMode
             )
             .frame(width: 240)
@@ -176,7 +135,7 @@ struct HistoryPageView: View {
 
     /// "+$12 vs Oct" in amber when the month cost more than the one before; quiet when it cost less.
     @ViewBuilder
-    private func change(_ totals: Totals, _ month: Month) -> some View {
+    private func change(_ totals: HistoryTotals, _ month: Month) -> some View {
         let previous = month.adding(-1)
         let delta = totals.amount(month) - totals.amount(previous)
         if previous >= totals.first, delta != 0 {
@@ -210,67 +169,4 @@ struct HistoryPageView: View {
             model.route = .appCosts(line.id)
         }
     }
-}
-
-/// Months the chart shows. View state only, never written to cards.
-enum HistoryRange: CaseIterable, Hashable {
-    case lastTwelve, thisYear, lastYear, all
-
-    /// "12 months", "2026", "2025", "All".
-    func title(_ now: Month) -> String {
-        switch self {
-        case .lastTwelve: "12 months"
-        case .thisYear: String(now.year)
-        case .lastYear: String(now.year - 1)
-        case .all: "All"
-        }
-    }
-}
-
-/// All lines added up per month, from the first month with a cost through now.
-private struct Totals {
-    let first: Month
-    let now: Month
-    private let byMonth: [Month: Decimal]
-
-    init(lines: [HistoryLine], unassigned: [Month: Decimal], first: Month, now: Month) {
-        self.first = first
-        self.now = now
-        byMonth = Dictionary(uniqueKeysWithValues: first.months(to: now).map { month in
-            (month, lines.reduce(unassigned[month] ?? 0) { $0 + $1.amount(month) })
-        })
-    }
-
-    func amount(_ month: Month) -> Decimal { byMonth[month] ?? 0 }
-
-    func sum(_ range: ClosedRange<Month>) -> Decimal {
-        byMonth.filter { range.contains($0.key) }.values.reduce(0, +)
-    }
-
-    /// The range's months, from the first cost on; always two at least, so the line can draw.
-    func months(_ range: HistoryRange) -> [Month] {
-        let january = now.adding(1 - now.month)
-        let (start, end): (Month, Month) = switch range {
-        case .lastTwelve: (now.adding(-11), now)
-        case .thisYear: (january, now)
-        case .lastYear: (january.adding(-12), january.adding(-1))
-        case .all: (first, now)
-        }
-        return min(max(start, first), end.adding(-1)).months(to: end)
-    }
-
-    /// The latest of these months with any spending, else the last of them.
-    func latestSpent(in months: [Month]) -> Month {
-        months.last { amount($0) > 0 } ?? months.last ?? now
-    }
-}
-
-private extension Month {
-    private static let longNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
-    ]
-
-    /// "November 2026".
-    var longWords: String { "\(Self.longNames[month - 1]) \(year)" }
 }
