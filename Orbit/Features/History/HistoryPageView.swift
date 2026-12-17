@@ -9,14 +9,16 @@ struct HistoryPageView: View {
     @State private var selected: Month?
     /// The one app the header, chart and split show; nil shows all apps.
     @State private var appID: String?
+    @State private var splitMode: SplitMode = .month
 
     private static let maxCardsInRow = 6
 
     init() {
         #if DEBUG
-        // `-route history/<id>` opens the page narrowed to that app.
+        // `-route history/<id>[/total]` opens the page narrowed to that app (`all` for every app).
         let parts = LaunchOptions.current.route?.split(separator: "/").map(String.init) ?? []
         if parts.count >= 2, parts[0] == "history" { _appID = State(initialValue: parts[1]) }
+        if parts.count >= 3, parts[2] == "total" { _splitMode = State(initialValue: .total) }
         #endif
     }
 
@@ -29,11 +31,13 @@ struct HistoryPageView: View {
         VStack(alignment: .leading, spacing: 22) {
             if let first = (shown.compactMap(\.first) + unassigned.keys).min() {
                 let totals = Totals(lines: shown, unassigned: unassigned, first: first, now: now)
-                header(totals, lines: lines)
+                header(totals)
+                chips(lines)
                 tile(totals, split: app.map(serviceLines) ?? lines, app: app)
                 cards(lines, months: first.months(to: now), now: now)
             } else {
-                header(nil, lines: lines)
+                header(nil)
+                chips(lines)
                 Text("No costs with a start month yet.")
                     .font(Theme.plain(13)).foregroundStyle(Theme.faint)
             }
@@ -94,14 +98,16 @@ struct HistoryPageView: View {
 
     // MARK: Header
 
-    private func header(_ totals: Totals?, lines: [HistoryLine]) -> some View {
+    @ViewBuilder
+    private func chips(_ lines: [HistoryLine]) -> some View {
+        if !lines.isEmpty {
+            HistoryAppChips(lines: lines, selection: $appID).padding(.top, -8)
+        }
+    }
+
+    private func header(_ totals: Totals?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 30) {
-            HStack(alignment: .center, spacing: 16) {
-                Text("Cost history").font(Theme.rounded(40, .bold))
-                if !lines.isEmpty {
-                    HistoryAppMenu(lines: lines, selection: $appID)
-                }
-            }
+            Text("Cost history").font(Theme.rounded(40, .bold))
             Spacer()
             if let totals {
                 let yearAgo = totals.now.adding(-11)
@@ -149,7 +155,11 @@ struct HistoryPageView: View {
                 )
                 .frame(height: 290)
             }
-            MonthSplit(title: app == nil ? "By app" : "By service", lines: split, month: pick).frame(width: 240)
+            MonthSplit(
+                title: app == nil ? "By app" : "By service", lines: split,
+                months: splitMode == .month ? [pick] : shown, mode: $splitMode
+            )
+            .frame(width: 240)
         }
         .animation(Motion.settle, value: pick)
         .padding(20)

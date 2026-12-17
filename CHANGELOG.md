@@ -4,6 +4,17 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-17 (build 45)
+
+### Added
+- Cost history split has a Month / Total switch: Total adds up each app (or each service of the picked app) over the chart's range, so "All" shows what each cost since the start.
+
+### Changed
+- Cost history picks the app from a row of chips under the title instead of a menu.
+
+### Fixed
+- The split bar no longer runs past its width when many small parts get the minimum size.
+
 ## [0.20.0] - 2026-12-17 (build 44)
 
 ### Added

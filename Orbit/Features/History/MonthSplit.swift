@@ -16,28 +16,54 @@ struct HistoryLine: Identifiable {
     func sum(_ range: ClosedRange<Month>) -> Decimal {
         months.filter { range.contains($0.key) }.values.reduce(0, +)
     }
+
+    func sum(_ list: [Month]) -> Decimal {
+        list.reduce(0) { $0 + amount($1) }
+    }
 }
 
-/// The selected month split by app (or by one app's services): one segmented capsule, then each line and its amount.
+/// What the split adds up: the selected month, or every month of the chart's range. View state only.
+enum SplitMode: CaseIterable, Hashable {
+    case month, total
+
+    var title: String {
+        switch self {
+        case .month: "Month"
+        case .total: "Total"
+        }
+    }
+}
+
+/// The split by app (or by one app's services): one segmented capsule, then each line and its amount.
 struct MonthSplit: View {
     let title: String
     let lines: [HistoryLine]
-    let month: Month
+    /// The months added up: one for the selected month, the chart's range for a total.
+    let months: [Month]
+    @Binding var mode: SplitMode
 
     private static let gap: CGFloat = 3
+    private static let minSegment: CGFloat = 6
 
     var body: some View {
-        let rows = lines.map { ($0, $0.amount(month)) }.sorted { $0.1 > $1.1 }
+        let rows = lines.map { ($0, $0.sum(months)) }.sorted { $0.1 > $1.1 }
         let total = rows.reduce(Decimal(0)) { $0 + $1.1 }
         let spent = rows.filter { $0.1 > 0 }
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Theme.plain(12, .semibold)).foregroundStyle(Theme.sub)
+            HStack {
+                Text(title).font(Theme.plain(12, .semibold)).foregroundStyle(Theme.sub)
+                Spacer()
+                CapsuleSwitch(options: SplitMode.allCases, selection: $mode) { $0.title }
+                    .accessibilityLabel("Split")
+            }
             GeometryReader { geo in
+                // Every segment gets the minimum first, so small ones never push the bar past its width.
                 let room = geo.size.width - Self.gap * CGFloat(max(0, spent.count - 1))
+                    - Self.minSegment * CGFloat(spent.count)
                 HStack(spacing: Self.gap) {
                     ForEach(spent, id: \.0.id) { line, amount in
                         Capsule().fill(line.color)
-                            .frame(width: max(6, room * share(amount, of: total)))
+                            .frame(width: Self.minSegment + max(0, room) * share(amount, of: total))
                     }
                 }
             }
@@ -59,8 +85,7 @@ struct MonthSplit: View {
             .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(.top, 6)
-        .animation(Motion.settle, value: month)
+        .animation(Motion.settle, value: months)
     }
 
     private func share(_ amount: Decimal, of total: Decimal) -> CGFloat {
