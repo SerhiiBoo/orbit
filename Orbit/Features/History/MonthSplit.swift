@@ -18,8 +18,9 @@ struct HistoryLine: Identifiable {
     }
 }
 
-/// The selected month split by app: one segmented capsule, then each app and its amount.
+/// The selected month split by app (or by one app's services): one segmented capsule, then each line and its amount.
 struct MonthSplit: View {
+    let title: String
     let lines: [HistoryLine]
     let month: Month
 
@@ -30,7 +31,7 @@ struct MonthSplit: View {
         let total = rows.reduce(Decimal(0)) { $0 + $1.1 }
         let spent = rows.filter { $0.1 > 0 }
         VStack(alignment: .leading, spacing: 12) {
-            Text("By app").font(Theme.plain(12, .semibold)).foregroundStyle(Theme.sub)
+            Text(title).font(Theme.plain(12, .semibold)).foregroundStyle(Theme.sub)
             GeometryReader { geo in
                 let room = geo.size.width - Self.gap * CGFloat(max(0, spent.count - 1))
                 HStack(spacing: Self.gap) {

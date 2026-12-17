@@ -4,6 +4,12 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-17 (build 44)
+
+### Added
+- Cost history can show one app: an "All apps" chip next to the title picks the app. The header figures, the main line (in the app's colour) and the month split follow it; the split lists that app's services instead of apps.
+- Debug route `-route history/<id>` opens the page narrowed to that app.
+
 ## [0.19.0] - 2026-12-17 (build 43)
 
 ### Added

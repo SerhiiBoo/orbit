@@ -7,21 +7,33 @@ struct HistoryPageView: View {
     @Environment(AppModel.self) private var model
     @State private var range: HistoryRange = .all
     @State private var selected: Month?
+    /// The one app the header, chart and split show; nil shows all apps.
+    @State private var appID: String?
 
     private static let maxCardsInRow = 6
 
+    init() {
+        #if DEBUG
+        // `-route history/<id>` opens the page narrowed to that app.
+        let parts = LaunchOptions.current.route?.split(separator: "/").map(String.init) ?? []
+        if parts.count >= 2, parts[0] == "history" { _appID = State(initialValue: parts[1]) }
+        #endif
+    }
+
     var body: some View {
         let lines = self.lines
-        let unassigned = self.unassigned
+        let app = lines.first { $0.id == appID }
+        let shown = app.map { [$0] } ?? lines
+        let unassigned = app == nil ? self.unassigned : [:]
         let now = Month.current()
         VStack(alignment: .leading, spacing: 22) {
-            if let first = (lines.compactMap(\.first) + unassigned.keys).min() {
-                let totals = Totals(lines: lines, unassigned: unassigned, first: first, now: now)
-                header(totals)
-                tile(totals, lines: lines)
+            if let first = (shown.compactMap(\.first) + unassigned.keys).min() {
+                let totals = Totals(lines: shown, unassigned: unassigned, first: first, now: now)
+                header(totals, lines: lines)
+                tile(totals, split: app.map(serviceLines) ?? lines, app: app)
                 cards(lines, months: first.months(to: now), now: now)
             } else {
-                header(nil)
+                header(nil, lines: lines)
                 Text("No costs with a start month yet.")
                     .font(Theme.plain(13)).foregroundStyle(Theme.faint)
             }
@@ -37,6 +49,7 @@ struct HistoryPageView: View {
         }
         .clipped()
         .ignoresSafeArea(.container, edges: .top)
+        .onChange(of: appID) { selected = nil }
     }
 
     // MARK: Data
@@ -61,6 +74,17 @@ struct HistoryPageView: View {
         return left.mapValues(Self.cents).filter { $0.value != 0 }
     }
 
+    /// One app's services, each a shade of the app's colour, for the "By service" split.
+    private func serviceLines(_ app: HistoryLine) -> [HistoryLine] {
+        let services = model.histories.first { $0.cardID == app.id }?.services.filter { $0.total != 0 }.sorted { $0.total > $1.total } ?? []
+        return services.enumerated().map { index, service in
+            HistoryLine(
+                id: "\(index)-\(service.name)", name: service.name,
+                color: app.color.opacity(max(0.3, 1 - 0.2 * Double(index))), months: service.amounts
+            )
+        }
+    }
+
     private static func cents(_ value: Decimal) -> Decimal {
         var value = value
         var rounded = Decimal()
@@ -70,9 +94,14 @@ struct HistoryPageView: View {
 
     // MARK: Header
 
-    private func header(_ totals: Totals?) -> some View {
+    private func header(_ totals: Totals?, lines: [HistoryLine]) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 30) {
-            Text("Cost history").font(Theme.rounded(40, .bold))
+            HStack(alignment: .center, spacing: 16) {
+                Text("Cost history").font(Theme.rounded(40, .bold))
+                if !lines.isEmpty {
+                    HistoryAppMenu(lines: lines, selection: $appID)
+                }
+            }
             Spacer()
             if let totals {
                 let yearAgo = totals.now.adding(-11)
@@ -95,7 +124,7 @@ struct HistoryPageView: View {
 
     // MARK: Main tile
 
-    private func tile(_ totals: Totals, lines: [HistoryLine]) -> some View {
+    private func tile(_ totals: Totals, split: [HistoryLine], app: HistoryLine?) -> some View {
         let shown = totals.months(range)
         let pick = selected ?? totals.latestSpent(in: totals.first.months(to: totals.now))
         return HStack(alignment: .top, spacing: 28) {
@@ -115,11 +144,12 @@ struct HistoryPageView: View {
                 }
                 GlowLineChart(
                     values: shown.map { ($0, totals.amount($0)) },
+                    colors: app.map { [$0.color] } ?? [GlowLineChart.violet, GlowLineChart.pink],
                     selected: Binding(get: { pick }, set: { selected = $0 })
                 )
                 .frame(height: 290)
             }
-            MonthSplit(lines: lines, month: pick).frame(width: 240)
+            MonthSplit(title: app == nil ? "By app" : "By service", lines: split, month: pick).frame(width: 240)
         }
         .animation(Motion.settle, value: pick)
         .padding(20)
