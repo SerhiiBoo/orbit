@@ -77,7 +77,7 @@ devices: [iPhone Air, iPhone Max, TestFlight]
 
 ## Services
 - Supabase · accounts, Territory, edge functions · from 2025-10 · $0 to 2026-05 · $25/mo
-- Domain vivipets.app · site and email · from 2026-02 · $8/yr
+- Domain vivipets.app · site and email · from 2025-12 · $8/yr
 - Resend · sign-in code emails · from 2025-11 · $0
 - PostHog EU · anonymous analytics · from 2026-06 · $0
 - iCloud / CloudKit · sync between phones · from 2025-10 · $0

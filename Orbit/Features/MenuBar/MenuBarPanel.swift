@@ -15,6 +15,7 @@ struct MenuBarPanel: View {
         let data = MenuData(model: model, openWindow: openWindow)
         let needs = data.active.filter { needsYou($0) }
         let others = data.active.filter { !needsYou($0) }
+        let renewals = model.renewals
         VStack(alignment: .leading, spacing: 14) {
             header(data)
             rings(data)
@@ -25,6 +26,11 @@ struct MenuBarPanel: View {
                 }
                 .font(Theme.plain(12.5))
                 .help(brief + "\nSummary by Apple Intelligence on this Mac")
+            }
+            if !renewals.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    ForEach(Array(renewals.enumerated()), id: \.offset) { RenewalLine(renewal: $0.element, size: 12.5) }
+                }
             }
             if !needs.isEmpty {
                 tile("Needs you", trailing: "\(needs.count)") {
