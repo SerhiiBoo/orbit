@@ -19,7 +19,6 @@ final class KeysCenter {
 
         var missing: Int { rows.filter { $0.status == .missing }.count }
         var toPush: Int { rows.filter { $0.status == .set || $0.status == .outdated }.count }
-        var pushed: Int { rows.filter { $0.status == .pushed }.count }
     }
 
     enum Busy: Equatable {

@@ -36,7 +36,7 @@ enum EditRun {
             if let guidelines = URL(string: "https://developer.apple.com/app-store/review/guidelines/") {
                 await model.addLink(id, CardLink(title: "App Review Guidelines", url: guidelines, pinned: true))
             }
-            await model.edit(id, .setPrice(service: "Supabase", .monthly(30)))
+            await model.edit(id, .changePrice(service: "Supabase", .monthly(30), from: RoundTrip.month("2026-05")))
         }
         check(open == 10 && belowCap.value, "11th and 12th steps go in without the cap sheet (\(open) open before)")
         check(capOpened.value, "13th step opens the cap sheet")

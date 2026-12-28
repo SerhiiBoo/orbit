@@ -34,11 +34,6 @@ enum Money {
         text(period.value(perMonth))
     }
 
-    /// What a price adds per month, or nil for "set price".
-    static func perMonth(_ price: Price) -> String? {
-        price.perMonth.map(text)
-    }
-
     /// "$99 / yr", "$25 / mo", "$0"; nil for an unknown price.
     static func label(_ price: Price) -> String? {
         switch price {

@@ -114,8 +114,6 @@ public struct CardAction: Sendable, Equatable {
 public struct Card: Identifiable, Sendable, Equatable {
     public static let maxOpenSteps = 12
     public static let maxPinnedLinks = 6
-    public static let maxLogLines = 20
-    public static let maxStateLength = 120
 
     public var id: String
     public var name: String

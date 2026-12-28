@@ -8,7 +8,7 @@ struct LaunchOptions: Sendable {
     let seedFolder: String?
     /// `-seedSkip odd,overfull`: with `-seed`, leave these cards out of the copy.
     let seedSkip: [String]
-    /// `-route overview|shared|totals|app/<id>|app/<id>/costs[/edit|bill|stopped]|app/<id>/add-step|step|add-link|cap|notes|palette`.
+    /// `-route <page>`: the page and panel to open. `CLAUDE.md` lists the routes.
     let route: String?
     /// `-draft <text>`: text already typed in the add-step or add-link field of a route.
     let draft: String?
@@ -18,7 +18,7 @@ struct LaunchOptions: Sendable {
     let appearance: ColorScheme?
     /// `-roundtrip`: run the card format checks and quit.
     let roundTrip: Bool
-    /// `-editRun`: with `-seed -seedFolder`, apply the Task 6 edits through the app's edit paths and print the card.
+    /// `-editRun`: with `-seed`, make page edits through the app's edit paths and print the card.
     let editRun: Bool
     /// `-demoRunning`: the route's app shows its first action as running (no process starts).
     let demoRunning: Bool

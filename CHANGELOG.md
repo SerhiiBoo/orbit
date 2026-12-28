@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-28 (build 48)
+
+### Removed
+- Code nothing used: the owner tag from the first Overview, a price edit replaced by price history, a second money format and a few unused values. Nothing changes on screen.
+
 ## [0.23.0] - 2026-12-17 (build 47)
 
 ### Changed

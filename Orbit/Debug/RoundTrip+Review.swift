@@ -80,13 +80,13 @@ extension RoundTrip {
     // MARK: 5 Price on a line without a price part
 
     private static func checkPrice(_ text: String, _ checks: Checks) {
-        let resend = CardWriter.apply(.setPrice(service: "Resend", .monthly(20)), to: text)
-        let figma = CardWriter.apply(.setPrice(service: "Figma", .yearly(144)), to: text)
+        let resend = CardWriter.apply(.changePrice(service: "Resend", .monthly(20), from: month("2026-05")), to: text)
+        let figma = CardWriter.apply(.changePrice(service: "Figma", .yearly(144), from: month("2026-05")), to: text)
         let parsed = CardParser.parse(text, id: "edge").services.first { $0.name == "Resend" }
-        checks.check(5, resend.contains("\n- Resend · sign-in emails · $20/mo\n")
-                     && figma.contains("\n- Figma · design files · $144/yr\n")
+        checks.check(5, resend.contains("\n- Resend · sign-in emails · from 2026-05 · $20/mo\n")
+                     && figma.contains("\n- Figma · design files · from 2026-05 · $144/yr\n")
                      && parsed?.purpose == "sign-in emails" && parsed?.price == .unknown,
-                     "setPrice appends to '- Resend · sign-in emails', replaces a real price part")
+                     "changePrice appends to '- Resend · sign-in emails', replaces a real price part")
     }
 
     // MARK: 6 Line breaks in titles, notes and link titles
