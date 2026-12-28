@@ -64,7 +64,7 @@ struct AppHeader: View {
         return figure(newest?.version ?? "–", phones.isEmpty && !devices.isEmpty ? "on Mac" : "on phones")
     }
 
-    /// No known price at all reads "set price", never "$0". Hover or click opens the breakdown.
+    /// No known price at all reads "set price", never "$0". A click opens the breakdown.
     private var costFigure: some View {
         let cost = model.cost(card)
         let unknown = cost.perMonth == 0 && cost.missing > 0
@@ -77,9 +77,6 @@ struct AppHeader: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pointer)
-        .onHover { inside in
-            if inside, model.panel == nil { model.panel = .appCosts }
-        }
         .panelPopover(.appCosts) { AppCostPopover(card: card) }
     }
 

@@ -144,7 +144,11 @@ struct AppPageView: View {
     }
 
     private func opened(_ card: Card) {
-        if case .appCosts = model.route { model.panel = .appCosts }
+        // The costs route opens the popover once; a page that appears again shows without it.
+        if case .appCosts(let id) = model.route {
+            model.route = .app(id)
+            model.panel = .appCosts
+        }
         guard !model.isSnapshot else { return }
         since = model.store.sinceLooked(card.id)
         model.store.markOpened(card.id)

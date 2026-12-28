@@ -7,7 +7,7 @@ enum Route: Hashable {
     /// Every app's keys (Keys look C).
     case keys
     case app(String)
-    /// The app page with its costs popover open.
+    /// Opens the app page with its costs popover, then becomes `app`.
     case appCosts(String)
     case palette
 
