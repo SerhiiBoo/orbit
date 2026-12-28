@@ -132,6 +132,8 @@ public struct Card: Identifiable, Sendable, Equatable {
     public var accounts: [AccountLine]
     public var services: [ServiceLine]
     public var notes: [String]
+    /// Lines of the file Orbit dropped or misread, in file order.
+    public var skipped: [SkippedLine] = []
 
     public init(
         id: String, name: String = "", status: CardStatus = .active, accent: String = "",

@@ -5,6 +5,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 ## Calm
 - No counts, red badges, "blocking" tags or stats bars. Attention comes from change: an accent "updated" dot or outline, a grey "outdated" word. — Serhii rejected the busy versions as information overload (2026-12-11).
 - Every list on screen has a cap (12 open steps, 6 pinned links, 3 "since you looked" lines); the rest sits one click away. — Agents write the cards; caps stop them flooding it.
+- Lines agents wrote that Orbit can't read show as "1 line not read" in quiet grey next to "Open in Obsidian" (under Accounts on the Shared page), only when there are some; a click shows each line and why. Never red, and never for text kept on purpose. — Serhii picked A, 2026-12-28.
 - A missing value says what to do ("set price" in amber), never shows a fake one.
 - Exception to "no counts, no red": missing keys show red with a count ("3 missing" in the app header, "3 keys missing" on the Overview card and menu bar, a red key count on the sidebar row). A missing key blocks a feature in production, so it must stand out. — Serhii asked for it and picked header figure + Keys page (1d) and Overview + sidebar count (2b), 2026-12-15.
 
@@ -24,6 +25,7 @@ Rulings that apply across the app. One line each: what to do, then why. Newest w
 - Designs are drawn at 1440 × 900; wider windows grow columns in the drawn proportions, never one column taking all the extra space. Check parity at Serhii's window too (`-size 1726x987`). 2026-12-11.
 - Every edit writes the card file at once; no Save button, no unsaved state.
 - An action that runs a command shows the exact command the first time and whenever it changed.
+- Popovers open on a click only, never on hover (Serhii, 2026-12-28).
 - Every "+N more" opens its items, never a plain menu or a dead label (2026-12-13).
 - Links are rows with icon, title and address, two to a row, up to 12 on the page with pinned first; the rest open from "N more" in a popover of the same rows (2026-12-13).
 - Every screen fits Serhii's window (1726 × 987, saved `NSWindow Frame`) without scrolling; check each changed screen with `-size 1726x987` (2026-12-13).

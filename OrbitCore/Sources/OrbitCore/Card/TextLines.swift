@@ -285,6 +285,8 @@ enum CardSyntax {
         return .earlier(PricePeriod(price: Price(text: priceText), until: month))
     }
 
+    static func isHistoryPart(_ part: String) -> Bool { historyPart(part) != nil }
+
     /// A service line's price part: a price Orbit reads, or `?`.
     static func isPriceText(_ text: String) -> Bool {
         Price(text: text) != .unknown || text.trimmingCharacters(in: .whitespaces) == "?"

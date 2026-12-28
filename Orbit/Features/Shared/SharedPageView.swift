@@ -134,6 +134,7 @@ struct SharedPageView: View {
             VStack(alignment: .leading, spacing: 32) {
                 links(shared)
                 accounts(shared)
+                if !shared.skipped.isEmpty { SkippedNote(lines: shared.skipped) }
             }
             .frame(width: 340, alignment: .topLeading)
         }

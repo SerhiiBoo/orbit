@@ -51,6 +51,9 @@ struct SnapshotPanels: View {
         case .notes:
             guard let card else { return nil }
             return Placed(view: AnyView(NotesEditor(card: card)), origin: CGPoint(x: 1016, y: 470))
+        case .skipped:
+            guard let card = card ?? (model.route == .shared ? model.store.shared : nil) else { return nil }
+            return Placed(view: AnyView(SkippedPopover(lines: card.skipped)), origin: CGPoint(x: 1000, y: 470))
         case .cap(let title):
             guard let card else { return nil }
             return Placed(view: AnyView(CapSheet(card: card, newTitle: title)), origin: CGPoint(x: 606, y: 230), radius: 16)

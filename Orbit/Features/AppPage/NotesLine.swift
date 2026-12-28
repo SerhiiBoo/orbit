@@ -9,7 +9,13 @@ struct NotesLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             line
-            obsidianButton
+            HStack(spacing: 0) {
+                obsidianButton
+                if !card.skipped.isEmpty {
+                    Text("  ·  ").font(Theme.plain(12)).foregroundStyle(Theme.faint)
+                    SkippedNote(lines: card.skipped)
+                }
+            }
         }
     }
 

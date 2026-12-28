@@ -49,6 +49,8 @@ enum Panel: Equatable {
     case moreLinks
     case cap(String)
     case notes
+    /// Lines of the page's file Orbit couldn't read.
+    case skipped
     /// The approval sheet for an action id of the current card.
     case approve(String)
     /// The full output of the current card's last run.
@@ -68,6 +70,10 @@ enum Panel: Equatable {
             self = .totals
             return
         }
+        if launch == "shared/skipped" {
+            self = .skipped
+            return
+        }
         guard parts.first == "app", parts.count >= 3 else { return nil }
         switch parts[2] {
         case "costs": self = .appCosts
@@ -75,6 +81,7 @@ enum Panel: Equatable {
         case "add-link": self = .addLink
         case "more-links": self = .moreLinks
         case "notes": self = .notes
+        case "skipped": self = .skipped
         case "step" where openSteps.count > 1: self = .step(openSteps[1])
         case "cap": self = .cap(LaunchOptions.current.draft ?? "")
         // `-route app/<id>/path-step -draft "<step title>"`: that step opened from its path dot.
