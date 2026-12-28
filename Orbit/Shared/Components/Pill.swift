@@ -65,7 +65,7 @@ struct TickCircle: View {
                 Circle().stroke(hovering || ticked ? Theme.ink.opacity(0.8) : color, lineWidth: lineWidth)
                 Image(systemName: "checkmark")
                     .font(.system(size: size * 0.5, weight: .heavy))
-                    .foregroundStyle(ticked ? Color.black : Theme.ink.opacity(0.7))
+                    .foregroundStyle(ticked ? Theme.inverse : Theme.ink.opacity(0.7))
                     .opacity(hovering || ticked ? 1 : 0)
                     .scaleEffect(ticked ? 1.1 : (hovering ? 0.9 : 0.5))
             }

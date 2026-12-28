@@ -4,6 +4,9 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Fixed
+- The tick shown for a moment while a step is marked done was black on black in light mode.
+
 ## [0.24.0] - 2026-12-28 (build 50)
 
 ### Added
