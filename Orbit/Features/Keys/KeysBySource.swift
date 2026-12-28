@@ -136,7 +136,7 @@ struct KeySourceLine: View {
                 Text(spec.name).font(.system(size: 12, weight: .semibold, design: .monospaced)).lineLimit(1)
                     .help(spec.how ?? KeyWords.word(row.status))
                 Spacer(minLength: 6)
-                if let warning { KeyCountdown(row: row, warning: warning) }
+                if let warning { KeyCountdown(row: row, warning: warning, compact: row.status != .pushed) }
                 action
                 menu
             }

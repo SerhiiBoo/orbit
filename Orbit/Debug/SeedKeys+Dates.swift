@@ -47,7 +47,8 @@ extension SeedKeys {
 
     static func day(_ offset: Int) -> String {
         let date = Calendar.current.date(byAdding: .day, value: offset, to: Clock.now) ?? Clock.now
-        return date.formatted(.iso8601.year().month().day().timeZone(separator: .omitted).dateSeparator(.dash)).prefix(10).description
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     static func prepareDated(repos: URL, defaults: UserDefaults) {

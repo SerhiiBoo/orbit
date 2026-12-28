@@ -79,6 +79,8 @@ struct KeyCountdown: View {
     private static let mark = size * 0.42
     let row: KeyRow
     let warning: KeyWarning
+    /// Shorter words next to a Push button, so the key's name stays whole.
+    var compact = false
 
     var body: some View {
         let color = KeyWarningWords.color(warning)
@@ -104,8 +106,12 @@ struct KeyCountdown: View {
     }
 
     private var caption: String {
-        if case .soon(let days) = warning, days > 1 { return "days left" }
-        return KeyWarningWords.text(warning)
+        switch warning {
+        case .soon(0): compact ? "today" : KeyWarningWords.text(warning)
+        case .soon(let days): days == 1 ? "day left" : "days left"
+        case .unreadable: compact ? "fix date" : KeyWarningWords.text(warning)
+        case .expired: KeyWarningWords.text(warning)
+        }
     }
 }
 

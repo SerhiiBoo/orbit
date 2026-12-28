@@ -32,7 +32,7 @@ struct LaunchOptions: Sendable {
     let pin: String?
     /// `-size 1726x987`: snapshot window size in points (default 1440 × 900).
     let snapshotSize: CGSize?
-    /// `-now 2026-12-13T10:00`: the clock for build expiry, so seed screens look the same every day.
+    /// `-now 2026-12-13T10:00`: the clock for build and key expiry, so seed screens look the same every day.
     let now: Date?
 
     static let current = LaunchOptions(arguments: CommandLine.arguments)

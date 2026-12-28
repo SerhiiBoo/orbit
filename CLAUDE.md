@@ -40,7 +40,7 @@ make ship                                  # main ← develop, export, Release b
 - `-seed` reads the bundled sample cards (`Orbit/Debug/SeedCards/`), never `~/brain/cards/`. Agents always use `-seed`.
 - `-route` pages: `overview`, `shared`, `shared/add`, `history`, `history/<id>[/month|/total][/share]` (`all` for every app), `keys`, `palette` (`-query <text>`), `totals`, `app/<id>`; snapshots only: `menubar`, `settings`.
 - `-route app/<id>/…`: `costs`, `costs/edit` (`-draft 30`), `costs/bill`, `costs/stopped`, `add-step`, `step`, `path-step` (`-draft <step title>`), `add-link`, `more-links`, `notes`, `cap` (`-draft <new title>`), `approve/<action id>`, `output`, `media`, `keys`.
-- `-size 1726x987`, `-now 2026-12-13T10:00` (clock for build expiry only), `-hideSidebar`, `-pin <id>`, `-demoRunning`. The rest are in `LaunchOptions`.
+- `-size 1726x987`, `-now 2026-12-13T10:00` (clock for build and key expiry only), `-hideSidebar`, `-pin <id>`, `-demoRunning`. The rest are in `LaunchOptions`.
 - `-snapshot <png>` (off screen, then quits; with `-shareImage` it writes the Cost history share image instead, `-shareLook wide|card|all`), `-dark`/`-light`.
 - Snapshots never build the scenes (`MenuBarExtra`, `Settings`, commands). A scene change needs a live run: `open -g -n <Debug Orbit.app> --args -seed -openSettings -quitAfter 25`, then `ps -o %cpu -p <pid>`. `-quitAfter` exits even with a hung main thread.
 - Branches: new work on `develop`; `main` is what is installed. Remote `origin` = `github.com/SerhiiBoo/orbit` (private).
