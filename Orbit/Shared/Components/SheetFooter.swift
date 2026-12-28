@@ -7,7 +7,7 @@ struct SheetFooter: View {
     var hint: String?
     var cancel: String?
     let primary: String
-    var accent: Color = Theme.ink
+    var accent: Color?
     var onCancel: () -> Void = {}
     let onPrimary: () -> Void
 

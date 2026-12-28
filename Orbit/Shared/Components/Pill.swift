@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Capsule button label: filled (accent, dark text) or quiet (faint fill).
+/// Capsule button label: filled (accent with dark text, or ink with inverse text) or quiet (faint fill).
 struct Pill: View {
     let title: String
     var icon: String?
     var filled = false
-    var accent: Color = Theme.ink
+    var accent: Color?
     var size: CGFloat = 13
 
     var body: some View {
@@ -14,9 +14,9 @@ struct Pill: View {
             Text(title)
         }
         .font(Theme.plain(size, .semibold))
-        .foregroundStyle(filled ? Color.black : Theme.ink)
+        .foregroundStyle(filled ? (accent == nil ? Theme.inverse : Color.black) : Theme.ink)
         .padding(.horizontal, size + 1).padding(.vertical, size * 0.6)
-        .background(Capsule().fill(filled ? accent : Theme.ink.opacity(0.08)))
+        .background(Capsule().fill(filled ? accent ?? Theme.ink : Theme.ink.opacity(0.08)))
     }
 }
 
