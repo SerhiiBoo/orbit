@@ -18,8 +18,8 @@ public struct SkippedLine: Sendable, Equatable, Identifiable {
         case priceNotLast
         /// `from Dec 2026`: a month in a form Orbit doesn't read.
         case month(String)
-        /// History parts that don't come right before the price.
-        case monthNotLast
+        /// A month or `split by work` that doesn't come right before the price.
+        case tooEarly(String)
         case status(String)
         case updated
         /// Lines under a key that is read from one line only, or past the end of `actions:`.
@@ -47,12 +47,15 @@ extension CardSyntax {
     ]
 
     /// A top-level line meant as a list item, with any marker: `* x`, `1. x`, `-[ ] x`, `[ ] x`.
-    /// Rules (`- - -`), empty bullets and prose are not.
+    /// Rules (`- - -`), empty bullets, placeholders and prose are not.
     static func isListItem(_ line: String) -> Bool {
         let pattern = #/(?:(?:[-*+•]|\d+[.)])(?=[\s\[])\s*(?:\[[^\]]?\]\s*)?|\[[ xX]\]\s*)(.*)/#
         guard let match = line.wholeMatch(of: pattern) else { return false }
-        return match.1.contains { $0.isLetter || $0.isNumber }
+        let text = match.1.trimmingCharacters(in: .whitespaces)
+        return !placeholders.contains(text.lowercased()) && text.contains { $0.isLetter || $0.isNumber }
     }
+
+    private static let placeholders: Set<String> = ["none", "none yet", "nothing yet", "n/a", "tbd"]
 
     /// `date(_:)` rolls 30 February over to March; this is false for such a day.
     static func isCalendarDay(_ text: String) -> Bool {
@@ -67,22 +70,29 @@ extension CardSyntax {
         let leftover = parts.filter(isHistoryPart)
         if !service.hasPricePart {
             if parts.contains(where: { $0 != "?" && isPriceText($0) }) { return .priceNotLast }
-            if let last = parts.last, !leftover.isEmpty || looksLikePrice(last) {
+            if let last = parts.last, looksLikePrice(last) || (!leftover.isEmpty && last.lowercased().hasPrefix("free ")) {
                 return .price(last, losesStart: leftover.contains { $0.hasPrefix("from ") })
             }
         }
         if let month = parts.first(where: looksLikeMonthPart) { return .month(month) }
-        return leftover.isEmpty ? nil : .monthNotLast
+        return leftover.first.map { .tooEarly($0) }
     }
 
-    /// `$25`, `$25/month`, `€5 per month` or `free`, but not a purpose such as `$5 credit`.
+    /// `$25`, `$25/month`, `€5 per month (team)` or `free`, but not a purpose such as `$5 credit`.
     private static func looksLikePrice(_ text: String) -> Bool {
-        text.lowercased() == "free" || text.wholeMatch(of: #/[$€£]\s?\d[\d.,]*\s*(?:(?:/|per\b|a\b).*)?/#) != nil
+        text.lowercased() == "free" || text.wholeMatch(of: #/[$€£]\s?\d[\d.,]*\s*(?:(?:/|per |a )\s*(?:mo|month|yr|year))?\s*(?:\(.*\))?/#) != nil
     }
 
     /// `from Dec 2026`, `stopped 2026-9`, `from 2026-12-01`.
     private static func looksLikeMonthPart(_ text: String) -> Bool {
-        !isHistoryPart(text)
-            && text.wholeMatch(of: #/(?:from|stopped) (?:[A-Za-z]+ )?\d{4}(?:-\d{1,2}){0,2}/#) != nil
+        guard !isHistoryPart(text),
+              let match = text.wholeMatch(of: #/(?:from|stopped) (?:([A-Za-z]{3,}) )?20\d\d(?:-\d{1,2}){0,2}/#) else { return false }
+        guard let name = match.1?.lowercased() else { return true }
+        return monthNames.contains { $0 == name || $0.prefix(3) == name }
     }
+
+    private static let monthNames = [
+        "january", "february", "march", "april", "may", "june", "july",
+        "august", "september", "october", "november", "december",
+    ]
 }

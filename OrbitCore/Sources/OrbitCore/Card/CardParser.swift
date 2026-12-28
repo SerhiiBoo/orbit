@@ -63,7 +63,11 @@ public enum CardParser {
             case "shared", "devices":
                 let list = CardSyntax.inlineList(value)
                 if key == "shared" { card.shared = list } else { card.devices = list }
-                if list == [value], value.contains(",") { skip(key, .list) }
+                // A quoted value is one name on purpose.
+                if list == [value], value.contains(","), !line.contains("\""), !line.contains("'") {
+                    skip(key, .list)
+                    openKey = nil
+                }
             case "actions":
                 let start = index
                 while index < range.upperBound, CardSyntax.isIndented(lines[index]) { index += 1 }

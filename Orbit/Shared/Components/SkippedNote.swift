@@ -77,11 +77,11 @@ enum SkippedWords {
         case .price(let text, let losesStart): price(text, losesStart: losesStart)
         case .priceNotLast: "The price has to come last on the line, so it is missing."
         case .month(let text): "\"\(text)\" isn't a month Orbit knows, so it isn't used. Months look like 2026-12."
-        case .monthNotLast: "The months have to come right before the price, so they aren't used."
+        case .tooEarly(let text): "\"\(text)\" has to come right before the price, after what the service is for, so it isn't used."
         case .status(let text): "\"\(text)\" isn't a status Orbit knows, so the app shows as active. It can be active or resting."
         case .updated: "Orbit can't read this date, so it is missing. Dates look like 2026-12-28."
         case .nested: nested(line.place)
-        case .list: "Orbit reads this as one name. Several names need brackets: [one, two]."
+        case .list: "Orbit reads this as one name. Write several names on one line as [one, two]."
         case .action: "A button needs both an id and a run line, so this one is missing."
         }
     }

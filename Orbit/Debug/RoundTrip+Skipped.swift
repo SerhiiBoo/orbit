@@ -49,7 +49,10 @@ extension RoundTrip {
             ("Services", "- Resend · codes · $25/mo · from 2026-12", .priceNotLast),
             ("Services", "- Resend · codes · from Dec 2026 · $25/mo", .month("from Dec 2026")),
             ("Services", "- Resend · codes · stopped 2026-9 · $25/mo", .month("stopped 2026-9")),
-            ("Services", "- Resend · from 2026-12 · codes · $25/mo", .monthNotLast),
+            ("Services", "- Resend · from 2026-12 · codes · $25/mo", .tooEarly("from 2026-12")),
+            ("Services", "- Resend · from 2026-12 · codes", .tooEarly("from 2026-12")),
+            ("Services", "- Claude · split by work · coding · $100/mo", .tooEarly("split by work")),
+            ("Services", "- Resend · codes · $25 per month (team)", .price("$25 per month (team)", losesStart: false)),
         ]
         for (name, line, reason) in sections {
             let found = skipped("## \(name)\n\(line)\n")
@@ -64,6 +67,7 @@ extension RoundTrip {
         let fields: [(String, String, Reason)] = [
             ("status: paused", "status", .status("paused")), ("updated: yesterday", "updated", .updated),
             ("updated: 2026-13-40", "updated", .noSuchDay), ("devices: iPhone Air, Mac", "devices", .list),
+            ("shared: [a, b],", "shared", .list), ("shared: [a,\n  b]", "shared", .list),
             ("shared:\n  - github\n  - claude", "shared", .nested), ("devices:\n- Mac", "devices", .nested),
             ("state: >\n  Two lines", "state", .nested),
             ("actions:\n  - id: ship\n    title: Ship", "actions", .action), ("actions:\n  - title: Ship\n    run: make ship", "actions", .action),
@@ -88,6 +92,8 @@ extension RoundTrip {
             ("Services", "- Resend · codes · ?\n- Resend · sign-in emails\n- Resend\n- Host · about 20 bucks\n- API · $5 credit"),
             ("Services", "- A · x · from 2025-10 · $0 to 2026-05 · stopped 2026-08 · $25/mo\n- `c` C · x · split by work · from 2026-02 · $125/mo"),
             ("Services", "- Development · first commit 2026-09-14 · from 2026-09 · $0\n- A · from Apple · $99/yr"),
+            ("Services", "- Host · from build 1200 · $0\n- D · from Vivi 2026 · $0\n- E · $200 a month credit\n- F · $5 per 1M tokens"),
+            ("Links", "- none yet\n- TBD"), ("Accounts", "- None"),
             ("Log", "\n## Links\n\n## Log\n\n"),
         ]
         for (name, body) in sections {
@@ -97,7 +103,7 @@ extension RoundTrip {
         let fields = [
             "status:\nupdated:\nshared: []\ndevices: Mac\nactions: []", "status: Active   # active | resting",
             "custom_field: kept\nother:\n  - a\n  b: c", "# a comment\nactions:\n  # note: later\n  - id: a\n    run: x\n  # end",
-            "devices: [iPhone Air, Mac]\nshared: [github]\n\nstate: Fine, thanks",
+            "devices: \"iPhone, black\"", "devices: [iPhone Air, Mac]\nshared: [github]\n\nstate: Fine, thanks",
         ]
         for text in fields {
             let found = skipped("", fields: text + "\n")
