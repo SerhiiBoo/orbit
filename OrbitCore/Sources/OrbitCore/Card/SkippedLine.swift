@@ -52,10 +52,11 @@ extension CardSyntax {
         let pattern = #/(?:(?:[-*+•]|\d+[.)])(?=[\s\[])\s*(?:\[[^\]]?\]\s*)?|\[[ xX]\]\s*)(.*)/#
         guard let match = line.wholeMatch(of: pattern) else { return false }
         let text = match.1.trimmingCharacters(in: .whitespaces)
-        return !placeholders.contains(text.lowercased()) && text.contains { $0.isLetter || $0.isNumber }
+        return text.lowercased().wholeMatch(of: placeholder) == nil && text.contains { $0.isLetter || $0.isNumber }
     }
 
-    private static let placeholders: Set<String> = ["none", "none yet", "nothing yet", "n/a", "tbd"]
+    /// `None.`, `(none)`, `none for now`, `No accounts yet`, `TBD`.
+    private static var placeholder: Regex<Substring> { #/\W*(?:none\b.*|nothing yet|no .* yet|n/a|tbd)\W*/# }
 
     /// `date(_:)` rolls 30 February over to March; this is false for such a day.
     static func isCalendarDay(_ text: String) -> Bool {
@@ -70,7 +71,9 @@ extension CardSyntax {
         let leftover = parts.filter(isHistoryPart)
         if !service.hasPricePart {
             if parts.contains(where: { $0 != "?" && isPriceText($0) }) { return .priceNotLast }
-            if let last = parts.last, looksLikePrice(last) || (!leftover.isEmpty && last.lowercased().hasPrefix("free ")) {
+            let followsHistory = parts.count > 1 && isHistoryPart(parts[parts.count - 2])
+            if let last = parts.last, looksLikePrice(last) || (!leftover.isEmpty && last.lowercased().hasPrefix("free "))
+                || (followsHistory && namesAmount(last)) {
                 return .price(last, losesStart: leftover.contains { $0.hasPrefix("from ") })
             }
         }
@@ -83,12 +86,17 @@ extension CardSyntax {
         text.lowercased() == "free" || text.wholeMatch(of: #/[$€£]\s?\d[\d.,]*\s*(?:(?:/|per |a )\s*(?:mo|month|yr|year))?\s*(?:\(.*\))?/#) != nil
     }
 
+    /// `$8 yearly`, `~$8/yr`, `8 USD/yr`: an amount of money anywhere in the text.
+    private static func namesAmount(_ text: String) -> Bool {
+        text.firstMatch(of: #/[$€£]\s?\d|\d\s?(?:[$€£]|(?:USD|EUR|GBP|UAH)\b)/#) != nil
+    }
+
     /// `from Dec 2026`, `stopped 2026-9`, `from 2026-12-01`.
     private static func looksLikeMonthPart(_ text: String) -> Bool {
         guard !isHistoryPart(text),
               let match = text.wholeMatch(of: #/(?:from|stopped) (?:([A-Za-z]{3,}) )?20\d\d(?:-\d{1,2}){0,2}/#) else { return false }
         guard let name = match.1?.lowercased() else { return true }
-        return monthNames.contains { $0 == name || $0.prefix(3) == name }
+        return monthNames.contains { $0 == name || $0.prefix(3) == name } || name == "sept"
     }
 
     private static let monthNames = [

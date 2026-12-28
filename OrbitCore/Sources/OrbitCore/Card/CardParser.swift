@@ -63,8 +63,9 @@ public enum CardParser {
             case "shared", "devices":
                 let list = CardSyntax.inlineList(value)
                 if key == "shared" { card.shared = list } else { card.devices = list }
-                // A quoted value is one name on purpose.
-                if list == [value], value.contains(","), !line.contains("\""), !line.contains("'") {
+                // One quoted value is one name on purpose.
+                let isQuoted = line.wholeMatch(of: #/[^:]+:\s*(?:"[^"]*"|'[^']*')\s*(?:#.*)?/#) != nil
+                if list == [value], value.contains(","), !isQuoted {
                     skip(key, .list)
                     openKey = nil
                 }
@@ -189,7 +190,7 @@ public enum CardParser {
                 result.append(log)
                 if !CardSyntax.isCalendarDay(day) { skipped.append(line.skipped("Log", .noSuchDay)) }
             } else if CardSyntax.isListItem(line.text) || CardSyntax.date(day) != nil {
-                let undated = text != nil && day.first?.isNumber != true
+                let undated = text != nil && !line.text.contains(#/\d{4}-\d\d-\d\d/#) && day.first?.isNumber != true
                 skipped.append(line.skipped("Log", undated ? .logDate : .shape))
             }
         }
