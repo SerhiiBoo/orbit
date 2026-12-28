@@ -4,6 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.23.2] - 2026-12-28 (build 49)
+
+### Fixed
+- Costs no longer open by themselves: an app's costs and the sidebar total open on a click only, not when the pointer is over them. Opening an app from Cost history still shows its costs, once.
+
 ## [0.23.1] - 2026-12-28 (build 48)
 
 ### Removed

@@ -171,7 +171,7 @@ Dark first (the approved look); light mode follows the system with the same layo
 - Native `NavigationSplitView` sidebar (system glass): **Overview**, **Shared**, then **Active** apps,
   then **Resting** apps (dimmed), each list in the app order below. Each app row: small progress ring, name
   (a small pin when kept on top), its Now step in one line with a you/agents glyph, an accent dot on the right
-  when updated; the selected row glows softly in its accent. Bottom: total "$X / month" (hover → 9b).
+  when updated; the selected row glows softly in its accent. Bottom: total "$X / month" (click → 9b).
 - Sidebar can be hidden (system toggle); then the top bar shows a "‹ Projects" back button (8a).
 - Top bar right: search button "⌘K".
 
@@ -197,7 +197,7 @@ written to cards; a pin whose card is gone is ignored.
 ### App page (8c)
 
 Header: progress ring (done/total), name, state sentence; three figures (on develop, on phones, per
-month — hover/click per month → 9a); "Since you looked" (max 3 lines). Then the path line across the full
+month — click per month → 9a); "Since you looked" (max 3 lines). Then the path line across the full
 width (done stops filled, current glowing, future dotted, labels alternate above/below). Then three
 columns: **Now** (big card: owner, title, note, tick circle, link button), **Next** (2 slim cards) and
 **Later** (list, "N of 8", "+ Add step"), **Devices** (rows from the install log + the card's actions as
@@ -217,7 +217,7 @@ Every edit is written to the card file immediately:
 - Click a step → popover (5c): owner switch, note, link, Mark done, Move to Now, delete.
 - "+ add" link → popover (5d): paste URL, title and icon filled, "Pin on the card" switch; a 7th pin
   names the pinned link that moves to More.
-- Prices: hover "per month" → popover (9a), click a price to type it with a per month / per year picker;
+- Prices: click "per month" → popover (9a), click a price to type it with a per month / per year picker;
   "+ Add service". Shared prices are edited on the Shared page.
 - Notes: click to edit in place.
 - "Open in Obsidian" opens the card (`obsidian://open?path=…`).

@@ -183,7 +183,7 @@ struct SidebarAppRow: View {
     }
 }
 
-/// "$8.25 / month" (or per year); hover or click opens the breakdown of all apps.
+/// "$8.25 / month" (or per year); a click opens the breakdown of all apps.
 struct TotalButton: View {
     @Environment(AppModel.self) private var model
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
@@ -202,9 +202,6 @@ struct TotalButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.pointer)
-        .onHover { inside in
-            if inside, model.panel == nil { model.panel = .totals }
-        }
         .padding(.leading, 22).padding(.bottom, 18).padding(.top, 8)
         .panelPopover(.totals, edge: .trailing) { AllCostPopover() }
     }
