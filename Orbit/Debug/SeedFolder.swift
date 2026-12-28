@@ -40,6 +40,7 @@ enum SeedFolder {
         }
         defaults.removePersistentDomain(forName: defaultsSuite)
         SeedKeys.prepare(repo: repos.appending(path: "vivi"), defaults: defaults)
+        SeedKeys.prepareDated(repos: repos, defaults: defaults)
         return (copy, defaults, true)
     }
 

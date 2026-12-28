@@ -23,22 +23,24 @@ struct KeysBySource: View {
 
     /// Cards with keys to add first, then in the order the keys appear in secrets.yml.
     var groups: [(source: KeySource, rows: [KeyRow])] {
-        var order: [String] = []
+        var titles: [String] = []
         var found: [String: (KeySource, [KeyRow])] = [:]
-        // Inside a card: missing first, then what still needs a push, then done.
+        // Inside a card: missing first, then what still needs a push, then done; a date to look at goes first in each.
         let rank: [KeyStatus: Int] = [.missing: 0, .outdated: 1, .set: 2, .pushed: 3]
-        let sorted = rows.enumerated().sorted { lhs, rhs in
-            (rank[lhs.element.status] ?? 0, lhs.offset) < (rank[rhs.element.status] ?? 0, rhs.offset)
-        }.map(\.element)
+        let warned = Set(KeyWarnings(rows).items.map(\.row.id))
+        func order(_ item: (offset: Int, element: KeyRow)) -> (Int, Int, Int) {
+            (rank[item.element.status] ?? 0, warned.contains(item.element.id) ? 0 : 1, item.offset)
+        }
+        let sorted = rows.enumerated().sorted { order($0) < order($1) }.map(\.element)
         for row in sorted {
             let source = KeySource(row.spec)
             if found[source.title] == nil {
-                order.append(source.title)
+                titles.append(source.title)
                 found[source.title] = (source, [])
             }
             found[source.title]?.1.append(row)
         }
-        let groups = order.compactMap { found[$0] }.map { (source: $0.0, rows: $0.1) }
+        let groups = titles.compactMap { found[$0] }.map { (source: $0.0, rows: $0.1) }
         return groups.filter { $0.rows.contains { $0.status == .missing } } + groups.filter { !$0.rows.contains { $0.status == .missing } }
     }
 }
@@ -71,7 +73,13 @@ struct KeySourceCard: View {
 
     private func header(lacking: Int) -> some View {
         let done = rows.allSatisfy { $0.status == .pushed }
-        let tint = lacking > 0 ? Theme.alert : (done ? KeyWords.green : Theme.amber)
+        let warnings = KeyWarnings(rows)
+        // An expired key comes before a push; one that expires soon comes after it.
+        let warned = lacking == 0 && warnings.worst != nil && (done || warnings.expired > 0)
+        let tint = lacking > 0 ? Theme.alert
+            : (warned ? warnings.worst.map(KeyWarningWords.color) ?? Theme.amber : (done ? KeyWords.green : Theme.amber))
+        let symbol = warned ? warnings.worst.map(KeyWarningWords.symbol) ?? "clock"
+            : (done ? "checkmark" : (lacking > 0 ? "plus" : "arrow.up"))
         return HStack(spacing: 11) {
             source.icon(36)
             VStack(alignment: .leading, spacing: 1) {
@@ -80,8 +88,8 @@ struct KeySourceCard: View {
             }
             Spacer(minLength: 6)
             HStack(spacing: 4) {
-                Image(systemName: done ? "checkmark" : (lacking > 0 ? "plus" : "arrow.up")).font(Theme.plain(9, .bold))
-                Text(lacking > 0 ? "\(lacking) to add" : (done ? "all pushed" : "ready to push"))
+                Image(systemName: symbol).font(Theme.plain(9, .bold))
+                Text(lacking > 0 ? "\(lacking) to add" : (warned ? warnings.short : (done ? "all pushed" : "ready to push")))
             }
             .font(Theme.plain(11, .semibold)).foregroundStyle(tint)
             .padding(.horizontal, 9).padding(.vertical, 4)
@@ -117,16 +125,18 @@ struct KeySourceLine: View {
     @State private var confirmRotate = false
 
     private var spec: KeySpec { row.spec }
+    private var warning: KeyWarning? { KeyWarnings([row]).worst }
     private var busy: Bool { model.keys.keys(card.id)?.busy != nil }
     private var failure: String? { model.keys.keys(card.id)?.outcome?.failures[spec.name] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                KeyStatusDot(status: row.status)
+                KeyStatusDot(status: row.status, warning: warning)
                 Text(spec.name).font(.system(size: 12, weight: .semibold, design: .monospaced)).lineLimit(1)
                     .help(spec.how ?? KeyWords.word(row.status))
                 Spacer(minLength: 6)
+                if let warning { KeyCountdown(row: row, warning: warning, compact: row.status != .pushed) }
                 action
                 menu
             }

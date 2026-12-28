@@ -54,6 +54,7 @@ struct RingCard: View {
                             Text(overviewCostText(cost, period)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
                         }
                         HeadsUpLine(flags: flags, short: true)
+                        HeadsUpLine(flags: Array(flags.prefix(2)), short: true)
                         HeadsUpLine(flags: Array(flags.prefix(1)), short: true)
                     }
                 }

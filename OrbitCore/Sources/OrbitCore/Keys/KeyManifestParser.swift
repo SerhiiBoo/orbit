@@ -2,6 +2,9 @@ import Foundation
 
 /// Reads `secrets.yml`. Agents edit this file, so it takes a small strict part of YAML and refuses
 /// everything else, and every name, ref and path is checked before Orbit pushes anything.
+///
+/// `expires: 2027-03-31` on a key is optional: the last day it works. A date that can't be read
+/// shows as a warning on that key; it doesn't refuse the file.
 public enum KeyManifestParser {
     public static func parse(_ text: String) throws(KeyManifestError) -> KeyManifest {
         var reader = Reader()
@@ -103,7 +106,7 @@ public enum KeyManifestParser {
         }
     }
 
-    static let fieldNames: Set<String> = ["name", "kind", "targets", "source", "how", "value", "bytes", "file", "shared"]
+    static let fieldNames: Set<String> = ["name", "kind", "targets", "source", "how", "value", "bytes", "file", "shared", "expires"]
 
     /// `key: value`, with quotes and a trailing ` # comment` taken off the value.
     static func pair(_ body: String, line: Int) throws(KeyManifestError) -> (String, String) {
@@ -158,7 +161,8 @@ public enum KeyManifestParser {
         }
         return KeySpec(
             name: name, kind: kind, targets: targets, source: source, how: value("how"),
-            value: value("value"), bytes: bytes, isFile: isFile, shared: value("shared")
+            value: value("value"), bytes: bytes, isFile: isFile, shared: value("shared"),
+            expires: value("expires").map(KeyExpiry.init)
         )
     }
 

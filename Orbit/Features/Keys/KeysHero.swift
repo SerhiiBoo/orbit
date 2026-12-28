@@ -10,16 +10,19 @@ struct KeysHero: View {
         let pushed = rows.filter { $0.status == .pushed }.count
         let missing = rows.filter { $0.status == .missing }.count
         let ready = rows.count - pushed - missing
-        let tint = missing > 0 ? Theme.alert : (ready > 0 ? Theme.amber : KeyWords.green)
+        let warnings = KeyWarnings(rows)
+        let tint = missing > 0 ? Theme.alert
+            : (ready > 0 || warnings.worst != nil ? Theme.amber : KeyWords.green)
         HStack(alignment: .center, spacing: 20) {
             ring(pushed: pushed)
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(headline(missing: missing, ready: ready)).font(Theme.rounded(24, .bold))
+                    Text(headline(missing: missing, ready: ready, warnings: warnings)).font(Theme.rounded(24, .bold))
                     HStack(spacing: 12) {
                         word("\(pushed) in place", KeyWords.green)
                         if ready > 0 { word("\(ready) ready to push", Theme.amber) }
                         if missing > 0 { word("\(missing) to add", Theme.alert) }
+                        if let worst = warnings.worst { word(warnings.short, KeyWarningWords.color(worst)).help(warnings.help) }
                     }
                 }
                 HStack(spacing: 8) {
@@ -46,10 +49,12 @@ struct KeysHero: View {
         )
     }
 
-    private func headline(missing: Int, ready: Int) -> String {
+    private func headline(missing: Int, ready: Int, warnings: KeyWarnings) -> String {
         if missing == 1 { return "1 key needs you" }
         if missing > 1 { return "\(missing) keys need you" }
-        return ready > 0 ? "Ready to push" : "All keys in place"
+        if warnings.expired > 0 { return warnings.sentence }
+        if ready > 0 { return "Ready to push" }
+        return warnings.worst == nil ? "All keys in place" : warnings.sentence
     }
 
     private func ring(pushed: Int) -> some View {

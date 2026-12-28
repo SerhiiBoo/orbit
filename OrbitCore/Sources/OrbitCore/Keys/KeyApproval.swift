@@ -50,7 +50,7 @@ public enum KeyApproval {
 }
 
 /// `<cards>/<app>.keys-status.json`: name → missing | set | pushed, so agents can check without
-/// seeing values. Written only when it changes, so the card folder watcher doesn't loop.
+/// seeing values. `expires` lists the dates from `secrets.yml`, only when there are any. Written only when it changes, so the card folder watcher doesn't loop.
 public enum KeyStatusFile {
     public static func url(cards: URL, app: String) -> URL {
         cards.appending(path: "\(app).keys-status.json")
@@ -63,9 +63,10 @@ public enum KeyStatusFile {
             // Agents only need to know whether the value is in place: an older value counts as set.
             keys[row.spec.name] = row.status == .outdated ? KeyStatus.set.rawValue : row.status.rawValue
         }
+        let dates = rows.reduce(into: [String: String]()) { $0[$1.spec.name] = $1.spec.expires?.text }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(["keys": keys]) else { return false }
+        guard let data = try? encoder.encode(dates.isEmpty ? ["keys": keys] : ["keys": keys, "expires": dates]) else { return false }
         let url = url(cards: cards, app: app)
         if (try? Data(contentsOf: url)) == data { return false }
         return (try? data.write(to: url, options: .atomic)) != nil

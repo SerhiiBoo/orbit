@@ -42,6 +42,11 @@ enum KeysCheck {
         results.append(("seed: territory secret out of date", keys?.rows.first { $0.spec.name == "TERRITORY_PUSH_SECRET" }?.status == .outdated))
         results.append(("seed: 4 pushed", keys?.rows.filter { $0.status == .pushed }.count == 4))
 
+        let apnsWarning = keys?.rows.first { $0.spec.name == "APNS_KEY_ID" }?.warning(now: Clock.now)
+        results.append(("seed: missing and expiring together", keys?.missing == 3 && apnsWarning == .soon(days: 12)))
+        let flags = model.headsUp(card).map(\.id)
+        results.append(("seed: missing flag comes first, expiry flag is there too", flags.first == "keys" && flags.contains("keys-expiry")))
+
         guard let resend = keys?.rows.first(where: { $0.spec.name == "RESEND_API_KEY" })?.spec else {
             return results + [("seed: RESEND_API_KEY listed", false)]
         }

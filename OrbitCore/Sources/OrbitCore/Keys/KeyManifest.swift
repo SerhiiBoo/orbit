@@ -38,12 +38,14 @@ public struct KeySpec: Equatable, Sendable, Identifiable {
     public var isFile: Bool
     /// Keys with the same group and name keep one value for every app.
     public var shared: String?
+    /// The last day the key works, when `secrets.yml` gives one.
+    public var expires: KeyExpiry?
 
     public var id: String { name }
 
     public init(
         name: String, kind: Kind, targets: [KeyTarget], source: URL? = nil, how: String? = nil,
-        value: String? = nil, bytes: Int = 48, isFile: Bool = false, shared: String? = nil
+        value: String? = nil, bytes: Int = 48, isFile: Bool = false, shared: String? = nil, expires: KeyExpiry? = nil
     ) {
         self.name = name
         self.kind = kind
@@ -54,6 +56,7 @@ public struct KeySpec: Equatable, Sendable, Identifiable {
         self.bytes = bytes
         self.isFile = isFile
         self.shared = shared
+        self.expires = expires
     }
 }
 
