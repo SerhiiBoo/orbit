@@ -11,26 +11,44 @@ struct KeysFigure: View {
             Button { model.panel = .keys } label: {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(value(keys)).font(Theme.rounded(20, .semibold)).foregroundStyle(color(keys))
-                    Text(caption(keys)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
+                    HStack(spacing: 4) {
+                        // The warning takes the total's place, so the app name keeps its room.
+                        let worst = leads(keys) ? nil : warnings(keys).worst
+                        Text(worst == nil ? caption(keys) : "keys ·").foregroundStyle(Theme.faint)
+                        if let worst {
+                            Text(warnings(keys).short).foregroundStyle(KeyWarningWords.color(worst))
+                        }
+                    }
+                    .font(Theme.plain(11))
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.pointer)
-            .help("Keys from secrets.yml")
+            .help(warnings(keys).worst == nil ? "Keys from secrets.yml" : warnings(keys).help)
         }
     }
 
+    private func warnings(_ keys: KeysCenter.AppKeys) -> KeyWarnings { KeyWarnings(keys.rows) }
+
+    /// Missing keys come first, then expired ones, then a push, then keys that expire soon.
+    private func leads(_ keys: KeysCenter.AppKeys) -> Bool {
+        let warnings = warnings(keys)
+        return keys.missing == 0 && warnings.worst != nil && (keys.toPush == 0 || warnings.expired > 0)
+    }
+
     private func value(_ keys: KeysCenter.AppKeys) -> String {
+        if leads(keys) { return warnings(keys).short }
         if keys.missing > 0 { return "\(keys.missing) missing" }
         if keys.toPush > 0 { return "\(keys.toPush) to push" }
         return "\(keys.rows.count) keys"
     }
 
     private func caption(_ keys: KeysCenter.AppKeys) -> String {
-        keys.missing > 0 || keys.toPush > 0 ? "keys · \(keys.rows.count) in all" : "all pushed"
+        keys.missing > 0 || keys.toPush > 0 || leads(keys) ? "keys · \(keys.rows.count) in all" : "all pushed"
     }
 
     private func color(_ keys: KeysCenter.AppKeys) -> Color {
+        if leads(keys), let worst = warnings(keys).worst { return KeyWarningWords.color(worst) }
         if keys.missing > 0 { return Theme.alert }
         if keys.toPush > 0 { return Theme.amber }
         return Theme.text
@@ -63,10 +81,16 @@ struct KeysSheet: View {
 struct KeysPageView: View {
     @Environment(AppModel.self) private var model
 
+    /// Most missing keys first, then the key closest to its date.
+    private func urgency(_ card: Card) -> (Int, Int) {
+        let keys = model.keys.keys(card.id)
+        return (-(keys?.missing ?? 0), KeyWarnings(keys?.rows ?? []).worst?.rank ?? .max)
+    }
+
     var body: some View {
         let cards = model.cards.filter { $0.repo != nil }
         let listed = cards.filter { model.keys.keys($0.id)?.manifest != nil }
-            .sorted { (model.keys.keys($0.id)?.missing ?? 0) > (model.keys.keys($1.id)?.missing ?? 0) }
+            .sorted { urgency($0) < urgency($1) }
         let without = cards.filter { model.keys.keys($0.id)?.manifest == nil }
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 28) {

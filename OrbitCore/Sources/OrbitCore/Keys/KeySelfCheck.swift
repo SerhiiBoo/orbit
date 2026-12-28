@@ -8,6 +8,8 @@ public enum KeySelfCheck {
         var results: [(String, Bool)] = []
         func check(_ name: String, _ ok: Bool) { results.append((name, ok)) }
         manifestChecks(check)
+        expiryChecks(check)
+        expiryFileChecks(scratchRepo, check)
         keychainChecks(check)
         fileChecks(scratchRepo, check)
         scrubChecks(check)
@@ -53,6 +55,51 @@ public enum KeySelfCheck {
         for (name, text) in bad {
             check("manifest refuses \(name)", (try? KeyManifestParser.parse(text)) == nil)
         }
+    }
+
+    private static func dated(_ expires: String?, name: String = "A") -> String {
+        "  - name: \(name)\n    kind: manual\n" + (expires.map { "    expires:\($0.isEmpty ? "" : " " + $0)\n" } ?? "")
+            + "    targets:\n      - env-file: a.env\n"
+    }
+
+    private static func expiryChecks(_ check: (String, Bool) -> Void) {
+        let zone = TimeZone(identifier: "Europe/Amsterdam") ?? .current
+        func noon(_ day: String) -> Date { (try? Date(day + "T12:00:00Z", strategy: .iso8601)) ?? .distantPast }
+        func key(_ expires: String?) -> KeySpec? { (try? KeyManifestParser.parse("keys:\n" + dated(expires)))?.keys.first }
+        func warning(_ expires: String?, status: KeyStatus = .pushed, now: Date) -> KeyWarning? {
+            key(expires).flatMap { KeyRow(spec: $0, fingerprint: nil, targets: [], status: status).warning(now: now, timeZone: zone) }
+        }
+        let day = "2027-03-31"
+        check("expiry: no date, no warning", key(nil) != nil && warning(nil, now: noon(day)) == nil)
+        check("expiry: far away, no warning", warning(day, now: noon("2026-12-13")) == nil)
+        check("expiry: 31 days, no warning", warning(day, now: noon("2027-02-28")) == nil)
+        // The clocks change on 2027-03-28, inside these 30 days.
+        check("expiry: 30 days warns", warning(day, now: noon("2027-03-01")) == .soon(days: 30))
+        check("expiry: 1 day", warning(day, now: noon("2027-03-30")) == .soon(days: 1))
+        check("expiry: today still works", warning(day, now: noon(day)) == .soon(days: 0))
+        check("expiry: the day after is expired", warning(day, now: noon("2027-04-01")) == .expired)
+        check("expiry: quotes and a comment are fine", key("\"2027-03-31\"")?.expires == key("2027-03-31 # renew")?.expires
+            && key("2027-03-31 # renew")?.expires?.text == day)
+        for bad in ["2027-02-30", "31-03-2027", "2027-3-31", "2027-03-31T10:00", "next spring", "2027--03-31", ""] {
+            check("expiry: \"\(bad)\" keeps the key and warns", warning(bad, now: noon("2026-01-01")) == .unreadable)
+        }
+        check("expiry: a missing key only says missing", warning(day, status: .missing, now: noon("2027-04-01")) == nil)
+        let plain = try? KeyManifestParser.parse("keys:\n" + dated(nil))
+        let withDate = try? KeyManifestParser.parse("keys:\n" + dated(day))
+        check("approval: a new date doesn't ask again", plain != nil && plain.map(KeyApproval.plan) == withDate.map(KeyApproval.plan))
+    }
+
+    private static func expiryFileChecks(_ repo: URL, _ check: (String, Bool) -> Void) {
+        func written(_ expires: String?) -> [String: [String: String]]? {
+            guard let spec = (try? KeyManifestParser.parse("keys:\n" + dated(expires)))?.keys.first else { return nil }
+            let url = KeyStatusFile.url(cards: repo, app: "expiry-check")
+            defer { try? FileManager.default.removeItem(at: url) }
+            KeyStatusFile.write([KeyRow(spec: spec, fingerprint: nil, targets: [], status: .pushed)], cards: repo, app: "expiry-check")
+            return (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([String: [String: String]].self, from: $0) }
+        }
+        check("status file: no dates, no expires", written(nil) == ["keys": ["A": "pushed"]])
+        check("status file: carries the date", written("2027-03-31") == ["keys": ["A": "pushed"], "expires": ["A": "2027-03-31"]])
+        check("status file: says a bad date is unreadable", written("soon")?["expires"] == ["A": "unreadable"])
     }
 
     private static func keychainChecks(_ check: (String, Bool) -> Void) {

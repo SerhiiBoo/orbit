@@ -89,9 +89,10 @@ struct KeyValueField: View {
 
 struct KeyStatusDot: View {
     let status: KeyStatus
+    var warning: KeyWarning?
 
     var body: some View {
-        Circle().fill(KeyWords.color(status)).frame(width: 9, height: 9)
+        Circle().fill(warning.map(KeyWarningWords.color) ?? KeyWords.color(status)).frame(width: 9, height: 9)
             .shadow(color: KeyWords.color(status).opacity(status == .missing ? 0.6 : 0), radius: 4)
             .help(KeyWords.word(status))
     }

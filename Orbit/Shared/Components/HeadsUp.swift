@@ -15,7 +15,9 @@ struct HeadsUpFlag: Identifiable, Equatable {
 
 extension AppModel {
     func headsUp(_ card: Card, now: Date = Clock.now) -> [HeadsUpFlag] {
-        keyFlags(card) + expiryFlags(card, now: now) + shipFlags(card)
+        // Expired before expiring: a small Overview card may only have room for the first flag.
+        let dated = keyExpiryFlags(card, now: now) + expiryFlags(card, now: now)
+        return keyFlags(card) + dated.filter { $0.color == Theme.alert } + dated.filter { $0.color != Theme.alert } + shipFlags(card)
     }
 
     /// Keys from the app's secrets.yml that have no value yet.

@@ -15,6 +15,7 @@ enum SeedKeys {
     keys:
       - name: APNS_KEY_ID
         kind: manual
+        expires: \(day(12))
         shared: apple-push
         source: https://developer.apple.com/account/resources/authkeys/list
         how: Keys › + › "Vivi push", tick APNs › Register; the Key ID is on the key's page
@@ -113,6 +114,7 @@ enum SeedKeys {
         let vault = KeyVault(prefix: KeysCenter.seedPrefix)
         let book = KeyBook(app: "vivi", repo: "/", manifest: parsed, vault: vault)
         for key in parsed.keys { try? vault.delete(service: book.service(key)) }
+        clearDated()
     }
 }
 #endif
