@@ -4,6 +4,17 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-28 (build 50)
+
+### Added
+- Renewals coming up: a grey line with a calendar icon ("X renews next month · $99") when a yearly service is about to charge again, from the month before through the renewal month. Under the app's header, and above "Needs you" in the menu bar.
+- Key expiry dates: a key in `secrets.yml` can have an `expires:` date. Its row shows a ring that empties over the last 30 days; Keys, the app header, Overview and the menu bar say "1 expiring" in amber or "1 expired" in red.
+- Lines not read: a quiet "1 line not read" next to Open in Obsidian, and on the Shared page, when a line in an app's file couldn't be read. A click shows the line and why.
+- Debug: `-route app/<id>/skipped` and `shared/skipped`; `-now` also sets the clock for renewals and key dates.
+
+### Fixed
+- Sheet buttons such as Done were black on black in light mode.
+
 ## [0.23.2] - 2026-12-28 (build 49)
 
 ### Fixed
