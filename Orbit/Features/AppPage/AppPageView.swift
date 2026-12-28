@@ -95,6 +95,7 @@ struct AppPageView: View {
         let scale = max(1, columnsWidth / AppPageView.designColumnsWidth)
         return VStack(alignment: .leading, spacing: 0) {
             AppHeader(card: card, accent: accent, since: since ?? model.store.sinceLooked(card.id))
+            renewalLines(model.renewals(card))
             PathLine(card: card, accent: accent)
                 .frame(height: 140)
                 .padding(.horizontal, 40)
@@ -128,6 +129,21 @@ struct AppPageView: View {
         .padding(.top, 76)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// Drawn in the gap above the path, so the page keeps its height; starts under the app's state, past the ring.
+    @ViewBuilder
+    private func renewalLines(_ renewals: [Renewal]) -> some View {
+        if !renewals.isEmpty {
+            let height: CGFloat = 23
+            HStack(spacing: 18) {
+                ForEach(Array(renewals.enumerated()), id: \.offset) { RenewalLine(renewal: $0.element) }
+            }
+            .padding(.leading, 113)
+            .padding(.top, 8)
+            .frame(height: height)
+            .padding(.bottom, -height)
+        }
     }
 
     /// Snapshot runs draw the sheet inline instead.
