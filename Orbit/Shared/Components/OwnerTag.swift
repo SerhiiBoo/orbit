@@ -1,21 +1,6 @@
 import OrbitCore
 import SwiftUI
 
-/// "you" (filled) or "agents" (outlined) capsule, as on the overview tiles.
-struct OwnerTag: View {
-    let owner: Owner
-
-    var body: some View {
-        let mine = owner == .you
-        Text(owner.rawValue)
-            .font(Theme.plain(11, .semibold))
-            .foregroundStyle(mine ? Theme.inverse : Theme.sub)
-            .padding(.horizontal, 7).padding(.vertical, 2)
-            .background(Capsule().fill(mine ? Theme.ink.opacity(0.85) : Color.clear))
-            .overlay(Capsule().stroke(mine ? Color.clear : Theme.faint))
-    }
-}
-
 /// Person or sparkles glyph with the owner word, as on the app page cards.
 struct OwnerGlyph: View {
     let owner: Owner

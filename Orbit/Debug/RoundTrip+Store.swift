@@ -60,14 +60,14 @@ extension RoundTrip {
         check(!store.isUpdated("vivi"), "isUpdated(vivi) false right after markOpened")
 
         do {
-            try store.edit("vivi", .setPrice(service: "Supabase", .monthly(30)))
+            try store.edit("vivi", .changePrice(service: "Supabase", .monthly(30), from: month("2026-05")))
         } catch {
-            check(false, "setPrice write: \(error.localizedDescription)")
+            check(false, "changePrice write:\(error.localizedDescription)")
         }
         let final = read(store.fileURL("vivi"))
         check(final.contains(outsideLink), "final file keeps the outside link")
         check(final.contains("- [x] Personal-data reductions"), "final file keeps the toggleStep edit")
-        check(final.contains("$0 to 2026-05 · $30/mo"), "final file has the setPrice edit")
+        check(final.contains("$0 to 2026-05 · $30/mo"), "final file has the changePrice edit")
         print("   sinceLooked(vivi): \(store.sinceLooked("vivi").map(\.text))")
         print("--- final vivi.md")
         print(final, terminator: "")
@@ -112,7 +112,7 @@ extension RoundTrip {
         print("   Total per month \(money(total.perMonth)), \(total.missing) without price")
         let share = cost.shares.first { $0.name == "Apple Developer Program" }
         // $99/yr shared + Claude $100/mo + Supabase $25/mo + domain $8/yr; Expo EAS is stopped.
-        let ok = share?.perMonth == Decimal(string: "1.65") && Costs.displayPerMonth(total.perMonth) == "$133.92"
+        let ok = share?.perMonth == Decimal(string: "1.65") && Money.text(total.perMonth) == "$133.92"
         print(ok ? "OK Vivi share Apple Developer Program $1.65, total $133.92" : "FAIL cost numbers")
         let installs = InstallLog.latest(folder: seed, cardID: "vivi", devices: vivi.devices)
         for device in vivi.devices {

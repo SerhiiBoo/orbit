@@ -19,8 +19,6 @@ public enum CardEdit: Sendable, Equatable {
     case setPinned(url: URL, Bool)
     /// Link lines in this order; links not listed keep their order after the listed ones.
     case setLinkOrder([URL])
-    /// Replaces the price part only, with no history.
-    case setPrice(service: String, Price)
     /// A new price from `from` on; the old price becomes `<old> to <from>`. A `from` on or before
     /// the current price's own start corrects that price instead.
     case changePrice(service: String, Price, from: Month)

@@ -102,7 +102,7 @@ enum RoundTrip {
             ("setPinned", .setPinned(url: resend, true)),
             ("setPinned-off", .setPinned(url: URL(string: "https://dash.cloudflare.com")!, false)),
             ("setLinkOrder", .setLinkOrder([URL(string: "https://vivipets.app")!, URL(string: "https://appstoreconnect.apple.com")!])),
-            ("setPrice", .setPrice(service: "Supabase", .monthly(30))),
+            ("changePrice", .changePrice(service: "Supabase", .monthly(30), from: month("2026-05"))),
             ("addService", .addService(ServiceLine(name: "Sentry", purpose: "crash reports", price: .free))),
             ("setShared", .setShared(id: "github", uses: true)),
             ("setShared-off", .setShared(id: "cloudflare", uses: false)),
@@ -122,7 +122,7 @@ enum RoundTrip {
             .addStep(title: "New step 🚀", owner: .you),
             .moveStep(title: "Step without owner", toOpenIndex: 0),
             .setPinned(url: URL(string: "https://bare.example.com")!, true),
-            .setPrice(service: "Thing", .yearly(30)),
+            .changePrice(service: "Thing", .yearly(30), from: month("2026-05")),
             .setNotes(["Changed note 📝"]),
         ]
         for edit in edits { text = CardWriter.apply(edit, to: text) }

@@ -31,7 +31,6 @@ public enum CardWriter {
         case .addLink(let link): append([CardSyntax.linkLine(link)], toSection: "Links", in: &lines)
         case .setPinned(let url, let pinned): setPinned(url, pinned, in: &lines)
         case .setLinkOrder(let order): setLinkOrder(order, in: &lines)
-        case .setPrice(let service, let price): setPrice(service, price, in: &lines)
         case .changePrice(let service, let price, let from):
             editService(service, in: &lines) { changePrice($0, to: price, from: from) }
         case .setStart(let service, let month):
@@ -227,19 +226,6 @@ public enum CardWriter {
         ordered += current.indices.filter { !used.contains($0) }.map { current[$0].text }
         for (slot, text) in zip(slots, ordered) where lines[slot] != text {
             lines[slot] = text
-        }
-    }
-
-    private static func setPrice(_ service: String, _ price: Price, in lines: inout TextLines) {
-        guard let section = lines.section("Services"),
-              let index = section.body.first(where: { CardSyntax.service(lines[$0])?.name == service }) else { return }
-        let text = lines[index]
-        // Only a price part is replaced; `- Resend · sign-in emails` gets the price added.
-        if let range = text.range(of: CardSyntax.separator, options: .backwards),
-           CardSyntax.isPriceText(String(text[range.upperBound...])) {
-            lines[index] = String(text[..<range.upperBound]) + price.text
-        } else {
-            lines[index] = text + CardSyntax.separator + price.text
         }
     }
 

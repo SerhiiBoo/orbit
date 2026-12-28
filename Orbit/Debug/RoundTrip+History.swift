@@ -75,7 +75,7 @@ extension RoundTrip {
                      "Month(text:) reads only YYYY-MM")
     }
 
-    private static func month(_ text: String) -> Month {
+    static func month(_ text: String) -> Month {
         guard let month = Month(text: text) else { fatalError("bad month in a roundtrip check: \(text)") }
         return month
     }

@@ -91,9 +91,9 @@ extension RoundTrip {
                      "shared id missing from shared.md shows as 'figma' with no price; apple-developer listed twice counts once")
 
         let yearly = Price.yearly(100).perMonth ?? 0
-        let threeExact = Costs.displayPerMonth(yearly * 3)
-        let oneShown = Costs.displayPerMonth(yearly)
-        checks.check(14, threeExact == "$25" && oneShown == "$8.33" && Costs.displayPerMonth(Decimal(string: "2.5")!) == "$2.50",
+        let threeExact = Money.text(yearly * 3)
+        let oneShown = Money.text(yearly)
+        checks.check(14, threeExact == "$25" && oneShown == "$8.33" && Money.text(Decimal(string: "2.5")!) == "$2.50",
                      "yearly price kept exact (3 × $100/yr = \(threeExact)), shown rounded to cents (\(oneShown))")
     }
 

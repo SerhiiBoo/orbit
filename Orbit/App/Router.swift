@@ -4,7 +4,7 @@ enum Route: Hashable {
     case overview
     case shared
     case history
-    /// Every app's keys (Keys look C).
+    /// Every app's keys.
     case keys
     case app(String)
     /// The app page with its costs popover open.

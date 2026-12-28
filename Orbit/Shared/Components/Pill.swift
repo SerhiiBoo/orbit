@@ -25,12 +25,11 @@ struct SectionLabel: View {
     let title: String
     var color: Color = Theme.faint
     var size: CGFloat = 11
-    var tracking: CGFloat = Theme.sectionTracking
     var trailing: String?
 
     var body: some View {
         HStack {
-            Text(title.uppercased()).font(Theme.plain(size, .bold)).tracking(tracking).foregroundStyle(color)
+            Text(title.uppercased()).font(Theme.plain(size, .bold)).tracking(Theme.sectionTracking).foregroundStyle(color)
             Spacer()
             if let trailing { Text(trailing).font(Theme.plain(11)).foregroundStyle(Theme.faint) }
         }

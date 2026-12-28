@@ -74,21 +74,6 @@ public enum Costs {
         return (sum(everything), everything.filter { $0.perMonth == nil }.count, perApp, sharedItems)
     }
 
-    /// A per-month amount for display, rounded to cents: "$8.25", "$2.50", "$25".
-    /// Sums use the exact amounts; round only what is shown.
-    public static func displayPerMonth(_ amount: Decimal) -> String {
-        let cents = NSDecimalNumber(decimal: amount).rounding(accordingToBehavior: NSDecimalNumberHandler(
-            roundingMode: .plain, scale: 2, raiseOnExactness: false, raiseOnOverflow: false,
-            raiseOnUnderflow: false, raiseOnDivideByZero: false
-        ))
-        let whole = cents.rounding(accordingToBehavior: NSDecimalNumberHandler(
-            roundingMode: .down, scale: 0, raiseOnExactness: false, raiseOnOverflow: false,
-            raiseOnUnderflow: false, raiseOnDivideByZero: false
-        ))
-        if cents == whole { return "$" + whole.stringValue }
-        return "$" + String(format: "%.2f", cents.doubleValue)
-    }
-
     /// A service stopped this month or earlier no longer costs anything per month.
     private static func running(_ services: [ServiceLine]) -> [ServiceLine] {
         let now = Month.current()
