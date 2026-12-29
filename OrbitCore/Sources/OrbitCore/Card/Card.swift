@@ -120,7 +120,6 @@ public struct Card: Identifiable, Sendable, Equatable {
     public var status: CardStatus
     public var accent: String
     public var repo: String?
-    public var note: String?
     public var updated: Date?
     public var state: String
     public var shared: [String]
@@ -137,7 +136,7 @@ public struct Card: Identifiable, Sendable, Equatable {
 
     public init(
         id: String, name: String = "", status: CardStatus = .active, accent: String = "",
-        repo: String? = nil, note: String? = nil, updated: Date? = nil, state: String = "",
+        repo: String? = nil, updated: Date? = nil, state: String = "",
         shared: [String] = [], actions: [CardAction] = [], devices: [String] = [], steps: [Step] = [],
         log: [LogLine] = [], links: [CardLink] = [], accounts: [AccountLine] = [],
         services: [ServiceLine] = [], notes: [String] = []
@@ -147,7 +146,6 @@ public struct Card: Identifiable, Sendable, Equatable {
         self.status = status
         self.accent = accent
         self.repo = repo
-        self.note = note
         self.updated = updated
         self.state = state
         self.shared = shared

@@ -69,7 +69,6 @@ name: Vivi
 status: active            # active | resting
 accent: "#FF7A59"
 repo: ~/code/Workspace/AI-projects/Vivi
-note: projects/vivi.md    # vault-relative
 updated: 2026-12-11       # set by whoever last changed the card
 state: 1.0 waits on App Store business setup and the Plus products.   # one sentence, <= 120 chars
 shared: [apple-developer, cloudflare]   # ids from cards/shared.md this app uses

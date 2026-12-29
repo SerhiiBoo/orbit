@@ -43,7 +43,7 @@ public struct SkippedLine: Sendable, Equatable, Identifiable {
 extension CardSyntax {
     static let sections = ["Roadmap", "Log", "Links", "Accounts", "Services"]
     static let fields: Set<String> = [
-        "name", "status", "accent", "repo", "note", "updated", "state", "shared", "devices", "actions",
+        "name", "status", "accent", "repo", "updated", "state", "shared", "devices", "actions",
     ]
 
     /// A top-level line meant as a list item, with any marker: `* x`, `1. x`, `-[ ] x`, `[ ] x`.

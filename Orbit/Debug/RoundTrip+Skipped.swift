@@ -108,7 +108,7 @@ extension RoundTrip {
         }
         let fields = [
             "status:\nupdated:\nshared: []\ndevices: Mac\nactions: []", "status: Active   # active | resting",
-            "custom_field: kept\nother:\n  - a\n  b: c", "# a comment\nactions:\n  # note: later\n  - id: a\n    run: x\n  # end",
+            "note: projects/vivi.md", "note: projects/vivi.md\n  - under it", "custom_field: kept\nother:\n  - a\n  b: c", "# a comment\nactions:\n  # note: later\n  - id: a\n    run: x\n  # end",
             "devices: \"iPhone, black\"", "devices: 'iPhone, black'   # one", "devices: [iPhone Air, Mac]\nshared: [github]\n\nstate: Fine, thanks",
         ]
         for text in fields {

@@ -54,7 +54,6 @@ public enum CardParser {
                 if status == nil, !value.isEmpty { skip(key, .status(value)) }
             case "accent": card.accent = value
             case "repo": card.repo = value.isEmpty ? nil : value
-            case "note": card.note = value.isEmpty ? nil : value
             case "updated":
                 card.updated = CardSyntax.date(value)
                 if card.updated == nil, !value.isEmpty { skip(key, .updated) }
