@@ -2,7 +2,7 @@
 
 All notable changes to this app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semver, with the build number in brackets.
 
-## [Unreleased]
+## [0.25.0] - 2026-12-29 (build 52)
 
 ### Added
 - Pin or unpin a saved link: right-click it on an app's page or in the list of all links. With six pinned, the menu names the link that loses its pin ("Pin instead of Cloudflare dashboard").
