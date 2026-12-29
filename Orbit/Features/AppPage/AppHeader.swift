@@ -9,7 +9,7 @@ struct AppHeader: View {
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
-        // The state wraps, so only the name decides whether the figures fit in one row.
+        // One row of figures only when the whole name and 280 pt of state text fit next to it.
         ViewThatFits(in: .horizontal) {
             row { figureRow }
             row { figureGrid }
@@ -32,7 +32,7 @@ struct AppHeader: View {
                 Text(card.name).font(Theme.rounded(40, .bold)).lineLimit(1)
             }
             Text(card.state).font(Theme.plain(16)).foregroundStyle(Theme.state).lineLimit(2)
-                .frame(idealWidth: 0, alignment: .leading)
+                .frame(idealWidth: 280, alignment: .leading)
         }
     }
 

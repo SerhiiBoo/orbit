@@ -9,6 +9,7 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ### Fixed
 - The app name in the header was cut to "P…" in windows around 1440 wide and narrower.
+- At the smallest window width the app page was wider than the window, so the sidebar and the right column were cut off. The columns now shrink with the window.
 - The tick shown for a moment while a step is marked done was black on black in light mode.
 
 ## [0.24.0] - 2026-12-28 (build 50)

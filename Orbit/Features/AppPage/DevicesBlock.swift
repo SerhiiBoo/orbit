@@ -10,6 +10,7 @@ struct DevicesBlock: View {
     /// While a command runs or after it ended, its box replaces the buttons.
     let runner: CommandRunner
     let version: String?
+    var nameWidth: CGFloat = 96
     let onRun: (CardAction) -> Void
     let onShowOutput: () -> Void
 
@@ -32,13 +33,13 @@ struct DevicesBlock: View {
     private func row(_ device: String, _ install: DeviceInstall?) -> some View {
         HStack(spacing: 10) {
             Image(systemName: DevicesBlock.symbol(device)).font(Theme.plain(13)).foregroundStyle(Theme.sub).frame(width: 18)
-            Text(device).font(Theme.plain(13, .medium)).frame(width: 96, alignment: .leading)
+            Text(device).font(Theme.plain(13, .medium)).frame(width: nameWidth, alignment: .leading)
             Text(install.map { "\($0.version) · \($0.build)" } ?? "–")
                 .font(.system(size: 13, design: .monospaced))
                 .foregroundStyle(Theme.strong)
                 .contentTransition(.numericText())
                 .animation(Motion.settle, value: install?.build)
-            Spacer()
+            Spacer(minLength: 0)
             if let install {
                 Text(DevicesBlock.when(device, install)).font(Theme.plain(11)).foregroundStyle(Theme.faint)
                 if let status = BuildExpiry.status(device: device, install: install, now: Clock.now) {

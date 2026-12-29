@@ -7,10 +7,11 @@ struct AppPageView: View {
     let cardID: String
     /// Log lines new since the previous look, read before this visit counts as a look.
     @State private var since: [LogLine]?
-    /// Width of the three columns; Now and Next grow with it in the design's proportions.
+    /// Width of the three columns; Now and Next grow and shrink with it in the design's proportions.
     @State private var columnsWidth: CGFloat = AppPageView.designColumnsWidth
     /// The columns' width in the approved 1440 × 900 window: 1440 − sidebar 232 − margins 88.
     private static let designColumnsWidth: CGFloat = 1120
+    nonisolated private static let margin: CGFloat = 44
 
     var body: some View {
         if let card = model.card(cardID) {
@@ -26,6 +27,11 @@ struct AppPageView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 content(card)
+            }
+            // Takes the window's width, never the content's, so wide content can't push the sidebar out.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width - Self.margin * 2 } action: { width in
+                if abs(width - columnsWidth) > 1 { columnsWidth = width }
             }
             .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize)
@@ -92,7 +98,7 @@ struct AppPageView: View {
 
     private func content(_ card: Card) -> some View {
         let accent = Color(cardAccent: card.accent)
-        let scale = max(1, columnsWidth / AppPageView.designColumnsWidth)
+        let scale = columnsWidth / AppPageView.designColumnsWidth
         return VStack(alignment: .leading, spacing: 0) {
             AppHeader(card: card, accent: accent)
             renewalLines(model.renewals(card))
@@ -116,6 +122,7 @@ struct AppPageView: View {
                     DevicesBlock(
                         card: card, accent: accent, installs: model.installs(card), actions: card.actions,
                         runner: model.runner(card.id), version: version(card),
+                        nameWidth: (96 * min(1, scale)).rounded(),
                         onRun: { model.requestRun(card.id, $0) },
                         onShowOutput: { model.panel = .output }
                     )
@@ -125,12 +132,9 @@ struct AppPageView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                if abs(width - columnsWidth) > 1 { columnsWidth = width }
-            }
             .padding(.top, 28)
         }
-        .padding(.horizontal, 44)
+        .padding(.horizontal, Self.margin)
         .padding(.top, 76)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .topLeading)
