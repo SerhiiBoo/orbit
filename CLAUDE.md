@@ -55,7 +55,7 @@ make ship                                  # main ← develop, export, Release b
 - Only `CardStore` touches card files. Every write re-reads the file and replaces only the lines it owns; unknown sections and text are kept byte for byte.
 - Renaming a service goes through `CardStore.renameService` only, never a `CardEdit`: own bills match by name, so the card and `costs/<id>.log` change together. Shared bills match by id, which a rename keeps.
 - Never write the `## Notes` section from code paths agents trigger; it is Serhii's. Never move a step marked 📌.
-- Caps: 12 open roadmap steps, 6 pinned links, 20 log lines, state sentence ≤ 120 characters. A 13th step opens the cap sheet, which asks what to drop or merge; a 7th pin replaces the last one (from the link menu, every pin past the fifth, in one write). Orbit does not check the log and state limits; whoever writes the card keeps them.
+- Caps: 12 open roadmap steps, 6 pinned links, 20 log lines, state sentence ≤ 120 characters. A 13th step opens the cap sheet, which asks what to drop or merge; a 7th pin replaces the last one (on a card with more than six, every pin past the fifth), in one write. Orbit does not check the log and state limits; whoever writes the card keeps them.
 - Orbit never takes focus by itself: no `activate` (except a click in the menu bar panel, which is Serhii asking for the window), snapshot runs set `.prohibited` and pump the run loop instead of `NSApp.run()`, Debug runs open with `open -g`.
 - Commands from a card run only after Serhii approved that exact `run` text in that exact repo folder (stored per card and action in UserDefaults); a changed text or folder asks again.
 - Card links open only with `http`, `https` or `obsidian` (`SafeLink`); anything else shows as text.

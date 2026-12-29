@@ -1,7 +1,7 @@
 import OrbitCore
 import SwiftUI
 
-/// Paste a URL; title and icon come from the address (no page fetch). A 7th pin names the link that moves to More.
+/// Paste a URL; title and icon come from the address (no page fetch). A pin past the sixth names the links that move to More.
 struct AddLinkPopover: View {
     @Environment(AppModel.self) private var model
     let card: Card
@@ -43,8 +43,9 @@ struct AddLinkPopover: View {
                     Spacer()
                     Toggle("Pin on the card", isOn: $pinned).toggleStyle(.switch).labelsHidden().tint(Theme.toggleOn)
                 }
-                if pinned, let losing = model.pinLosing(card) {
-                    Text("\(Card.maxPinnedLinks) links are pinned. This one replaces \(losing.title), which moves to More links.")
+                let losing = model.pinsLosing(card).map(\.title)
+                if pinned, !losing.isEmpty {
+                    Text("\(card.links.filter(\.pinned).count) links are pinned. This one replaces \(losing.joined(separator: " and ")), which \(losing.count == 1 ? "moves" : "move") to More links.")
                         .font(Theme.plain(11))
                         .foregroundStyle(Theme.notice)
                         .fixedSize(horizontal: false, vertical: true)

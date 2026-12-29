@@ -281,12 +281,7 @@ final class AppModel {
         capReopens = false
     }
 
-    /// The pinned link that loses its pin when one more is pinned: the last of the six shown.
-    func pinLosing(_ card: Card) -> CardLink? {
-        card.links.filter(\.pinned).count >= Card.maxPinnedLinks ? card.pinnedLinks.last : nil
-    }
-
-    /// The pins a link pinned from its menu replaces: the sixth, and any past it on a card written with more,
+    /// The pins one more pin replaces: the sixth, and any past it on a card written with more,
     /// or the new pin would not be among the six shown.
     func pinsLosing(_ card: Card) -> [CardLink] {
         Array(card.links.filter(\.pinned).dropFirst(Card.maxPinnedLinks - 1))
@@ -294,10 +289,8 @@ final class AppModel {
 
     func addLink(_ cardID: String, _ link: CardLink) async {
         guard let card = card(cardID) else { return }
-        if link.pinned, let losing = pinLosing(card) {
-            guard await edit(cardID, .setPinned(url: losing.url, false)) else { return }
-        }
-        guard await edit(cardID, .addLink(link)) else { return }
+        let losing = link.pinned ? pinsLosing(card).map(\.url) : []
+        guard await edit(cardID, .addLink(link, drop: losing)) else { return }
         draft = ""
         panel = nil
     }

@@ -9,6 +9,9 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 - Rename a service: right-click it in an app's costs or on the Shared page. Its bills move to the new name with it, and if one of the two files can't be written, neither changes. A name that is taken, or that would mix two services' bills, says so under the field.
 - Debug: `-route app/<id>/costs/rename` and `shared/rename` (`-draft <name>`).
 
+### Fixed
+- A pinned link added to an app with more than six pins now shows among the six. The message names every link it replaces, and the swap is one write.
+
 ### Removed
 - The `note:` field of a card, which nothing showed. The line stays in the file.
 

@@ -32,15 +32,21 @@ enum EditRun {
             capOpened.value = model.panel == .cap("Ask Apple about DSA trader status")
             await model.resolveCap(id, newTitle: "Ask Apple about DSA trader status", choice: .merge(into: "Fill the App Review contact"))
             await model.toggleStep(id, title: "Personal-data reductions (server migration + app build)")
-            let losing = model.card(id).flatMap(model.pinLosing)
-            print("   7th pin replaces: \(losing?.title ?? "none")")
+            let losing = model.card(id).map(model.pinsLosing)?.map(\.title) ?? []
+            print("   7th pin replaces: \(losing.joined(separator: ", "))")
             if let guidelines = URL(string: "https://developer.apple.com/app-store/review/guidelines/") {
                 await model.addLink(id, CardLink(title: "App Review Guidelines", url: guidelines, pinned: true))
             }
             await model.edit(id, .changePrice(service: "Supabase", .monthly(30), from: RoundTrip.month("2026-05")))
             swapped.value = await swapPins(model, id)
             await model.renameService(id, from: "Supabase", to: "Supabase EU")
+            if let news = URL(string: "https://example.com/news") {
+                await model.addLink("overfull", CardLink(title: "News", url: news, pinned: true))
+            }
         }
+        let overfull = model.card("overfull")?.links.filter(\.pinned).map(\.title) ?? []
+        check(overfull == ["GitHub", "App Store Connect", "Supabase", "Cloudflare", "Resend", "News"],
+              "a pinned link added over 9 pins is the sixth shown: \(overfull.joined(separator: ", "))")
         check(swapped.value, "a 7th pin from the menu takes the sixth's place in one write; unpinning frees one")
         check(model.card(id)?.services.first?.name == "Supabase EU"
               && model.store.bills[id]?.filter { $0.key == "Supabase EU" }.count == 3, "Supabase renamed with its 3 bills")

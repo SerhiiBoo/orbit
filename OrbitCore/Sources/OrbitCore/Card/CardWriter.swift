@@ -28,7 +28,9 @@ public enum CardWriter {
             }
         case .setStepNote(let title, let note): setStepNote(title, note, in: &lines)
         case .setStepLink(let title, let url): setStepLink(title, url, in: &lines)
-        case .addLink(let link): append([CardSyntax.linkLine(link)], toSection: "Links", in: &lines)
+        case .addLink(let link, let drop):
+            for old in drop { setPinned(old, false, in: &lines) }
+            append([CardSyntax.linkLine(link)], toSection: "Links", in: &lines)
         case .setPinned(let url, let pinned): setPinned(url, pinned, in: &lines)
         case .replacePins(let drop, let pin): replacePins(drop, with: pin, in: &lines)
         case .setLinkOrder(let order): setLinkOrder(order, in: &lines)
