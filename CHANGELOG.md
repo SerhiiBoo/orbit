@@ -2,7 +2,7 @@
 
 All notable changes to this app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semver, with the build number in brackets.
 
-## [Unreleased]
+## [0.24.1] - 2026-12-29 (build 51)
 
 ### Changed
 - App page: "Since you looked" sits under the Now card instead of in the header, and the Now card is as tall as its step needs. In a narrow window the header's four figures go two by two.
