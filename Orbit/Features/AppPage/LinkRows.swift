@@ -5,11 +5,13 @@ import SwiftUI
 struct LinkRows: View {
     let links: [CardLink]
     var columns = 2
+    /// The app whose links these are, so they can be pinned; nil on the Shared page, which shows no pins.
+    var card: Card?
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 2) {
             ForEach(Array(links.enumerated()), id: \.offset) { index, link in
-                LinkRow(link: link).staggerIn(index + 4, step: 0.025, rise: 4, grow: 0.98)
+                LinkRow(link: link, card: card).staggerIn(index + 4, step: 0.025, rise: 4, grow: 0.98)
             }
         }
     }
@@ -25,9 +27,15 @@ struct AllLinksPopover: View {
 
     init(card: Card) {
         self.card = card
-        let pinned = card.pinnedLinks
-        _links = State(initialValue: pinned + card.links.filter { link in !pinned.contains { $0.url == link.url } })
+        _links = State(initialValue: Self.ordered(card))
     }
+
+    private static func ordered(_ card: Card) -> [CardLink] {
+        let pinned = card.pinnedLinks
+        return pinned + card.links.filter { link in !pinned.contains { $0.url == link.url } }
+    }
+
+    private var pinnedURLs: Set<URL> { Set(card.links.filter(\.pinned).map(\.url)) }
 
     var body: some View {
         PopoverContent(width: 560, padding: 22) {
@@ -40,7 +48,7 @@ struct AllLinksPopover: View {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 6) {
                         ForEach(links, id: \.url) { link in
-                            LinkRow(link: link, large: true, pinned: link.pinned)
+                            LinkRow(link: link, card: card, large: true, pinned: link.pinned)
                                 .overlay(alignment: .leading) {
                                     if target == link.url {
                                         Capsule().fill(Color.accentColor).frame(width: 3).padding(.vertical, 6).offset(x: -6)
@@ -61,6 +69,10 @@ struct AllLinksPopover: View {
                 .fixedSize(horizontal: false, vertical: true)
                 SheetFooter(hint: "Drag a link onto another to move it there", primary: "Done") { model.panel = nil }
             }
+        }
+        // Only when a pin changed: a drag has already put the links in their new order.
+        .onChange(of: pinnedURLs) {
+            withAnimation(Motion.settle) { links = Self.ordered(card) }
         }
     }
 
@@ -84,6 +96,7 @@ struct AllLinksPopover: View {
 /// One link as an icon, its title and its address.
 struct LinkRow: View {
     let link: CardLink
+    var card: Card?
     /// The bigger rows of the links sheet.
     var large = false
     var pinned = false
@@ -111,7 +124,34 @@ struct LinkRow: View {
         }
         .buttonStyle(.plain)
         .help(link.url.absoluteString)
-        .contextMenu { CategoryMenu(link: link) }
+        .contextMenu {
+            if let card { PinMenu(card: card, link: link) }
+            CategoryMenu(link: link)
+        }
+    }
+}
+
+/// Right-click a link: pin it or take its pin off. With six pinned, the item names the link that loses its pin.
+struct PinMenu: View {
+    @Environment(AppModel.self) private var model
+    let card: Card
+    let link: CardLink
+
+    var body: some View {
+        if link.pinned {
+            Button("Unpin", systemImage: "pin.slash") { set(false) }
+        } else {
+            Button(title, systemImage: "pin") { set(true) }
+        }
+    }
+
+    private var title: String {
+        let losing = model.pinsLosing(card).map(\.title)
+        return losing.isEmpty ? "Pin" : "Pin instead of \(losing.joined(separator: " and "))"
+    }
+
+    private func set(_ pinned: Bool) {
+        Task { await model.setPinned(card.id, url: link.url, pinned) }
     }
 }
 

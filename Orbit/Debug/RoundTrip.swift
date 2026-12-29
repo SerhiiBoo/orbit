@@ -28,6 +28,7 @@ enum RoundTrip {
         ok = checkRenewals() && ok
         ok = checkHistoryEdits(seed: seed) && ok
         ok = checkSkipped(seed: seed) && ok
+        ok = checkRename() && ok
         print(ok ? "ROUNDTRIP PASSED" : "ROUNDTRIP FAILED")
         exit(ok ? 0 : 1)
     }
@@ -103,6 +104,7 @@ enum RoundTrip {
             ("addLink", .addLink(CardLink(title: "TestFlight", url: URL(string: "https://appstoreconnect.apple.com/apps")!, pinned: false))),
             ("setPinned", .setPinned(url: resend, true)),
             ("setPinned-off", .setPinned(url: URL(string: "https://dash.cloudflare.com")!, false)),
+            ("replacePins", .replacePins(drop: [URL(string: "https://dash.cloudflare.com")!], pin: resend)),
             ("setLinkOrder", .setLinkOrder([URL(string: "https://vivipets.app")!, URL(string: "https://appstoreconnect.apple.com")!])),
             ("changePrice", .changePrice(service: "Supabase", .monthly(30), from: month("2026-05"))),
             ("addService", .addService(ServiceLine(name: "Sentry", purpose: "crash reports", price: .free))),

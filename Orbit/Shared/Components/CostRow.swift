@@ -5,15 +5,21 @@ import SwiftUI
 struct CostRow<Trailing: View>: View {
     let name: String
     let detail: String
+    /// The field that stands in for the name while the service is renamed.
+    var nameField: ServiceNameField?
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
         HStack(spacing: 10) {
             Monogram(name: name, size: 24)
             VStack(alignment: .leading, spacing: 1) {
-                Text(name).font(Theme.plain(13, .medium)).lineLimit(1)
-                if !detail.isEmpty {
-                    Text(detail).font(Theme.plain(10.5)).foregroundStyle(Theme.faint).lineLimit(1)
+                if let nameField {
+                    nameField
+                } else {
+                    Text(name).font(Theme.plain(13, .medium)).lineLimit(1)
+                    if !detail.isEmpty {
+                        Text(detail).font(Theme.plain(10.5)).foregroundStyle(Theme.faint).lineLimit(1)
+                    }
                 }
             }
             Spacer(minLength: 8)

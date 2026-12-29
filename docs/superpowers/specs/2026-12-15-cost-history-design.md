@@ -109,6 +109,7 @@ All writes go through `CardStore` as today; every date defaults to this month.
 | Correct a price | set "from" to the price's own start month | the price is replaced, no history part added |
 | Add a service | "+ Add service": name, purpose, price, from | new line with `from` |
 | Stop a service | right-click row → "Stopped" (month picker) | `stopped YYYY-MM` |
+| Rename a service | right-click row → "Rename" | the name on its line and on its lines in the bill log, both or neither; shared: the line only |
 | Log a bill | "+ bill" on a row → amount, month | line in the bill log |
 | Set start | click amber "set start" → month picker | `from YYYY-MM` |
 

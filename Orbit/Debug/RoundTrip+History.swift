@@ -115,13 +115,10 @@ extension RoundTrip {
         checks.check(2, fresh.bills["vivi"]?.count == 3 && fresh.bills["vivi"] == store.bills["vivi"],
                      "a new store reads the same 3 bills from disk")
 
-        do {
-            try store.renameBills("vivi", from: "Supabase", to: "Supabase EU")
-        } catch {
-            checks.check(3, false, "renameBills: \(error.localizedDescription)")
-        }
+        let error = rename(store, "vivi", from: "Supabase", to: "Supabase EU")
+        checks.check(3, error == nil, "renameService: \(error?.localizedDescription ?? "done")")
         let renamed = handLog + "\n2026-07\tSupabase EU\t31.40\n2026-07\tSupabase EU\t2\n"
-        checks.check(3, read(log) == renamed, "renameBills changes only the Supabase lines; other lines byte-identical")
+        checks.check(3, read(log) == renamed, "renameService changes only the Supabase lines; other lines byte-identical")
         checks.check(3, store.bills["vivi"]?.map(\.key) == ["Resend", "Supabase EU", "Supabase EU"], "renamed keys in the store")
 
         checkSharedAndBadKey(store, defaults, checks)
@@ -131,7 +128,7 @@ extension RoundTrip {
 
     private static func checkCRLFAndDollar(_ defaults: UserDefaults, _ checks: Checks) {
         let log = storeFolder.appending(path: "costs/mandry.log")
-        let text = "2026-05\tResend\t$31.40\r\n2026-05\tSentry\t2\r\n"
+        let text = "2026-05\tOpen-Meteo\t$31.40\r\n2026-05\tSentry\t2\r\n"
         do {
             try text.write(to: log, atomically: true, encoding: .utf8)
         } catch {
@@ -140,15 +137,15 @@ extension RoundTrip {
         }
         let store = CardStore(folder: storeFolder, defaults: defaults)
         waitLoaded(store)
-        checks.check(5, store.bills["mandry"] == [bill("2026-05", "Resend", "31.40"), bill("2026-05", "Sentry", "2")],
+        checks.check(5, store.bills["mandry"] == [bill("2026-05", "Open-Meteo", "31.40"), bill("2026-05", "Sentry", "2")],
                      "CRLF lines and a $ amount read")
         do {
-            try store.renameBills("mandry", from: "Resend", to: "Resend EU")
+            if let error = rename(store, "mandry", from: "Open-Meteo", to: "Open-Meteo EU") { throw error }
             try store.logBill("mandry", bill("2026-06", "Sentry", "3"))
         } catch {
             checks.check(5, false, "CRLF rename and log: \(error.localizedDescription)")
         }
-        checks.check(5, read(log) == "2026-05\tResend EU\t$31.40\r\n2026-05\tSentry\t2\r\n2026-06\tSentry\t3\r\n",
+        checks.check(5, read(log) == "2026-05\tOpen-Meteo EU\t$31.40\r\n2026-05\tSentry\t2\r\n2026-06\tSentry\t3\r\n",
                      "CRLF rename keeps line endings and $; append adds no blank line")
     }
 

@@ -2,6 +2,16 @@
 
 All notable changes to this app. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semver, with the build number in brackets.
 
+## [Unreleased]
+
+### Added
+- Pin or unpin a saved link: right-click it on an app's page or in the list of all links. With six pinned, the menu names the link that loses its pin ("Pin instead of Cloudflare dashboard").
+- Rename a service: right-click it in an app's costs or on the Shared page. Its bills move to the new name with it, and if one of the two files can't be written, neither changes. A name that is taken, or that would mix two services' bills, says so under the field.
+- Debug: `-route app/<id>/costs/rename` and `shared/rename` (`-draft <name>`).
+
+### Removed
+- The `note:` field of a card, which nothing showed. The line stays in the file.
+
 ## [0.24.1] - 2026-12-29 (build 51)
 
 ### Changed

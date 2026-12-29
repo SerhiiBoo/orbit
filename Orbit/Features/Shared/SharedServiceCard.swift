@@ -5,6 +5,8 @@ import SwiftUI
 struct SharedServiceCard<Price: View>: View {
     let service: ServiceLine
     let users: [Card]
+    /// The field that stands in for the name while the service is renamed.
+    var nameField: ServiceNameField?
     @ViewBuilder let price: Price
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
@@ -13,9 +15,15 @@ struct SharedServiceCard<Price: View>: View {
             HStack(alignment: .top, spacing: 12) {
                 Monogram(name: service.name, size: 38)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(service.name).font(Theme.plain(15, .semibold)).lineLimit(1)
+                    if let nameField {
+                        nameField
+                    } else {
+                        Text(service.name).font(Theme.plain(15, .semibold)).lineLimit(1)
+                    }
                     Text(service.purpose).font(Theme.plain(12)).foregroundStyle(Theme.sub).lineLimit(2)
                 }
+                // The name field takes only the width the price leaves.
+                .layoutPriority(nameField == nil ? 0 : -1)
                 Spacer(minLength: 8)
                 price
             }

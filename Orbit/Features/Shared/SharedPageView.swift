@@ -7,12 +7,13 @@ struct SharedPageView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: String?
     @State private var billing: String?
+    @State private var renaming: String?
     @State private var hovered: String?
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
         if let shared = model.store.shared {
-            page(shared)
+            page(shared).onAppear { openDraft(shared) }
         } else {
             Text("No shared.md in the cards folder yet.")
                 .font(Theme.plain(13)).foregroundStyle(Theme.faint)
@@ -115,7 +116,7 @@ struct SharedPageView: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionLabel(title: "Services")
                 ForEach(Array(shared.services.enumerated()), id: \.offset) { index, service in
-                    SharedServiceCard(service: service, users: users(service)) { price(service) }
+                    SharedServiceCard(service: service, users: users(service), nameField: nameField(service)) { price(service) }
                         .onHover { inside in
                             if inside {
                                 hovered = service.name
@@ -184,8 +185,26 @@ struct SharedPageView: View {
         }
     }
 
+    private func nameField(_ service: ServiceLine) -> ServiceNameField? {
+        guard renaming == service.name else { return nil }
+        return ServiceNameField(name: service.name, cardID: OrbitFiles.sharedID) { renaming = nil }
+    }
+
+    /// `-route shared/rename` opens the first service's name field.
+    private func openDraft(_ shared: Card) {
+        #if DEBUG
+        guard LaunchOptions.current.route == "shared/rename" else { return }
+        renaming = shared.services.first?.name
+        #endif
+    }
+
     @ViewBuilder
     private func serviceMenu(_ service: ServiceLine) -> some View {
+        Button("Rename") {
+            editing = nil
+            billing = nil
+            renaming = service.name
+        }
         if let id = service.sharedID {
             Button("+ bill") { billing = service.name }
             Menu("Used by") {

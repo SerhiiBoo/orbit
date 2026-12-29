@@ -179,14 +179,18 @@ public final class CardStore {
 
     private func finish(_ cardID: String, _ edit: CardEdit, _ change: CoordinatedFile.Change) throws {
         guard change.before != change.after else { throw Self.refusal(edit, in: change.before) }
+        rememberOwnWrite(cardID, change)
+        publish(change.after, for: cardID)
+        reload()
+    }
+
+    private func rememberOwnWrite(_ cardID: String, _ change: CoordinatedFile.Change) {
         // Only when Serhii had seen the text this edit started from; otherwise an outside
         // change he hasn't seen would lose its "updated" dot.
         let before = ViewState.hash(change.before)
         if before == state.opened(cardID)?.hash || before == state.ownHash(cardID) {
             state.setOwnHash(ViewState.hash(change.after), for: cardID)
         }
-        publish(change.after, for: cardID)
-        reload()
     }
 
     private static func refusal(_ edit: CardEdit, in text: String) -> CardStoreError {
@@ -199,7 +203,7 @@ public final class CardStore {
         case .toggleStep(title: let title), .moveStep(title: let title, toOpenIndex: _),
              .setStepOwner(title: let title, _), .setStepNote(title: let title, _), .setStepLink(title: let title, _):
             return card.steps.contains { $0.title == title } ? .unchanged : .notFound
-        case .setPinned(url: let url, _):
+        case .setPinned(url: let url, _), .replacePins(drop: _, pin: let url):
             return card.links.contains { $0.url == url } ? .unchanged : .notFound
         case .changePrice(service: let name, _, from: _), .setStart(service: let name, _), .stopService(service: let name, _):
             return card.services.contains { $0.name == name } ? .unchanged : .notFound
@@ -245,13 +249,26 @@ public final class CardStore {
         try CoordinatedFile.update(url, createMissing: true) { BillLog.appending(bill, to: $0) }
     }
 
-    /// Changes the key on the lines logged for `old` only; a card with no log is left alone.
-    public func renameBills(_ cardID: String, from old: String, to new: String) throws {
-        guard BillLog.isValidKey(new) else { throw CardStoreError.invalidBillKey }
-        let url = BillLog.url(folder: folder, cardID: cardID)
-        guard old != new, FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
-        let change = try CoordinatedFile.update(url) { BillLog.renaming($0, from: old, to: new) }
-        publishBills(change.after, for: cardID)
+    /// Renames a service and the bills logged under its name; when either file can't be written, both stay as
+    /// they were. A shared service keeps its id, which its bills and the cards using it go by.
+    /// Throws `ServiceRename.Problem` when the name can't be used.
+    public func renameService(_ cardID: String, from old: String, to name: String) async throws {
+        let new = ServiceRename.cleaned(name)
+        guard new != old else { throw CardStoreError.unchanged }
+        let log = cardID == OrbitFiles.sharedID ? nil : BillLog.url(folder: folder, cardID: cardID)
+        let written = try await Self.rename(old, to: new, card: fileURL(cardID), log: log)
+        rememberOwnWrite(cardID, written.card)
+        publish(written.card.after, for: cardID)
+        if let bills = written.bills {
+            publishBills(bills, for: cardID)
+        } else {
+            reload()
+        }
+    }
+
+    @concurrent
+    private nonisolated static func rename(_ old: String, to new: String, card: URL, log: URL?) async throws -> ServiceRename.Written {
+        try ServiceRename.write(old, to: new, card: card, log: log)
     }
 
     private func publishBills(_ text: String, for cardID: String) {

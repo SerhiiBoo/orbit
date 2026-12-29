@@ -9,6 +9,8 @@ struct AppCostPopover: View {
     @State private var editing: String?
     /// The row whose bill field is open: an own service's name, or `shared:<id>` for a shared one.
     @State private var billing: String?
+    /// The own service whose name field is open.
+    @State private var renaming: String?
     @State private var hovered: String?
     @State private var showsStopped = false
     @State private var adding = false
@@ -43,7 +45,7 @@ struct AppCostPopover: View {
             }
             ForEach(Array(card.services.enumerated()), id: \.offset) { _, service in
                 if !stopped.contains(service) {
-                    CostRow(name: service.name, detail: service.purpose) { ownTrailing(service, history) }
+                    CostRow(name: service.name, detail: service.purpose, nameField: nameField(service)) { ownTrailing(service, history) }
                         .onHover { hover(service.name, $0) }
                         .contextMenu { rowMenu(service) }
                 }
@@ -162,8 +164,22 @@ struct AppCostPopover: View {
         }
     }
 
+    private func nameField(_ service: ServiceLine) -> ServiceNameField? {
+        guard renaming == service.name else { return nil }
+        return ServiceNameField(name: service.name, cardID: card.id) { renaming = nil }
+    }
+
+    private func renameButton(_ service: ServiceLine) -> some View {
+        Button("Rename") {
+            editing = nil
+            billing = nil
+            renaming = service.name
+        }
+    }
+
     @ViewBuilder
     private func rowMenu(_ service: ServiceLine) -> some View {
+        renameButton(service)
         Button("+ bill") { billing = service.name }
         if service.stopped == nil {
             Menu("Stopped") {
@@ -204,12 +220,18 @@ struct AppCostPopover: View {
         .padding(.top, 10)
         if showsStopped {
             ForEach(Array(stopped.enumerated()), id: \.offset) { _, service in
-                CostRow(name: service.name, detail: service.stopped.map { "stopped \($0.words)" } ?? service.purpose) {
+                CostRow(
+                    name: service.name, detail: service.stopped.map { "stopped \($0.words)" } ?? service.purpose,
+                    nameField: nameField(service)
+                ) {
                     stoppedTrailing(service, history)
                 }
-                .opacity(billing == service.name ? 1 : 0.6)
+                .opacity([billing, renaming].contains(service.name) ? 1 : 0.6)
                 .onHover { hover(service.name, $0) }
-                .contextMenu { Button("+ bill") { billing = service.name } }
+                .contextMenu {
+                    renameButton(service)
+                    Button("+ bill") { billing = service.name }
+                }
             }
         }
     }
@@ -342,7 +364,7 @@ struct AppCostPopover: View {
     }
 
     /// A debug route can open with a price already typed into the first service without one,
-    /// or (`app/<id>/costs/edit|bill|stopped`) with a row's price field, bill field or the stopped fold open.
+    /// or (`app/<id>/costs/edit|rename|bill|stopped`) with a row's price, name or bill field or the stopped fold open.
     private func openDraft() {
         #if DEBUG
         let parts = LaunchOptions.current.route?.split(separator: "/").map(String.init) ?? []
@@ -350,6 +372,7 @@ struct AppCostPopover: View {
             let first = card.services.first { $0.stopped == nil }?.name
             switch parts[3] {
             case "edit": editing = first
+            case "rename": renaming = first
             case "bill": billing = first
             case "stopped": showsStopped = true
             default: break

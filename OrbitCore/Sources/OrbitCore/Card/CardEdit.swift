@@ -17,6 +17,9 @@ public enum CardEdit: Sendable, Equatable {
     case setStepLink(title: String, URL?)
     case addLink(CardLink)
     case setPinned(url: URL, Bool)
+    /// Pins the link `pin` and takes the pin off the links `drop`, or changes nothing when `pin` isn't
+    /// there or is pinned already.
+    case replacePins(drop: [URL], pin: URL)
     /// Link lines in this order; links not listed keep their order after the listed ones.
     case setLinkOrder([URL])
     /// A new price from `from` on; the old price becomes `<old> to <from>`. A `from` on or before

@@ -30,6 +30,7 @@ public enum CardWriter {
         case .setStepLink(let title, let url): setStepLink(title, url, in: &lines)
         case .addLink(let link): append([CardSyntax.linkLine(link)], toSection: "Links", in: &lines)
         case .setPinned(let url, let pinned): setPinned(url, pinned, in: &lines)
+        case .replacePins(let drop, let pin): replacePins(drop, with: pin, in: &lines)
         case .setLinkOrder(let order): setLinkOrder(order, in: &lines)
         case .changePrice(let service, let price, let from):
             editService(service, in: &lines) { changePrice($0, to: price, from: from) }
@@ -199,8 +200,10 @@ public enum CardWriter {
 
     private static func setPinned(_ url: URL, _ pinned: Bool, in lines: inout TextLines) {
         guard let section = lines.section("Links"),
-              let index = section.body.first(where: { CardSyntax.link(lines[$0])?.url == url }),
-              let link = CardSyntax.link(lines[index]), link.pinned != pinned else { return }
+              // Two lines can hold one address, so look for the one this changes.
+              let index = section.body.first(where: { index in
+                  CardSyntax.link(lines[index]).map { $0.url == url && $0.pinned != pinned } ?? false
+              }) else { return }
         var text = lines[index]
         if pinned {
             text += " " + CardSyntax.linkPin
@@ -209,6 +212,14 @@ public enum CardWriter {
             while text.hasSuffix(" ") { text.removeLast() }
         }
         lines[index] = text
+    }
+
+    private static func replacePins(_ drop: [URL], with url: URL, in lines: inout TextLines) {
+        var edited = lines
+        setPinned(url, true, in: &edited)
+        guard edited != lines else { return }
+        for old in drop where old != url { setPinned(old, false, in: &edited) }
+        lines = edited
     }
 
     /// Refills the existing link lines in the new order; other lines in the section stay where they are.

@@ -26,7 +26,7 @@ struct LinksRow: View {
                 }
             }
             groupChips(all)
-            LinkRows(links: shown)
+            LinkRows(links: shown, card: card)
                 .padding(.horizontal, -6)
                 .animation(Motion.settle, value: filter)
         }

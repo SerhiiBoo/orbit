@@ -189,6 +189,20 @@ final class AppModel {
         return false
     }
 
+    /// Renames a service with its bills. The same name again is a quiet no-op.
+    func renameService(_ cardID: String, from old: String, to name: String) async {
+        do {
+            try await store.renameService(cardID, from: old, to: name)
+            refreshHistories()
+        } catch CardStoreError.unchanged {
+            return
+        } catch let problem as ServiceRename.Problem {
+            editError = problem.words(old: old, new: ServiceRename.cleaned(name))
+        } catch {
+            editError = "Orbit couldn't rename this service, so nothing was changed: \(error.localizedDescription)"
+        }
+    }
+
     // MARK: Edits
 
     /// Writes one edit off the main actor. An edit that finds the value already there is a quiet no-op.
@@ -272,6 +286,12 @@ final class AppModel {
         card.links.filter(\.pinned).count >= Card.maxPinnedLinks ? card.pinnedLinks.last : nil
     }
 
+    /// The pins a link pinned from its menu replaces: the sixth, and any past it on a card written with more,
+    /// or the new pin would not be among the six shown.
+    func pinsLosing(_ card: Card) -> [CardLink] {
+        Array(card.links.filter(\.pinned).dropFirst(Card.maxPinnedLinks - 1))
+    }
+
     func addLink(_ cardID: String, _ link: CardLink) async {
         guard let card = card(cardID) else { return }
         if link.pinned, let losing = pinLosing(card) {
@@ -337,10 +357,8 @@ final class AppModel {
     }
 
     func setPinned(_ cardID: String, url: URL, _ pinned: Bool) async {
-        guard let card = card(cardID), card.links.first(where: { $0.url == url })?.pinned != pinned else { return }
-        if pinned, let losing = pinLosing(card) {
-            guard await edit(cardID, .setPinned(url: losing.url, false)) else { return }
-        }
-        await edit(cardID, .setPinned(url: url, pinned))
+        guard let card = card(cardID) else { return }
+        let losing = pinned ? pinsLosing(card).map(\.url) : []
+        await edit(cardID, losing.isEmpty ? .setPinned(url: url, pinned) : .replacePins(drop: losing, pin: url))
     }
 }
