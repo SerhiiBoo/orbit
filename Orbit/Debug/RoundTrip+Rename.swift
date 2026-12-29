@@ -140,12 +140,30 @@ extension RoundTrip {
             checks.check(44, store.card("shop")?.services.first?.name == "Supabase"
                          && store.bills["shop"]?.first?.key == "Supabase", "the store still shows the old name")
         }
+        checkRenameOddLogs(checks)
         // As left by a stop between the two writes: bills renamed, service not.
         guard let store = renameStore() else { return }
         let half = logText.replacingOccurrences(of: "\tSupabase\t", with: "\tSupabase EU\t")
         try? half.write(to: logURL, atomically: true, encoding: .utf8)
         checks.check(44, rename(store, "shop", from: "Supabase", to: "Supabase EU") == nil
                      && read(cardURL) == cardText("Supabase EU") && read(logURL) == half, "a half-done rename is finished by renaming again")
+    }
+
+    private static func checkRenameOddLogs(_ checks: Checks) {
+        guard let closed = renameStore() else { return }
+        let files = FileManager.default
+        try? files.setAttributes([.posixPermissions: 0o000], ofItemAtPath: costsURL.path())
+        let error = rename(closed, "shop", from: "Supabase", to: "Supabase EU")
+        try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: costsURL.path())
+        checks.check(44, error != nil && read(cardURL) == cardText("Supabase") && read(logURL) == logText,
+                     "costs folder can't be opened: refused, not taken as a card with no log")
+
+        guard let store = renameStore() else { return }
+        let odd = "2026-07\tSupabase\t1\r2026-08\tSupabase\t2\u{2028}2026-09\tSupabase\t3\n"
+        try? odd.write(to: logURL, atomically: true, encoding: .utf8)
+        checks.check(44, rename(store, "shop", from: "Supabase", to: "Supabase EU") == nil
+                     && read(logURL) == odd.replacingOccurrences(of: "Supabase", with: "Supabase EU"),
+                     "bills split by unusual line breaks are all renamed, the breaks kept")
     }
 
     // MARK: Pins

@@ -35,8 +35,6 @@ struct AllLinksPopover: View {
         return pinned + card.links.filter { link in !pinned.contains { $0.url == link.url } }
     }
 
-    private var pinnedURLs: Set<URL> { Set(card.links.filter(\.pinned).map(\.url)) }
-
     var body: some View {
         PopoverContent(width: 560, padding: 22) {
             VStack(alignment: .leading, spacing: 16) {
@@ -70,8 +68,8 @@ struct AllLinksPopover: View {
                 SheetFooter(hint: "Drag a link onto another to move it there", primary: "Done") { model.panel = nil }
             }
         }
-        // Only when a pin changed: a drag has already put the links in their new order.
-        .onChange(of: pinnedURLs) {
+        // A pin, or an order written after it, changes the card while the list is open.
+        .onChange(of: card.links) {
             withAnimation(Motion.settle) { links = Self.ordered(card) }
         }
     }

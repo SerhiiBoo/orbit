@@ -39,6 +39,15 @@ enum CoordinatedFile {
         return try result.get()
     }
 
+    /// Nil only when there is no such file; a file or folder that can't be read throws.
+    private static func textIfPresent(_ url: URL) throws -> String? {
+        do {
+            return try String(contentsOf: url, encoding: .utf8)
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+    }
+
     enum Failure: Error {
         /// The second file couldn't be written, and the first couldn't be put back.
         case firstNotRestored
@@ -56,8 +65,7 @@ enum CoordinatedFile {
             writingItemAt: first, options: [], writingItemAt: second, options: [], error: &coordinationError
         ) { first, second in
             result = Result {
-                let missing = !FileManager.default.fileExists(atPath: first.path(percentEncoded: false))
-                let oldFirst = missing ? nil : try String(contentsOf: first, encoding: .utf8)
+                let oldFirst = try textIfPresent(first)
                 let oldSecond = try String(contentsOf: second, encoding: .utf8)
                 let (newFirst, newSecond) = try change(oldFirst, oldSecond)
                 let firstChange = oldFirst.map { Change(before: $0, after: newFirst ?? $0) }

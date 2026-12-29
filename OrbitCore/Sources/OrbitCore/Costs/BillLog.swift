@@ -76,11 +76,25 @@ public enum BillLog {
 
     /// The text with the key field changed from `old` to `new` on bill lines only; every other byte kept.
     static func renaming(_ text: String, from old: String, to new: String) -> String {
-        text.components(separatedBy: "\n").map { line in
-            guard let bill = bill(line), bill.key == old else { return line }
-            var fields = line.components(separatedBy: "\t")
-            fields[1] = new
-            return fields.joined(separator: "\t")
-        }.joined(separator: "\n")
+        var result = ""
+        var line = ""
+        // Splits at the same characters as `parse`, so every bill that is read is renamed.
+        for scalar in text.unicodeScalars {
+            if CharacterSet.newlines.contains(scalar) {
+                result += renamingLine(line, from: old, to: new)
+                result.unicodeScalars.append(scalar)
+                line = ""
+            } else {
+                line.unicodeScalars.append(scalar)
+            }
+        }
+        return result + renamingLine(line, from: old, to: new)
+    }
+
+    private static func renamingLine(_ line: String, from old: String, to new: String) -> String {
+        guard let bill = bill(line), bill.key == old else { return line }
+        var fields = line.components(separatedBy: "\t")
+        fields[1] = new
+        return fields.joined(separator: "\t")
     }
 }
