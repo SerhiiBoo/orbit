@@ -4,7 +4,11 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Changed
+- App page: "Since you looked" sits under the Now card instead of in the header, and the Now card is as tall as its step needs. In a narrow window the header's four figures go two by two.
+
 ### Fixed
+- The app name in the header was cut to "P…" in windows around 1440 wide and narrower.
 - The tick shown for a moment while a step is marked done was black on black in light mode.
 
 ## [0.24.0] - 2026-12-28 (build 50)

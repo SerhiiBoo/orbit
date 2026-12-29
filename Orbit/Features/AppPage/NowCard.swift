@@ -7,8 +7,8 @@ struct NowCard: View {
     let card: Card
     let accent: Color
     var width: CGFloat = 290
-    /// Keeps the approved 290 × 350 shape at any width.
-    private var height: CGFloat { (width * 350 / 290).rounded() }
+    /// Never flatter than 290 × 225; a longer step makes the card taller.
+    private var minHeight: CGFloat { (width * 225 / 290).rounded() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -17,7 +17,7 @@ struct NowCard: View {
                 StepDrag(card: card, step: step) { content(step) }
             } else {
                 AllDoneCard(card: card, accent: accent)
-                    .frame(width: width, height: height)
+                    .frame(width: width, height: minHeight)
             }
         }
         .frame(width: width)
@@ -44,7 +44,8 @@ struct NowCard: View {
             }
         }
         .padding(20)
-        .frame(width: width, height: height, alignment: .topLeading)
+        .frame(minHeight: minHeight, alignment: .topLeading)
+        .frame(width: width, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 22).fill(
             LinearGradient(colors: [accent.opacity(0.3), accent.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing)
         ))

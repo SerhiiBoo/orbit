@@ -1,34 +1,57 @@
 import OrbitCore
 import SwiftUI
 
-/// Ring, name and state; figures (on develop, on phones, per month); "Since you looked".
+/// Ring, name and state; figures (on develop, on phones, per month, keys).
 struct AppHeader: View {
     @Environment(AppModel.self) private var model
     let card: Card
     let accent: Color
-    let since: [LogLine]
     @AppStorage(CostPeriod.key) private var period: CostPeriod = .month
 
     var body: some View {
+        // The state wraps, so only the name decides whether the figures fit in one row.
+        ViewThatFits(in: .horizontal) {
+            row { figureRow }
+            row { figureGrid }
+        }
+    }
+
+    private func row(@ViewBuilder figures: () -> some View) -> some View {
         HStack(alignment: .center, spacing: 22) {
             ProgressRing(done: card.doneSteps.count, total: card.steps.count, accent: accent)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 12) {
-                    AppIconView(card: card, size: 44)
-                    Text(card.name).font(Theme.rounded(40, .bold)).lineLimit(1)
-                }
-                Text(card.state).font(Theme.plain(16)).foregroundStyle(Theme.state).lineLimit(2)
-            }
+            title
             Spacer(minLength: 12)
-            HStack(spacing: 30) {
-                developFigure
-                installedFigure
-                costFigure
-                KeysFigure(card: card)
-            }
-            .fixedSize()
-            sinceLooked
+            figures()
         }
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                AppIconView(card: card, size: 44)
+                Text(card.name).font(Theme.rounded(40, .bold)).lineLimit(1)
+            }
+            Text(card.state).font(Theme.plain(16)).foregroundStyle(Theme.state).lineLimit(2)
+                .frame(idealWidth: 0, alignment: .leading)
+        }
+    }
+
+    private var figureRow: some View {
+        HStack(spacing: 36) {
+            developFigure
+            installedFigure
+            costFigure
+            KeysFigure(card: card)
+        }
+        .fixedSize()
+    }
+
+    private var figureGrid: some View {
+        Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 12) {
+            GridRow { developFigure; installedFigure }
+            GridRow { costFigure; KeysFigure(card: card) }
+        }
+        .fixedSize()
     }
 
     private func figure(_ value: String, _ caption: String, valueColor: Color = Theme.text) -> some View {
@@ -78,32 +101,5 @@ struct AppHeader: View {
         }
         .buttonStyle(.pointer)
         .panelPopover(.appCosts) { AppCostPopover(card: card) }
-    }
-
-    private var sinceLooked: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("SINCE YOU LOOKED").font(Theme.plain(10, .bold)).tracking(1.4).foregroundStyle(accent)
-            if since.isEmpty {
-                Text("Nothing new").font(Theme.plain(12)).foregroundStyle(Theme.faint)
-            }
-            // Apple's on-device model sums the lines up; marked so it never reads as Serhii's own text.
-            if let summary = SinceSummaries.shared.summary(app: card.name, lines: since) {
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Image(systemName: "sparkles").font(Theme.plain(10)).foregroundStyle(accent)
-                    Text(summary).font(Theme.plain(12.5, .semibold)).foregroundStyle(Theme.strong)
-                        .lineLimit(1)
-                }
-                .help(summary + "\nSummary by Apple Intelligence on this Mac")
-                .transition(.opacity)
-                .padding(.bottom, 2)
-            }
-            ForEach(Array(since.prefix(3).enumerated()), id: \.offset) { index, line in
-                Text(line.text).font(Theme.plain(12)).foregroundStyle(Theme.sub).lineLimit(1)
-                    .staggerIn(index + 3, step: 0.12, rise: 0, grow: 1)
-            }
-        }
-        .frame(width: 290, alignment: .leading)
-        .padding(.leading, 18)
-        .overlay(alignment: .leading) { Rectangle().fill(Theme.hair).frame(width: 1) }
     }
 }

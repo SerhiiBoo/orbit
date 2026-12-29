@@ -1,7 +1,7 @@
 import OrbitCore
 import SwiftUI
 
-/// One app: header, path line, then Now / Next+Later / Devices, Links and Notes.
+/// One app: header, path line, then Now and Since you looked / Next+Later / Devices, Links and Notes.
 struct AppPageView: View {
     @Environment(AppModel.self) private var model
     let cardID: String
@@ -94,14 +94,19 @@ struct AppPageView: View {
         let accent = Color(cardAccent: card.accent)
         let scale = max(1, columnsWidth / AppPageView.designColumnsWidth)
         return VStack(alignment: .leading, spacing: 0) {
-            AppHeader(card: card, accent: accent, since: since ?? model.store.sinceLooked(card.id))
+            AppHeader(card: card, accent: accent)
             renewalLines(model.renewals(card))
             PathLine(card: card, accent: accent)
                 .frame(height: 140)
                 .padding(.horizontal, 40)
                 .padding(.top, 16)
             HStack(alignment: .top, spacing: 28 * scale) {
-                NowCard(card: card, accent: accent, width: (290 * scale).rounded())
+                VStack(alignment: .leading, spacing: 30) {
+                    NowCard(card: card, accent: accent, width: (290 * scale).rounded())
+                        .fixedSize(horizontal: false, vertical: true)
+                    SinceLooked(card: card, accent: accent, lines: since ?? model.store.sinceLooked(card.id))
+                }
+                .frame(width: (290 * scale).rounded())
                 VStack(alignment: .leading, spacing: 14) {
                     NextList(card: card)
                     LaterList(card: card)
