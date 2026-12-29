@@ -216,6 +216,8 @@ final class AppModel {
             return false
         } catch CardStoreError.duplicateTitle {
             editError = "There is already an open step with that name."
+        } catch CardStoreError.duplicateLink {
+            editError = "This address is already in the links."
         } catch CardStoreError.notFound {
             // Someone else changed the card a moment ago; the reload shows what is there now.
             editError = "The card changed before this could be saved. Look again and retry."

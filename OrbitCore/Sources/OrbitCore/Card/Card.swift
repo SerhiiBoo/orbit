@@ -46,6 +46,19 @@ public struct CardLink: Sendable, Equatable {
         self.url = url
         self.pinned = pinned
     }
+
+    /// True for the same address, also when only one has the slash browsers add after a bare host.
+    public func hasAddress(_ other: URL) -> Bool {
+        Self.address(url) == Self.address(other)
+    }
+
+    private static func address(_ url: URL) -> String {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return url.absoluteString }
+        parts.scheme = parts.scheme?.lowercased()
+        parts.host = parts.host?.lowercased()
+        if parts.path == "/" { parts.path = "" }
+        return parts.string ?? url.absoluteString
+    }
 }
 
 public struct AccountLine: Sendable, Equatable {

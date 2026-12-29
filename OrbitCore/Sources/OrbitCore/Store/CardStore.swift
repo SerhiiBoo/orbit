@@ -209,7 +209,9 @@ public final class CardStore {
             return card.services.contains { $0.name == name } ? .unchanged : .notFound
         case .setNotes, .setLinkOrder, .setShared:
             return .unchanged
-        case .dropStep, .addLink, .addService:
+        case .addLink:
+            return .duplicateLink
+        case .dropStep, .addService:
             return .notFound
         }
     }

@@ -13,6 +13,7 @@ struct AddLinkPopover: View {
         @Bindable var model = model
         let url = AddLinkPopover.url(from: model.draft)
         let shownTitle = titleEdited ? title : url.map(AddLinkPopover.title(for:)) ?? ""
+        let existing = url.flatMap { url in card.links.first { $0.hasAddress(url) } }
         PopoverContent(width: 400, padding: 20) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Add link").font(Theme.plain(17, .semibold))
@@ -25,6 +26,12 @@ struct AddLinkPopover: View {
                     .background(RoundedRectangle(cornerRadius: 10).fill(Theme.ink.opacity(0.06)))
                 if let refusal = AddLinkPopover.refusal(for: model.draft) {
                     Text(refusal).font(Theme.plain(11)).foregroundStyle(Theme.notice)
+                }
+                if let existing {
+                    Text("Already here as “\(existing.title)”." + (existing.pinned ? "" : " Right-click it to pin it."))
+                        .font(Theme.plain(11))
+                        .foregroundStyle(Theme.notice)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let url {
                     HStack(spacing: 10) {
@@ -44,7 +51,7 @@ struct AddLinkPopover: View {
                     Toggle("Pin on the card", isOn: $pinned).toggleStyle(.switch).labelsHidden().tint(Theme.toggleOn)
                 }
                 let losing = model.pinsLosing(card).map(\.title)
-                if pinned, !losing.isEmpty {
+                if pinned, existing == nil, !losing.isEmpty {
                     Text("\(card.links.filter(\.pinned).count) links are pinned. This one replaces \(losing.joined(separator: " and ")), which \(losing.count == 1 ? "moves" : "move") to More links.")
                         .font(Theme.plain(11))
                         .foregroundStyle(Theme.notice)
@@ -58,8 +65,8 @@ struct AddLinkPopover: View {
                     Button { add(url, shownTitle) } label: { Pill(title: "Add", filled: true, accent: Theme.confirm) }
                         .buttonStyle(.pointer)
                         .keyboardShortcut(.defaultAction)
-                        .disabled(url == nil || shownTitle.isEmpty)
-                        .opacity(url == nil ? 0.5 : 1)
+                        .disabled(url == nil || shownTitle.isEmpty || existing != nil)
+                        .opacity(url == nil || existing != nil ? 0.5 : 1)
                 }
             }
         }

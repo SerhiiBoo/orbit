@@ -15,7 +15,7 @@ public enum CardEdit: Sendable, Equatable {
     case setStepOwner(title: String, Owner)
     case setStepNote(title: String, String?)
     case setStepLink(title: String, URL?)
-    /// Adds the link and takes the pin off the links `drop`.
+    /// Adds the link and takes the pin off the links `drop`, or changes nothing when its address is already there.
     case addLink(CardLink, drop: [URL] = [])
     case setPinned(url: URL, Bool)
     /// Pins the link `pin` and takes the pin off the links `drop`, or changes nothing when `pin` isn't

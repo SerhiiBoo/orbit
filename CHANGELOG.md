@@ -11,6 +11,7 @@ All notable changes to this app. Format: [Keep a Changelog](https://keepachangel
 
 ### Fixed
 - A pinned link added to an app with more than six pins now shows among the six. The message names every link it replaces, and the swap is one write.
+- Adding an address an app already has no longer makes a second link: Add link says which link it is.
 
 ### Removed
 - The `note:` field of a card, which nothing showed. The line stays in the file.

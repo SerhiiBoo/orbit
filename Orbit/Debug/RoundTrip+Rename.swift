@@ -178,6 +178,16 @@ extension RoundTrip {
         checks.check(45, CardWriter.apply(.replacePins(drop: [url(6)], pin: url(9)), to: text) == text
                      && CardWriter.apply(.replacePins(drop: [url(6)], pin: url(1)), to: text) == text,
                      "a link that is gone or pinned already: nobody loses a pin")
+        let again = ["https://example.com/3", "HTTPS://Example.com/8"].compactMap(URL.init(string:))
+        checks.check(45, again.count == 2 && again.allSatisfy { address in
+            CardWriter.apply(.addLink(CardLink(title: "Again", url: address, pinned: true), drop: [url(6), url(7)]), to: text) == text
+        }, "an address already in the links is not added again and nobody loses a pin")
+        let bare = head + "- [Site](https://example.com)\n"
+        checks.check(45, URL(string: "https://example.com/").map { slash in
+            CardWriter.apply(.addLink(CardLink(title: "Site", url: slash, pinned: false)), to: bare) == bare
+        } ?? false, "a bare host with the slash a browser adds is the same address")
+        checks.check(45, CardWriter.apply(.addLink(CardLink(title: "L9", url: url(9), pinned: true), drop: [url(6), url(7)]), to: text)
+                     == head + (1...8).map { link($0, $0 <= 5) }.joined() + link(9, true), "a new pinned link and the unpins in one write")
         let twice = head + link(1, false) + link(1, true)
         checks.check(45, CardWriter.apply(.setPinned(url: url(1), false), to: twice) == head + link(1, false) + link(1, false),
                      "one address on two lines: the pinned one is unpinned")
